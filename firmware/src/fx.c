@@ -2165,6 +2165,16 @@ static __attribute__((noinline)) void amb_trem_mix(unsigned k,unsigned n,
 }
 #endif
 
+#if AMBPLUS
+static volatile uint8_t ensemble_metering;
+enum { ENSEMBLE_GEN, ENSEMBLE_FX };
+static volatile uint32_t ensemble_ticks[NTRK][2] __attribute__((section(".pool")));
+static __attribute__((noinline)) void ensemble_time(unsigned track,unsigned stage,uint32_t started)
+{
+    uint32_t elapsed=PRF_T()-started,prev=ensemble_ticks[track][stage];
+    ensemble_ticks[track][stage]=prev+((int32_t)(elapsed-prev)>>3);
+}
+#endif
 /* one synth part into the dry mix and the sends; a part with no voice sounding costs
  * the LFO tick and a cleared buffer only (after the DIST tail has run out) */
 static inline __attribute__((always_inline)) void mix_part(track_t *t, uint32_t n)   /* (0.6.78: inlined in both
@@ -2172,11 +2182,13 @@ static inline __attribute__((always_inline)) void mix_part(track_t *t, uint32_t 
 {
     uint32_t i, c1 = MC_CPU() & 1u;                     /* (0.6.71) on the second core: its own buffers */
     int32_t *b = c1 ? c1_buf : part_buf;
-    if ((uint32_t)(t - trk) >= trk_live
+    unsigned track_index=(unsigned)(t-trk);
+    int asleep=track_index>=trk_live;
 #if AMBPLUS
-        && !amb_tail_releasing((unsigned)(t-trk))
+    asleep=(asleep && !amb_tail_releasing(track_index)) ||
+           ((ensemble_stop_mask & (1u<<track_index)) && !t->xf_on);
 #endif
-    ) {              /* (0.6.18) TRACKS 4: asleep, nothing rendered. (0.6.19) Its
+    if (asleep) {              /* (0.6.18) TRACKS 4: asleep, nothing rendered. (0.6.19) Its
                                                          * voices first fade out over a block (voice_kill: they were
                                                          * cut at once, a click), its mute let go (perform.c) */
         uint32_t k, on = 0;
@@ -2194,7 +2206,15 @@ static inline __attribute__((always_inline)) void mix_part(track_t *t, uint32_t 
     }
     mod_begin(t);                                       /* the matrix's per-block values into t->p (mod.c) */
     int uin = uin_on && (uint32_t)(t - trk) + 1u == trk_live;   /* (0.7.5) USB IN+OUT: the host's audio comes in here */
-    if (track_render(t, b, n))
+#if AMBPLUS
+    uint32_t gen_start = ensemble_metering ? PRF_T() : 0;
+#endif
+    uint32_t sounded = track_render(t, b, n);
+#if AMBPLUS
+    if (gen_start)
+        ensemble_time((unsigned)(t-trk),ENSEMBLE_GEN,gen_start);
+#endif
+    if (sounded)
         t->tail = 16;                                   /* blocks of DIST state to run out after the last voice */
     else if (!uin && (!t->tail || !t->p[P_DIST] || !--t->tail)) {
         mp_seen[(uint32_t)(t - trk) % NTRK] = 0;       /* (silent: the next sound at its LEVEL and PAN) */
@@ -2244,11 +2264,15 @@ static inline __attribute__((always_inline)) void mix_part(track_t *t, uint32_t 
         if(amb_monitor_active && !(mix_skip & (1u<<ti)) && !(pf.mute & (1u<<ti)))
             amb_monitor_part(c1,b,t->engine==ENGI_AMB_A22?voice_bank[ti].a22.side:0,n,l0,(mp_lvl[ti]-l0)>>CTL_LOG2,t->p[P_PAN]);
 #endif
+#if AMBPLUS
+        uint32_t fx_start=gen_start?PRF_T():0;
+#endif
         track_dist(t, b, n);
 #if AMBPLUS
         if(amb_scope_target==ti+1 && amb_scope_page==1 && amb_scope_fill<AMB_SCOPE_N)
             amb_scope_sound(b,n);
         amb_layer_process(ti,b,n);
+        if (fx_start) ensemble_time(ti,ENSEMBLE_FX,fx_start);
         if(amb_scope_target==ti+1 && amb_scope_page==6 && amb_scope_fill<AMB_SCOPE_N)
             amb_scope_sound(b,n);
 #endif

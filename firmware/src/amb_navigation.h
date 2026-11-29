@@ -63,7 +63,7 @@ static __attribute__((noinline)) void amb_footer(const amb_layer_t *l)
         if(ambr.evolve_open && ambr.evolve_role==255){secondary=B_HOME;action="Cancel";cancel=0;}
         if(amb_generate_page() && ambr.local_preset>AMB_FACTORY_GENERATE && !amb_recipe_used(amb_user_recipe(ambr.local_preset-1-AMB_FACTORY_GENERATE))){secondary=B_HOME;action="Cancel";cancel=0;}
     }else if(ambr.view==0){control=NC_SELECT;verb="Target";secondary=B_EDIT;action=ambr.target?"Open":"FX";}
-    else if(ambr.view==4){verb="Home";}
+    else if(ambr.view==4){control=NC_SELECT;verb="Layer";secondary=B_REC;action=(ensemble_stop_mask&(1u<<ensemble_row))?"Resume":"Stop";}
     else if(ambr.view==1){
         switch(ambr.page){
         case 0:control=B_EDIT;verb="Sound";secondary=NC_ALGO;action="Role";break;

@@ -22,6 +22,8 @@ static void amb_draw(void);
 static void amb_leds(void);
 static void amb_master(int32_t raw, int boot);
 static void amb_output(int32_t *out, uint32_t n);
+/* Live performance switches, independent of saved layer settings. */
+static volatile uint8_t ensemble_stop_mask;
 static int amb_tail_releasing(unsigned k);
 static int amb_tail_any(void);
 static int amb_fading_in(unsigned k);

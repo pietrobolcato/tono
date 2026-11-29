@@ -118,6 +118,18 @@ int main(void)
     unsigned k,role,patch;
     amb_piece_t saved;
     memset(amb_nor,255,sizeof amb_nor);ui_power_on();amb_init();
+    amb_fixture_scene(AMB_SCENE_GARDEN);ambr.view=0;
+    press(B_SCL);assert(ambr.view==4);
+    turn(EN_SELECT,1);assert(ensemble_row==1);
+    amb_prepare();amb_render(4096);
+    trk_note_on(&trk[1],60,96);trk_note_on(&trk[0],50,80);
+    assert(amb_track_active(1) && amb_track_active(0));
+    saved=amb;press(B_REC);assert(ensemble_stop_mask==2 && !memcmp(&saved,&amb,sizeof amb));
+    amb_render(1024);assert(!amb_track_active(1) && amb_track_active(0));
+    trk_note_on(&trk[1],60,96);assert(!amb_track_active(1));
+    press(B_REC);assert(!ensemble_stop_mask && !memcmp(&saved,&amb,sizeof amb));
+    trk_note_on(&trk[1],64,96);assert(amb_track_active(1));
+    press(B_SCL);assert(!ambr.view);
     for(k=0;k<NELEM(AMB_SCENE);k++){
         amb_fixture_scene(k);
         assert(amb_valid(&amb));

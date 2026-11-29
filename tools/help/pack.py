@@ -162,7 +162,10 @@ def main():
     out += 'enum {\n' + ''.join(f'    H_{name} = {i},\n' for name, i in names.items()) + '};\n'
     out += f'#define HELP_GUIDE_COUNT {guide_count}\n'
     out += array('uint8_t', 'cue_roles', roles)
-    out += array('uint16_t', 'cue_patches', starts)
+    # Most patches have three variants. Store the small correction to that stride.
+    corrections = [offset - guide_count - 3*i for i, offset in enumerate(starts)]
+    assert all(-128 <= delta <= 127 for delta in corrections)
+    out += array('int8_t', 'cue_patch_delta', corrections)
     out += tree('literal', literal) + tree('distance', distance)
     out += array('uint8_t', 'help_data', stream)
     out += f'#define HELP_TEXT_CAP {max(map(len, entries)) + 1}\n#define HELP_RAW_SIZE {len(raw)}\n#define HELP_COUNT {len(entries)}\n'
