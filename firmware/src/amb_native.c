@@ -3537,7 +3537,9 @@ static void amb_draw_ensemble(void)
         cv_rect(31,y+16,72,2,ALINE);cv_rect(31,y+16,width,2,TONO_ORANGE);
         if(k==ensemble_row)cv_rect(8,y,3,18,TONO_ORANGE);
         unsigned fx=0,gen=0;
-        if(active || track->tail){gen=ensemble_ticks[k][ENSEMBLE_GEN];fx=ensemble_ticks[k][ENSEMBLE_FX];}
+        if(active || (track->tail && track->p[P_DIST] && !(ensemble_stop_mask & (1u<<k)))){
+            gen=ensemble_ticks[k][ENSEMBLE_GEN];fx=ensemble_ticks[k][ENSEMBLE_FX];
+        }
         unsigned slot=ambr.fade_slot[k];
         if(slot && ambr.handoff[slot]){fx+=ensemble_ticks[slot][ENSEMBLE_FX];gen+=ensemble_ticks[slot][ENSEMBLE_GEN];}
         amb_number(114,y+5,ensemble_percent(gen),AINK);
