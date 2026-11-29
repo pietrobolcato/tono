@@ -19,6 +19,8 @@ A bassline can become a drum pattern. A piano phrase can find a different ending
 
 **[Play Tono in your browser](https://pietrobolcato.github.io/tono/)** · **[Get the firmware for free](https://github.com/pietrobolcato/tono/releases/latest)**
 
+The browser player runs an emulator. **Before flashing a physical FM-1**, make a whole-flash backup and confirm you can recover the device with its installed bootloader. If the firmware fails to start, the stock bootloader may require a USB_KEY for recovery. [Installation and recovery](docs/tono/INSTALL.md#m-vave-fm-1)
+
 ## Demo - listen
 
 | [Morning Session](https://www.youtube.com/watch?v=UJ1czSA0C08) | [Acid Ambient](https://www.youtube.com/watch?v=EIN45Fl_-m4) | Ambient Piano After Dark |
@@ -26,7 +28,7 @@ A bassline can become a drum pattern. A piano phrase can find a different ending
 | [![Morning Session thumbnail](docs/tono/media/morning-session.jpg)](https://www.youtube.com/watch?v=UJ1czSA0C08) | [![Acid Ambient thumbnail](docs/tono/media/acid-ambient.jpg)](https://www.youtube.com/watch?v=EIN45Fl_-m4) | ![Ambient Piano After Dark thumbnail](docs/tono/media/ambient-piano-after-dark.jpg) |
 | Four-hour live session | Sound study · 14:24 | Upcoming · 15:24 |
 
-Find us on [Unhurried Machines on YouTube](https://www.youtube.com/@unhurriedmachines).
+Find us on [Infinite Traces on YouTube](https://www.youtube.com/channel/UCEyWb6U_HTdKpnf0pyybR9w).
 
 ## Features
 
