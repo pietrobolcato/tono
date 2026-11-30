@@ -3495,6 +3495,11 @@ static void amb_role_symbol(int x,int y,unsigned role,uint16_t ink)
             if(rows[role][row]&(1u<<(11-col)))cv_rect(x+col,y+row,1,1,ink);
 }
 
+static void amb_stop_icon(int x,int y)
+{
+    cv_rect(x,y,7,7,AQUEUE);
+}
+
 static void amb_draw_home(void)
 {
     unsigned target=amb_level_feedback(),value=target?amb.layer[target-1].level:amb.master;
@@ -3538,6 +3543,7 @@ static void amb_draw_home(void)
             amb_text(left+19,y,AMB_ROLE[l->role],AINK,8);
         }
         amb_text(left+19,y+13,amb_current_sound(l),ADIM,l->engine==ENGI_AMB_A22?20:14);
+        if(ensemble_stop_mask & (1u<<k))amb_stop_icon(left+80,y+3);
         if(locks&(1u<<k)){
             cv_frame(left+91,y+1,5,6,AQUEUE);
             cv_rect(left+90,y+5,7,5,AQUEUE);
@@ -3565,7 +3571,8 @@ static void amb_draw_ensemble(void)
         for(unsigned i=0;i<NVOICE;i++)if(track->v[i].active){active++;held+=track->v[i].gate!=0;}
         cv_bg=k%2?ASEL:ABG;cv_rect(8,y,224,20,cv_bg);
         cv_rect(8,y+19,224,1,ALINE);
-        if(held && !muted)tono_disc(18,y+9,3,TONO_ORANGE);
+        if(ensemble_stop_mask & (1u<<k))amb_stop_icon(15,y+6);
+        else if(held && !muted)tono_disc(18,y+9,3,TONO_ORANGE);
         amb_number(35,y+5,k+1,ADIM);amb_text(46,y+5,AMB_ROLE[role],AINK,8);
         cv_rect(31,y+16,72,2,ALINE);cv_rect(31,y+16,width,2,TONO_ORANGE);
         if(k==ensemble_row)cv_rect(8,y,3,18,TONO_ORANGE);
@@ -3580,8 +3587,8 @@ static void amb_draw_ensemble(void)
         amb_text(192,y+5,(ensemble_stop_mask & (1u<<k))?"STOP":muted?"MUTE":ambr.handoff[k]?"TAIL":held?"NOTE":active?"REL":"REST",
                  muted || ambr.handoff[k]?AQUEUE:held?AINK:ADIM,6);
     }
-    amb_text(10,130,"SHARED FX %",ADIM,11);
-    amb_number(106,130,ensemble_percent(prf.rest_ph>=6?0:mc_fx_tk),AINK);
+    amb_text(113,130,"SHARED",ADIM,6);
+    amb_number(155,130,ensemble_percent(prf.rest_ph>=6?0:mc_fx_tk),AINK);
 }
 
 #include "amb_zen.h"
