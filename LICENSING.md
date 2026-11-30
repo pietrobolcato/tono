@@ -1,4 +1,6 @@
-# Felucca licensing
+# Tono and upstream licensing
+
+Tono’s original firmware code, factory presets and arrangements are distributed under GPL-3.0-only. You may redistribute Tono releases with their corresponding source and licence notices. The incorporated code, recordings, fonts and other assets retain the individual terms credited below.
 
 Felucca is free software, licensed under the GNU General Public License, version 3 only
 (`GPL-3.0-only`, full text in `LICENSE`). That covers the code and its own assets. A few
