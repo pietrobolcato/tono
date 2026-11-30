@@ -1753,10 +1753,52 @@ static __attribute__((noinline)) void amb_output(int32_t *out,uint32_t n)
 /* Three broad bands per layer before dry mix and shared sends. Flat EQ is
  * bit-exact bypass. Independent state per physical track, safe on two cores. */
 #include "amb_layer_filter.h"
+static __attribute__((noinline)) void amb_eq_channel(int32_t *buf,unsigned n,int32_t *low,int32_t *high,const int32_t gain[4])
+{
+    int32_t lo=*low,hi=*high;
+    /* A mono voice can supply an entirely silent side channel. Once both
+     * poles are at rest, silence maps to silence at every gain and trim. */
+    if (!lo && !hi) {
+        unsigned i = 0;
+        while (i < n && !buf[i]) i++;
+        if (i == n) return;
+    }
+    /* Rearrange the linear band sum as low*A + high*B + input*C.
+     * Each pole stays within the initial/input bounds. For 16-bit values
+     * and sum of absolute gains <= 12000, the output cannot exceed the
+     * 96000 knee and every intermediate fits in int32. */
+    int low_weight=gain[0]-gain[1], high_weight=gain[1]-gain[2];
+    if(gain[3]==4096 && __builtin_abs(low_weight)+__builtin_abs(high_weight)+gain[2]<=12000){
+        unsigned range=((unsigned)lo+32768u)|((unsigned)hi+32768u);
+        for(unsigned i=0;i<n;i++) range|=(unsigned)buf[i]+32768u;
+        if(range<65536u){
+            for(unsigned i=0;i<n;i++){
+                int32_t x=buf[i];
+                lo+=amb_eq_shift((x-lo)*26,10);
+                hi+=amb_eq_shift((x-hi)*307,10);
+                int32_t bands=lo*low_weight+hi*high_weight+x*gain[2];
+                buf[i]=amb_eq_shift(bands,12);
+            }
+            *low=lo;*high=hi;
+            return;
+        }
+    }
+    for(unsigned i=0;i<n;i++){
+        int32_t x=buf[i];int64_t y;
+        lo+=(int32_t)((((int64_t)x-lo)*26)/1024);
+        hi+=(int32_t)((((int64_t)x-hi)*307)/1024);
+        y=((int64_t)lo*gain[0]+(int64_t)(hi-lo)*gain[1]+(int64_t)(x-hi)*gain[2])/4096;
+        y=(y*gain[3])/4096;
+        /* Leave the mixer's fixed-point multiply ample headroom even at
+         * +12 dB on all bands plus trim; flat EQ bypass stays bit-exact. */
+        buf[i]=soft_knee((int32_t)(y>268435456?268435456:y<-268435456?-268435456:y),96000);
+    }
+    *low=lo;*high=hi;
+}
 static __attribute__((noinline)) void amb_layer_process(unsigned k,int32_t *b,uint32_t n)
 {
     static int32_t low[NTRK][6],high[NTRK][6],g[NTRK][4];static uint8_t primed[NTRK];
-    unsigned i,j,c,flat=1;if(k>=4 && !ambr.handoff[k])return;
+    unsigned j,c,flat=1;if(k>=4 && !ambr.handoff[k])return;
     if(amb_grain_controls[k][0] || amb_grain[k].mix || amb_grain[k].valid)
         amb_grain_process(k,b,n);
     unsigned setting=ambr.handoff[k]?amb_tail_filter[k]:amb_layer_filter_setting(k);
@@ -1782,18 +1824,7 @@ static __attribute__((noinline)) void amb_layer_process(unsigned k,int32_t *b,ui
     unsigned a22=trk[k].engine==ENGI_AMB_A22;
     for(c=0;c<(a22?2u:trk[k].engine==ENGI_DRUM && dx_xon?6u:1u);c++){
         int32_t *buf=c==0?b:a22?voice_bank[k].a22.side:c==1?dx_sl:c==2?dx_sr:dx_sb[c-3];
-        int32_t lo=low[k][c],hi=high[k][c];
-        for(i=0;i<n;i++){
-            int32_t x=buf[i];int64_t y;
-            lo+=(int32_t)((((int64_t)x-lo)*26)/1024);
-            hi+=(int32_t)((((int64_t)x-hi)*307)/1024);
-            y=((int64_t)lo*g[k][0]+(int64_t)(hi-lo)*g[k][1]+(int64_t)(x-hi)*g[k][2])/4096;
-            y=(y*g[k][3])/4096;
-            /* Leave the mixer's fixed-point multiply ample headroom even at
-             * +12 dB on all bands plus trim; flat EQ bypass stays bit-exact. */
-            buf[i]=soft_knee((int32_t)(y>268435456?268435456:y<-268435456?-268435456:y),96000);
-        }
-        low[k][c]=lo;high[k][c]=hi;
+        amb_eq_channel(buf,n,&low[k][c],&high[k][c],g[k]);
     }
 }
 /* Uses existing project A/B pairs: 0x97000..0x9efff, 0xa0000..0xa7fff.

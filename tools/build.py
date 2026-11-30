@@ -211,7 +211,7 @@ if os.environ.get("AMBPLUS") == "1":
     # The two-core Tono workload spends its render budget in the synth parts,
     # performance controls and shared plate. Keep the one-core FX fallback in XIP.
     HOT_FNS = ("mix_block", "mix_part_m0", "events_block", "sf_render", "amb_output",
-               "pl_render", "amb_prepare", "dx_run")
+               "pl_render", "amb_prepare", "dx_run", "amb_eq_channel")
 
 
 def hot_sections(ir):

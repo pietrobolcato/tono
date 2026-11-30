@@ -132,13 +132,25 @@ static inline int32_t voice_amp(int32_t s, const vmod_t *m, uint32_t i)
 }
 
 /* linear up to k, then a soft knee: only the peaks above k saturate (|y| - k must stay < 2^30) */
+#if AMBPLUS
+static __attribute__((noinline)) int32_t soft_knee_peak(int32_t y, int32_t a, int32_t k)
+{
+    a = k + (softclip((a - k) * 2) >> 1);
+    return y < 0 ? -a : a;
+}
+#endif
+
 static inline int32_t soft_knee(int32_t y, int32_t k)
 {
     int32_t a = y < 0 ? -y : y;
     if (a <= k)
         return y;
+#if AMBPLUS
+    return soft_knee_peak(y, a, k);
+#else
     a = k + (softclip((a - k) * 2) >> 1);
     return y < 0 ? -a : a;
+#endif
 }
 
 /* phase increment of pitch16 (1/16 semitone) plus ct cents: whole 1/16 semitones from the table,
