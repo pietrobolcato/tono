@@ -2707,6 +2707,22 @@ static void amb_browse_proposal(int delta)
 }
 static unsigned amb_help_pages(unsigned *control);
 static int amb_help_paragraph(int y,char *text,int limit,char **rest);
+static __attribute__((noinline)) int amb_proposing(void)
+{
+    return ambr.evolve_open || ambr.local_preset || ambr.proposal!=255 ||
+           ambr.reset_pending || ambr.piece_preview!=255;
+}
+
+static void amb_toggle_layer_stop(unsigned k)
+{
+    unsigned bit=1u<<k;
+    ensemble_stop_mask^=bit;
+    if(ensemble_stop_mask&bit){
+        amb_release(k);
+        panic_req|=bit | (ambr.fade_slot[k]?(1u<<ambr.fade_slot[k]):0);
+    }else ambr.foundation_pending[k]=1;
+}
+
 static void amb_input(void)
 {
     if(amb_capture_page){
@@ -2881,13 +2897,13 @@ static void amb_input(void)
         } else if(b==B_SAVE && amb_generate_page()){
             ambr.local_preset=AMB_ALL_GENERATE+1;ambr.overwrite=0;
         } else if(b==B_SAVE) {ambr.reset_pending=0;ambr.view=3;ambr.slot=0;ambr.overwrite=0;ambr.recording=0;ambr.proposal=ambr.piece_preview=255;}
+        else if(home && b==B_REC && !ambr.view && !ambr.zen && !amb_proposing()){
+            ambr.home_used=1;
+            if(ambr.target)amb_toggle_layer_stop(ambr.target-1);
+            else amb_say("SELECT A LAYER");
+        }
         else if(b==B_REC && ambr.view==4 && ambr.piece_preview==255 && ambr.proposal==255){
-            unsigned k=ensemble_row,bit=1u<<k;
-            ensemble_stop_mask^=bit;
-            if(ensemble_stop_mask&bit){
-                amb_release(k);
-                panic_req|=bit | (ambr.fade_slot[k]?(1u<<ambr.fade_slot[k]):0);
-            }else ambr.foundation_pending[k]=1;
+            amb_toggle_layer_stop(ensemble_row);
         }else if(b==B_REC) amb_rec();
         else if(b==B_ARP && ambr.view==1 && ambr.page==4 && amb.layer[ambr.edit_layer].role!=4 && !amb.layer[ambr.edit_layer].generated){
             amb.layer[ambr.edit_layer].notes[ambr.cursor]=0;amb_say("SELECTED STEP CLEARED");
@@ -3347,11 +3363,6 @@ static void amb_fx_diagram(unsigned k,unsigned module)
 }
 #include "amb_panel_help.h"
 
-static __attribute__((noinline)) int amb_proposing(void)
-{
-    return ambr.evolve_open || ambr.local_preset || ambr.proposal!=255 ||
-           ambr.reset_pending || ambr.piece_preview!=255;
-}
 
 static const char *const amb_layer_fx_names[]={"DRIVE","CHORUS / PAN","DELAY SEND","REVERB SEND","SPATIAL","GRANULAR","LAYER FILTER","TREMOLO"};
 static const char *const amb_master_fx_names[]={"REVERB","DELAY / TAPE","MOTION","WARMTH","LIMITER"};

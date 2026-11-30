@@ -130,6 +130,10 @@ int main(void)
     press(B_REC);assert(!ensemble_stop_mask && !memcmp(&saved,&amb,sizeof amb));
     trk_note_on(&trk[1],64,96);assert(amb_track_active(1));
     press(B_SCL);assert(!ambr.view);
+    amb_target(3);shortcut(B_REC);assert(ensemble_stop_mask==4 && !ambr.view && ambr.target==3);
+    amb_target(0);shortcut(B_REC);assert(ensemble_stop_mask==4);
+    amb_target(3);shortcut(B_REC);assert(!ensemble_stop_mask && !ambr.view);
+    amb_target(0);
     for(k=0;k<NELEM(AMB_SCENE);k++){
         amb_fixture_scene(k);
         assert(amb_valid(&amb));
