@@ -2,6 +2,7 @@
   "what": "Turn the FM-1 into a four-layer ambient instrument. Tap in a drum pattern, let the pad and drone evolve in Auto, or catch a bass phrase and edit its notes while the other layers play.",
   "author": "Pietro Bolcato",
   "kinds": ["synth"],
+  "video": "https://www.youtube.com/watch?v=IzsMZwEzl6E",
   "play": "https://pietrobolcato.github.io/tono/",
   "cheat": "https://github.com/pietrobolcato/tono/blob/main/ambplus/CONTROLS.md",
   "image": "docs/tono/media/screens/layers.png",
