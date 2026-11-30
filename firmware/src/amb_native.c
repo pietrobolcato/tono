@@ -1782,16 +1782,18 @@ static __attribute__((noinline)) void amb_layer_process(unsigned k,int32_t *b,ui
     unsigned a22=trk[k].engine==ENGI_AMB_A22;
     for(c=0;c<(a22?2u:trk[k].engine==ENGI_DRUM && dx_xon?6u:1u);c++){
         int32_t *buf=c==0?b:a22?voice_bank[k].a22.side:c==1?dx_sl:c==2?dx_sr:dx_sb[c-3];
+        int32_t lo=low[k][c],hi=high[k][c];
         for(i=0;i<n;i++){
             int32_t x=buf[i];int64_t y;
-            low[k][c]+=(int32_t)((((int64_t)x-low[k][c])*26)/1024);
-            high[k][c]+=(int32_t)((((int64_t)x-high[k][c])*307)/1024);
-            y=((int64_t)low[k][c]*g[k][0]+(int64_t)(high[k][c]-low[k][c])*g[k][1]+(int64_t)(x-high[k][c])*g[k][2])/4096;
+            lo+=(int32_t)((((int64_t)x-lo)*26)/1024);
+            hi+=(int32_t)((((int64_t)x-hi)*307)/1024);
+            y=((int64_t)lo*g[k][0]+(int64_t)(hi-lo)*g[k][1]+(int64_t)(x-hi)*g[k][2])/4096;
             y=(y*g[k][3])/4096;
             /* Leave the mixer's fixed-point multiply ample headroom even at
              * +12 dB on all bands plus trim; flat EQ bypass stays bit-exact. */
             buf[i]=soft_knee((int32_t)(y>268435456?268435456:y<-268435456?-268435456:y),96000);
         }
+        low[k][c]=lo;high[k][c]=hi;
     }
 }
 /* Uses existing project A/B pairs: 0x97000..0x9efff, 0xa0000..0xa7fff.
