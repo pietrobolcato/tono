@@ -32,8 +32,9 @@ static void verify_handoffs(void)
         unsigned sparse=0,full=0;
         for(unsigned bar=0;bar<bars;bar++){
             amb_recall_downbeat();
-            int delta=((int)amb_pending.global[G_BPM]-121)*(int)bar;
-            assert(amb.global[G_BPM]==121+(delta-(int)bars/2)/(int)bars);
+            for(unsigned t=0;t<16;t++)amb_recall_mix(bar*16+t);
+            int delta=((int)amb_pending.global[G_BPM]-121)*(int)(bar+1==bars?16*bar:16*bar+15);
+            assert(amb.global[G_BPM]==121+delta/(16*((int)bars-1)));
             for(unsigned k=0;k<4;k++){
                 int incoming=mode==RECALL_BY_LAYER?!!(recall_mask&(1u<<k)):bar>=bars/2;
                 assert(amb_layer_score(k)==(incoming?&amb_pending:&amb));
@@ -99,7 +100,7 @@ int main(void)
         assert(recall_bar==bar && amb_pending_ready);
         assert(__builtin_popcount((unsigned)recall_mask)==(bar+1)/2);
         for(unsigned k=0;k<4;k++){
-            assert(amb.layer[k].reserved==original.layer[k].reserved);
+            assert(amb.layer[k].reserved==(bar<=4?original:destination).layer[k].reserved);
             if(!(recall_mask&(1u<<k))){assert(amb.layer[k].level==original.layer[k].level);continue;}
             assert(amb.layer[k].level==50+k && !amb.layer[k].generated);
             assert(amb.layer[k].notes[2]==64+k && amb.grain[k][1]==18+k);
@@ -107,7 +108,10 @@ int main(void)
             assert(amb.layer_eq[k][0]==3+k);
         }
         int origin=original.global[G_BPM],difference=destination.global[G_BPM]-origin;
-        assert(amb.master==original.master && amb.global[G_BPM]==origin+(difference*(int)(bar-1)+4)/8);
+        assert(amb.master==(int)original.master+((int)destination.master-original.master)*(int)(bar-1)/7);
+        assert(amb.global[G_BPM]==origin+difference*(int)(bar-1)/7);
+        for(unsigned t=1;t<16;t++)amb_recall_mix((bar-1)*16+t);
+        if(bar==8)assert(!memcmp(amb.global,destination.global,sizeof amb.global));
         assert(recall_score_mask==recall_mask);
     }
     downbeat(9);assert(!amb_pending_ready && !recall_mask && !recall_bar);

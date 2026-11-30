@@ -4,14 +4,18 @@
 int main(void)
 {
     memset(amb_nor,255,sizeof amb_nor);ui_power_on();amb_init();
-    assert(amb_walk_value(0)==WALK_BARS && amb_walk_value(1)==4 && amb_walk_value(2)==16 && amb_walk_value(3)==32);
-    assert(amb_journey_style()==2 && amb_endless() && amb_crossfade() && amb.release_ms==6000);
+    assert(amb_walk_value(0)==WALK_BARS && amb_walk_value(1)==16 && amb_walk_value(2)==32 && amb_walk_value(3)==4);
+    assert(amb_journey_style()==0 && amb_endless() && amb_crossfade() && amb.release_ms==6000);
     assert(!amb_lane_value(0,0) && !amb_lane_value(1,0));
     for(int n=0;n<2;n++){
         btn_down(B_HOME);frame();press(B_GLO);btn_up(B_HOME);frame();
         assert(ambr.view==0 && !!amb_walk_value(0)==n && amb_walk_unit()==WALK_BARS);
         assert(!strcmp(ambr.notice,n?"Auto: On":"Auto: Off"));
     }
+    amb_walk_adjust(1,999);
+    assert(amb_walk_value(1)==512 && amb_walk_value(2)==512);
+    amb_walk_clock(WALK_MINUTES,1);
+    assert(amb_walk_value(1)==120 && amb_walk_value(2)==120);
     /* Off is an explicit setting on this song. */
     memset(amb_walk_config(),0,6);
     assert(!amb_walk_value(0) && !amb_journey_style());

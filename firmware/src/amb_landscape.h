@@ -25,7 +25,9 @@ static struct {uint32_t due,serial;uint8_t armed;} lane_clock[2];
 static uint8_t role_pending,pattern_pending;
 static unsigned amb_lane_value(unsigned lane,unsigned knob);
 static struct {
-    uint8_t home[4],remaining,total,last,active;
+    uint8_t home[4],last,active;
+    uint16_t remaining,total;
+    uint32_t deadline;
     uint32_t paused_at;
 } calm;
 static unsigned amb_calm_value(unsigned knob)
@@ -33,10 +35,26 @@ static unsigned amb_calm_value(unsigned knob)
     static const uint8_t defaults[]={0,4,8,2};
     return amb_controls.breaks[knob]?amb_controls.breaks[knob]:defaults[knob];
 }
+enum { CALM_OFF, CALM_BARS, CALM_MINUTES, CALM_HOURS };
+static const char *const calm_units[]={"Off","Bars","Minutes","Hours"};
+static unsigned amb_calm_amount(unsigned units)
+{
+    return amb_calm_value(0)<=CALM_BARS?4*units:units;
+}
+static uint32_t amb_calm_unit_ms(void)
+{
+    return amb_calm_value(0)==CALM_HOURS?3600000u:60000u;
+}
+static void amb_calm_wait(unsigned units)
+{
+    calm.total=calm.remaining=amb_calm_amount(units);
+    if(amb_calm_value(0)>CALM_BARS)calm.deadline=fm1_ms+units*amb_calm_unit_ms();
+}
 static void amb_calm_end(int restore)
 {
     if(calm.active){
         if(restore)amb_apply_generate(calm.home);
+        amb_auto_event(AUTO_BREAK_OUT,0,255,restore);
         if(lane_clock[0].armed){
             unsigned now=amb_lane_value(0,1)==WALK_BARS?ambr.step:fm1_ms;
             lane_clock[0].due+=now-calm.paused_at;
@@ -61,7 +79,6 @@ static void amb_reset_lanes(void)
 }
 static void amb_stop_automatic_changes(void)
 {
-    amb_calm_end(1);
     amb_reset_lanes();
     amb_paused_rhythm_bar=ambr.step/16;
     if(amb_notices.travel){
@@ -70,6 +87,7 @@ static void amb_stop_automatic_changes(void)
     }
     amb_notices.tail=amb_notices.head;
     amb_notices.showing=0;
+    amb_calm_end(1);
 }
 static unsigned amb_travel_guard(void)
 {
@@ -99,7 +117,7 @@ static void amb_lane_adjust(unsigned lane,unsigned knob,int delta)
 }
 static void amb_calm_adjust(unsigned k,int delta)
 {
-    unsigned value=clamp((int)amb_calm_value(k)+delta,k?1:0,k?32:1);
+    unsigned value=clamp((int)amb_calm_value(k)+delta,k?1:0,k?128:CALM_HOURS);
     if(value==amb_calm_value(k))return;
     ambr.loading=1;
     amb_controls.breaks[k]=value;
@@ -292,8 +310,16 @@ static int amb_calm_tick(void)
 {
     static const uint8_t pool[]={10,15,20,21,22};
     if(!amb_controls.breaks[0])return 0;
-    int due=calm.remaining && !--calm.remaining;
-    if(ambr.step%64u || calm.remaining)return calm.active;
+    int due=calm.remaining!=0;
+    if(amb_calm_value(0)==CALM_BARS){
+        if(calm.remaining)--calm.remaining;
+        if(ambr.step%64u)return calm.active;
+    }else if(calm.remaining){
+        int32_t left=(int32_t)(calm.deadline-fm1_ms);
+        unsigned unit=amb_calm_unit_ms();
+        calm.remaining=left>0?1u+((unsigned)left-1u)/unit:0;
+    }
+    if(calm.remaining)return calm.active;
     unsigned dice=amb_hash(amb.policy.seed+ambr.step);
     if(due && !calm.active && !ambr.generate_queued &&
        amb.policy.pending[0]==255 && amb.policy.pending[1]==255 && amb.policy.pending[2]==255){
@@ -307,13 +333,14 @@ static int amb_calm_tick(void)
         calm.paused_at=amb_lane_value(0,1)==WALK_BARS?ambr.step:fm1_ms;
         pattern_pending=0;
         amb_apply_generate(amb_generate_recipes[pool[pick]].values);
-        calm.total=calm.remaining=4*amb_calm_value(3);
+        amb_auto_event(AUTO_BREAK_IN,0,255,pool[pick]);
+        amb_calm_wait(amb_calm_value(3));
         return 1;
     }
     int returning=calm.active;
     amb_calm_end(1);
     unsigned low=amb_calm_value(1),high=amb_calm_value(2);
-    calm.total=calm.remaining=4*(low+dice%(high-low+1));
+    amb_calm_wait(low+dice%(high-low+1));
     return returning;
 }
 static void amb_ensemble_downbeat(void)

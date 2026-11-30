@@ -230,7 +230,7 @@ int main(void)
     amb_walk_adjust(4,1);ambr.slot=7;amb_save();
     recall_factory(AMB_SCENE_GARDEN);check_defaults();
     song.playing=1;recall_factory(AMB_SCENE_ANALOG_DAYS);
-    assert(amb_pending_ready && amb_journey_style()==2);
+    assert(amb_pending_ready && amb_journey_style()==0);
     ambr.step=16;amb_step();assert(amb_journey_style()==1);
     song.playing=0;assert(amb_recall(7) && amb_journey_style()==2);
     puts("PASS song-specific controls, gains, all 4 layers, factory defaults, queued/cold recall, independent theme, old raw saves and maximum-length takes.");

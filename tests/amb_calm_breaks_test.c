@@ -22,7 +22,7 @@ int main(void)
     for(unsigned k=0;k<4;k++){
         char label[16]={0},value[24]={0};
         amb_knob_value(k,label,value);
-        assert(!strcmp(label,(const char *[]){"BREAKS","GAP MIN","GAP MAX","STAY"}[k]));
+        assert(!strcmp(label,(const char *[]){"UNIT","GAP MIN","GAP MAX","STAY"}[k]));
         assert(!strcmp(value,(const char *[]){"Off","16","32","8"}[k]));
         assert(amb_knob_card(&amb.layer[0],k)==H_calm_knobs+k);
     }
@@ -31,7 +31,13 @@ int main(void)
     unsigned visited=0;const uint8_t original[]={1,AMB_ACID_PHRASE,0,28};
     unsigned previous=0;
     for(unsigned b=0;b<=128;b++){
+        amb_notices.tail=amb_notices.head;
         bar(b);
+        if(b && !(b%4)){
+            amb_auto_event_t event=amb_notices.events[amb_notices.tail];
+            assert(event.kind==(b%8?AUTO_BREAK_IN:AUTO_BREAK_OUT));
+            assert(event.after==(b%8?calm.last-1:1));
+        }
         if(b%8<4){assert(!calm.active && same(original));continue;}
         assert(calm.active && same(amb_generate_recipes[calm.last-1].values));
         assert(calm.last==11 || calm.last==16 || (calm.last>=21 && calm.last<=23));
@@ -80,5 +86,22 @@ int main(void)
     assert(calm.active); /* The saved test song has an eight-bar stay. */
     for(unsigned b=9;b<=12;b++){fm1_ms=b*100;bar(b);}
     assert(!calm.active && lane_clock[0].due==due+800);
+    for(unsigned unit=CALM_BARS;unit<=CALM_HOURS;unit++){
+        amb_calm_end(1);
+        amb_controls.breaks[0]=unit;
+        amb_controls.breaks[1]=amb_controls.breaks[2]=amb_controls.breaks[3]=128;
+        fm1_ms=0xfffffff0u;
+        bar(0);
+        assert(calm.remaining==(unit==CALM_BARS?512:128));
+        if(unit==CALM_BARS){
+            for(unsigned b=1;b<512;b++)bar(b);
+            assert(!calm.active);bar(512);
+        }else{
+            fm1_ms+=128u*amb_calm_unit_ms()-1;bar(1);assert(!calm.active);
+            fm1_ms++;bar(2);
+        }
+        assert(calm.active);
+        if(unit!=CALM_BARS){fm1_ms+=128u*amb_calm_unit_ms();bar(3);assert(!calm.active);}
+    }
     puts("Calm breaks: all five shared presets, manual layers and Generate edits, timed return, save and legacy defaults PASS");
 }

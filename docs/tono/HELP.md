@@ -27,9 +27,9 @@ The first page explains the screen. Other pages explain the assigned controls, t
 | GLO / EQ | Low, middle and high bands and output trim for the master mix |
 | GLO / Theme | Studio Dark, Studio Light and Dial |
 | GLO / Travel | Journey style, bounded or endless movement, tail time, handoff and Auto |
-| GLO / Travel Timing | Movement clock and reach, pattern and layer-type changes, and Calm breaks. BREAKS enables breaks, GAP MIN and GAP MAX set the interval, and STAY sets their length in bars |
+| GLO / Travel Timing | Movement clock (up to 512 bars) and reach, pattern and layer-type changes, and Calm breaks. UNIT selects Off, Bars, Minutes or Hours. GAP MIN and GAP MAX set the interval, and STAY sets the duration. Bars reach 512. Toasts mark the start and end of each break |
 | SAVE | Choose a user slot, capture a song and confirm replacement if a song already occupies the slot |
-| Song preview | HANDOFF selects Recall, By layer or Thin & build. LENGTH sets the number of bars for the two gradual handoffs. REC confirms and HOME cancels a queued recall before the first downbeat |
+| Song preview | HANDOFF selects Recall, By layer or Thin & build. LENGTH sets the number of bars for the two gradual handoffs. The mix and tempo settle by the last bar, with harmony changing midway. REC confirms and HOME cancels a queued recall before the first downbeat |
 | Preset and Generate dialogs | Browse, apply or store a page preset or Generate recipe |
 | Chord, Role and Sound proposals | Confirm what changes in the harmony, layer role or patch and when it takes effect |
 | Layer evolution and restore | Apply the Travel rules to a selected layer or restore its settings from the last loaded song |

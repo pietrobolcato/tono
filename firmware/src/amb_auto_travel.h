@@ -19,6 +19,7 @@ static unsigned amb_walk_value(unsigned k)
     static const uint8_t defaults[]={0,4,4,16};
     unsigned v=amb_walk_config()[k];
     if(!k)return v==WALK_BARS || v==WALK_SECONDS || v==WALK_MINUTES || v==WALK_HOURS?v:WALK_OFF;
+    if((k==1 || k==2) && amb_walk_unit()==WALK_BARS && v>120 && v<=218)return 120+(v-120)*4;
     return v && v<=(k==3?80u:120u)?v:defaults[k];
 }
 static unsigned amb_clock_turn(unsigned unit,int delta,unsigned minimum)
@@ -44,6 +45,7 @@ static void amb_walk_clock(unsigned unit,int enabled)
 {
     unsigned v=enabled?unit:unit==WALK_BARS?WALK_OFF:unit==WALK_SECONDS?WALK_SECONDS_OFF:unit+2u;
     if(amb_walk_config()[0]==v)return;
+    if(unit!=WALK_BARS)for(unsigned k=1;k<=2;k++)if(amb_walk_config()[k]>120)amb_walk_config()[k]=120;
     amb_walk_config()[0]=(uint8_t)v;
     if(!enabled)amb_stop_automatic_changes();
     amb_auto_reset();ambr.dirty=1;
@@ -61,9 +63,11 @@ static void amb_walk_adjust(unsigned k,int delta)
         if(cfg[k]!=old)amb_journey_recentre();
     }
     else{
-        cfg[k]=(uint8_t)clamp((int)amb_walk_value(k)+delta,1,k==3?80:120);
-        if(k==1 && cfg[k]>amb_walk_value(2))cfg[2]=cfg[k];
-        if(k==2 && cfg[k]<amb_walk_value(1))cfg[1]=cfg[k];
+        /* Bytes 121..218 encode 124..512 bars, preserving old songs. */
+        unsigned current=cfg[k]?cfg[k]:amb_walk_value(k);
+        cfg[k]=(uint8_t)clamp((int)current+delta,1,k==3?80:amb_walk_unit()==WALK_BARS?218:120);
+        if(k==1 && amb_walk_value(k)>amb_walk_value(2))cfg[2]=cfg[k];
+        if(k==2 && amb_walk_value(k)<amb_walk_value(1))cfg[1]=cfg[k];
     }
     amb_auto_reset();ambr.dirty=1;
 }
