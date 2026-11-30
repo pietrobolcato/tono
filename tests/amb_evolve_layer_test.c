@@ -144,9 +144,9 @@ int main(void)
     press(B_REC);
     assert(amb.layer[0].role==0 && amb.layer[0].patch==0);
     assert(amb.layer[0].generated && amb_bar_octave[0]==0);
-    assert(amb.layer[0].level==63 && amb.layer[0].speed==amb_reset_layer[0].speed);
-    assert(!memcmp(amb.grain[0],amb_reset_grain[0],4));
-    assert(!memcmp(amb.layer_eq[0],amb_reset_eq[0],4));
+    assert(amb.layer[0].level==63 && amb.layer[0].speed==amb_reset_piece.layer[0].speed);
+    assert(!memcmp(amb.grain[0],amb_reset_piece.grain[0],4));
+    assert(!memcmp(amb.layer_eq[0],amb_reset_piece.layer_eq[0],4));
     assert(!memcmp(&amb.layer[1],&original.layer[1],3*sizeof(amb_layer_t)));
     for(unsigned style=0;style<3;style++)for(int sign=-1;sign<=1;sign+=2)
         compare_focused_with_auto(style,sign);

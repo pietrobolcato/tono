@@ -8,7 +8,7 @@ typedef struct {uint16_t length,period_q8;uint8_t root,format,block[AMB_TAKE_BLO
 #define AMB_TAKE_STORAGE __attribute__((section(".pool")))
 #endif
 static amb_take_t take_banks[2] AMB_TAKE_STORAGE;
-static uint8_t take_active,take_generation[2];
+static uint8_t take_active,take_generation[2],take_incoming_layers;
 static struct {volatile uint8_t running;unsigned frames,phase;int sum,predict,step,peak;} take_rec;
 static amb_take_t *amb_current_take(void){return &take_banks[take_active];}
 static int amb_take_delta(unsigned code,int *predict,int *step)

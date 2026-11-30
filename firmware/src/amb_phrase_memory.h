@@ -2,13 +2,14 @@
  * Called on an automatic attack, never on an audio sample. */
 static unsigned amb_remember(unsigned k,unsigned note,int percussion)
 {
-    unsigned style=amb.policy.active[1];
+    const amb_policy_t *policy=&amb_layer_score(k)->policy;
+    unsigned style=policy->active[1];
     if(style<AMB_LOCKED || (percussion && style==AMB_MARKOV))return note;
     amb_memory_t *m=&amb_memory[k];
     unsigned tag=style+(percussion?16:0);
     if(m->style!=tag){
         memset(m,0,sizeof *m);
-        m->style=tag;m->rng=amb.policy.seed+k*997u;
+        m->style=tag;m->rng=policy->seed+k*997u;
     }
     m->rng=1664525u*m->rng+1013904223u;
     if(style!=AMB_MARKOV){

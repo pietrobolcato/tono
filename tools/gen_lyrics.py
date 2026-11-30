@@ -463,6 +463,27 @@ def exceptions(words, recs, enum):
     return out_words, out
 
 
+def pack_bank_words(text, metadata):
+    """Pack a..z as five-bit letters; the metadata also indexes each spelling."""
+    words = text[:-1].split(b"\0")
+    letters = bytearray()
+    offsets, meta = [], []
+    for i, (word, flags) in enumerate(zip(words, metadata, strict=True)):
+        if i % 8 == 0:
+            offsets.append(len(letters))
+        assert 0 < len(word) < 16 and all(97 <= c <= 122 for c in word)
+        assert flags & 8 == 0  # syllable count fits three bits
+        meta.append((len(word) << 4) | ((flags & 16) >> 1) | (flags & 7))
+        letters.extend(c - 97 for c in word)
+    # Each letter can be read with a two-byte window, including the last one.
+    packed = bytearray((len(letters) * 5 + 7) // 8 + 1)
+    for i, value in enumerate(letters):
+        pos, shift = divmod(i * 5, 8)
+        packed[pos] |= (value << shift) & 255
+        packed[pos + 1] |= (value << shift) >> 8
+    return packed, offsets, meta
+
+
 def main():
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("felucca_lyrics.h")
     en = load_en_dict()
@@ -544,12 +565,27 @@ def main():
         counts[lang] = n
         U = lang.upper()
         L.append(f"#define LY_{U}_NW {n}u")
-        L.append(f"static const char LY_{U}_TXT[{len(txt)}] = {{\n    {c_bytes(txt)}}};")
-        offs = offs[::16]                            # (0.9.0) each 16th word's place (sing.c ly_word: then the 0s)
+        if os.environ.get("AMBPLUS") == "1":
+            txt, offs, meta = pack_bank_words(txt, meta)
+            word_type = "uint8_t"
+        else:
+            offs = offs[::16]
+            word_type = "char"
+        L.append(f"static const {word_type} LY_{U}_TXT[{len(txt)}] = {{\n    {c_bytes(txt)}}};")
         L.append(f"static const uint16_t LY_{U}_OFF[{len(offs)}] = {{\n    {c_bytes(offs)}}};")
         L.append(f"static const uint8_t LY_{U}_META[{n}] = {{\n    {c_bytes(meta)}}};")
-        rows_c = ",\n    ".join("{" + ", ".join(f"{{{a}, {b}}}" for a, b in t) + "}" for t in grp)
-        L.append(f"static const uint16_t LY_{U}_GRP[{len(THEMES)}][{len(CATS)}][2] = {{\n    {rows_c}}};")
+        if os.environ.get("AMBPLUS") == "1":
+            # Adjacent categories share a boundary, including empty categories.
+            groups = [group for theme in grp for group in theme]
+            bounds = [start for start, _ in groups] + [n]
+            assert all(bounds[i + 1] - bounds[i] == length
+                       for i, (_, length) in enumerate(groups))
+            if lang == "es":
+                L.append("#define LY_BANK_OFFSETS 1")
+            L.append(f"static const uint16_t LY_{U}_GRP[{len(bounds)}] = {{{c_bytes(bounds)}}};")
+        else:
+            rows_c = ",\n    ".join("{" + ", ".join(f"{{{a}, {b}}}" for a, b in t) + "}" for t in grp)
+            L.append(f"static const uint16_t LY_{U}_GRP[{len(THEMES)}][{len(CATS)}][2] = {{\n    {rows_c}}};")
     out.write_text("\n".join(L) + "\n")
     print(f"lyrics: {len(PHONEMES)} phonemes; English dictionary {len(words)} words, "
           f"{len(blob) + 2 * len(idx) + len(tp) + len(tl) + len(th) + nlut} B (Huffman; {plain} B as bytes); "

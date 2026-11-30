@@ -132,8 +132,11 @@ static const char *const N_AS_LOOP[]={"OFF","FORWARD","REVERSE","BOUNCE"};
 static void amb_sample_on(track_t *t,voice_t *v)
 {
     unsigned src=clamp(t->p[P_E0],0,NELEM(amb_recordings)-1);
-    v->s[2]=take_active;v->s[3]=take_generation[take_active];
-    unsigned len=src==AMB_MIC_SOURCE?amb_current_take()->length:amb_recordings[src].length;
+    unsigned bank=take_active;
+    if(src==AMB_MIC_SOURCE && take_incoming_layers)
+        for(unsigned k=0;k<4;k++)if(t==&trk[k] && (take_incoming_layers&(1u<<k)))bank^=1;
+    v->s[2]=bank;v->s[3]=take_generation[bank];
+    unsigned len=src==AMB_MIC_SOURCE?take_banks[bank].length:amb_recordings[src].length;
     v->ph[0]=(uint32_t)clamp(t->p[P_E4],0,99)*len/100u<<16;
     v->s[0]=0;v->s[1]=0;v->s[4]=0;
 }

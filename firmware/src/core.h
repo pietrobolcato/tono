@@ -93,7 +93,15 @@ enum {
 typedef struct {
     const char *label;
     uint8_t fmt;
+#if AMBPLUS
+    /* The Tono parameter catalogue spans -64..240. Keep its read-only
+     * descriptors at 16 bytes on FM-1; live parameter values stay int16_t. */
+    int8_t min;
+    uint8_t max;
+    int8_t def;
+#else
     int16_t min, max, def;
+#endif
     const char *const *names;   /* F_ENUM */
     const char *unit;           /* F_INT / F_ENUM optional unit */
 } param_desc_t;

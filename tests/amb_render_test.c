@@ -228,6 +228,13 @@ int main(int argc,char **argv)
     ambr.handoff[0]=1;ambr.view=1;ambr.page=1;ar_frame("release_pending",dir,1);ambr.handoff[0]=0;
     ambr.view=0;ambr.proposal=2;ar_frame("chord_proposal",dir,1);ambr.proposal=255;
     for(style=0;style<NELEM(AMB_SCENE)+AMB_SLOTS;style++){ambr.piece_preview=(uint8_t)style;snprintf(name,sizeof name,"preset_%u",style);ar_frame(name,dir,style==AMB_SCENE_EVENING_ARRAY || style==AMB_SCENE_FUMAROLE || style==AMB_SCENE_EMBER_MERIDIAN || style==AMB_SCENE_COLD_DESERT || style==AMB_SCENE_303_FELLOWS || style==AMB_SCENE_ANALOG_DAYS || style==AMB_SCENE_ANALOG_WARM);}
+    ambr.piece_preview=AMB_SCENE_303_FELLOWS;
+    for(style=0;style<NELEM(amb_handoff_names);style++){
+        recall_layers=(uint8_t)style;
+        snprintf(name,sizeof name,"handoff_%u",style);
+        ar_frame(name,dir,1);
+    }
+    recall_layers=0;
     ambr.piece_preview=255;ambr.view=3;for(style=0;style<8;style++){ambr.slot=(uint8_t)style;ambr.overwrite=style%2;snprintf(name,sizeof name,"save_%u",style);ar_frame(name,dir,1);}
     amb_fixture_scene(7);ambr.view=4;ar_frame("ensemble",dir,1);
     ambr.view=0;ambr.help=1;
@@ -294,7 +301,7 @@ int main(int argc,char **argv)
         song.cpu_q8=0;
         amb.global[G_BPM]=72;
         ambr.view=2;ambr.page=7;
-        for(timing_tab=0;timing_tab<3;timing_tab++){
+        for(timing_tab=0;timing_tab<NELEM(timing_names);timing_tab++){
             snprintf(name,sizeof name,"timing_%u_%u",theme,timing_tab);
             ar_frame(name,dir,1);
         }

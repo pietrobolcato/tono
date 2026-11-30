@@ -85,6 +85,7 @@ static void amb_apply_page_preset(void)
             if(!amb_recipe_used(v)){amb_say("EMPTY GENERATOR SLOT");return;}
             memcpy(amb_user_queue,v,4);amb_user_queue[3]&=127;
         }
+        amb_calm_end(0);
         memset(ambr.gen_edit,0,sizeof ambr.gen_edit);
         ambr.generate_queued=(uint8_t)(index+1);
         if(!song.playing)amb_commit_generate();

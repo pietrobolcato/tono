@@ -20,9 +20,30 @@ static struct {
 
 enum { LANE_FOLLOW = WALK_OFF };
 static uint8_t timing_tab;
-static const char *const timing_names[]={"Movement","Patterns","Layer types"};
+static const char *const timing_names[]={"Movement","Patterns","Layer types","Calm breaks"};
 static struct {uint32_t due,serial;uint8_t armed;} lane_clock[2];
 static uint8_t role_pending,pattern_pending;
+static unsigned amb_lane_value(unsigned lane,unsigned knob);
+static struct {
+    uint8_t home[4],remaining,total,last,active;
+    uint32_t paused_at;
+} calm;
+static unsigned amb_calm_value(unsigned knob)
+{
+    static const uint8_t defaults[]={0,4,8,2};
+    return amb_controls.breaks[knob]?amb_controls.breaks[knob]:defaults[knob];
+}
+static void amb_calm_end(int restore)
+{
+    if(calm.active){
+        if(restore)amb_apply_generate(calm.home);
+        if(lane_clock[0].armed){
+            unsigned now=amb_lane_value(0,1)==WALK_BARS?ambr.step:fm1_ms;
+            lane_clock[0].due+=now-calm.paused_at;
+        }
+    }
+    calm.active=calm.remaining=0;
+}
 static unsigned amb_lane_value(unsigned lane,unsigned knob)
 {
     if(!knob)return (amb_controls.walk[5]&(4u<<lane))?1u+(!lane && (amb_controls.walk[5]&16u)):0;
@@ -40,6 +61,7 @@ static void amb_reset_lanes(void)
 }
 static void amb_stop_automatic_changes(void)
 {
+    amb_calm_end(1);
     amb_reset_lanes();
     amb_paused_rhythm_bar=ambr.step/16;
     if(amb_notices.travel){
@@ -73,6 +95,17 @@ static void amb_lane_adjust(unsigned lane,unsigned knob,int delta)
     if(knob==3 && amb_lane_value(lane,2)>v)cfg[1]=v;
     lane_clock[lane].armed=0;
     if(lane)role_pending=0;else pattern_pending=0;
+    ambr.loading=0;ambr.dirty=1;
+}
+static void amb_calm_adjust(unsigned k,int delta)
+{
+    unsigned value=clamp((int)amb_calm_value(k)+delta,k?1:0,k?32:1);
+    if(value==amb_calm_value(k))return;
+    ambr.loading=1;
+    amb_controls.breaks[k]=value;
+    if(k==1 && value>amb_calm_value(2))amb_controls.breaks[2]=value;
+    if(k==2 && value<amb_calm_value(1))amb_controls.breaks[1]=value;
+    if(!k || (!calm.active && k<3))amb_calm_end(1);
     ambr.loading=0;ambr.dirty=1;
 }
 static int amb_lane_due(unsigned lane)
@@ -186,8 +219,8 @@ static void amb_replace_role(unsigned k,unsigned role,unsigned patch)
     amb_layer_t next={0};
     next.mode=role==0?3:2;next.speed=1;next.density=35;next.follow=100;
     unsigned donor=0;
-    while(donor<4 && amb_reset_layer[donor].role!=role)donor++;
-    if(donor<4)next=amb_reset_layer[donor];
+    while(donor<4 && amb_reset_piece.layer[donor].role!=role)donor++;
+    if(donor<4)next=amb_reset_piece.layer[donor];
     amb_fill_patch(&next,amb.key,k,role,role==6?0:patch);
     if(role==6)next.base[P_E0]=patch;
     amb_landscape_apply(k,&next);
@@ -253,10 +286,40 @@ static void amb_pattern_tick(void)
         amb_auto_event(AUTO_RHYTHM+f,0,previous,amb.policy.active[f]);
     }
 }
+/* The pattern lane's clock is suspended across each borrowed recipe. A
+ * manual Generate choice starts a new gap from the performance as edited. */
+static int amb_calm_tick(void)
+{
+    static const uint8_t pool[]={10,15,20,21,22};
+    if(!amb_controls.breaks[0])return 0;
+    int due=calm.remaining && !--calm.remaining;
+    if(ambr.step%64u || calm.remaining)return calm.active;
+    unsigned dice=amb_hash(amb.policy.seed+ambr.step);
+    if(due && !calm.active && !ambr.generate_queued &&
+       amb.policy.pending[0]==255 && amb.policy.pending[1]==255 && amb.policy.pending[2]==255){
+        unsigned pick=dice%NELEM(pool);
+        while(pool[pick]+1u==calm.last ||
+              (!memcmp(amb.policy.active,amb_generate_recipes[pool[pick]].values,3) &&
+               amb.policy.variation==amb_generate_recipes[pool[pick]].values[3]))
+            pick=(pick+1)%NELEM(pool);
+        memcpy(calm.home,amb.policy.active,3);calm.home[3]=amb.policy.variation;
+        calm.active=1;calm.last=pool[pick]+1;
+        calm.paused_at=amb_lane_value(0,1)==WALK_BARS?ambr.step:fm1_ms;
+        pattern_pending=0;
+        amb_apply_generate(amb_generate_recipes[pool[pick]].values);
+        calm.total=calm.remaining=4*amb_calm_value(3);
+        return 1;
+    }
+    int returning=calm.active;
+    amb_calm_end(1);
+    unsigned low=amb_calm_value(1),high=amb_calm_value(2);
+    calm.total=calm.remaining=4*(low+dice%(high-low+1));
+    return returning;
+}
 static void amb_ensemble_downbeat(void)
 {
     if(!amb_walk_value(0))return;
-    if(amb_lane_due(0) || pattern_pending)amb_pattern_tick();
+    if(!amb_calm_tick() && (amb_lane_due(0) || pattern_pending))amb_pattern_tick();
     if(amb_lane_due(1) || role_pending){amb_change_role();role_pending=0;}
 }
 
@@ -393,7 +456,7 @@ static void amb_landscape_turn(int delta)
 
 static void amb_follow_travel_tick(void)
 {
-    if(amb_vary_patterns() && amb_lane_value(0,1)==LANE_FOLLOW && !pattern_pending){
+    if(!calm.active && amb_vary_patterns() && amb_lane_value(0,1)==LANE_FOLLOW && !pattern_pending){
         lane_clock[0].serial++;pattern_pending=1;
     }
     if(amb_lane_value(1,0) && amb_lane_value(1,1)==LANE_FOLLOW && !role_pending){

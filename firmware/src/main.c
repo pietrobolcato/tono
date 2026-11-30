@@ -367,7 +367,7 @@ static void fm1_main(void)
     }
 #if AMBPLUS
     if(boot_clean)for(unsigned k=0;k<3;k++){
-        amb.layer[k]=amb_reset_layer[k];amb_apply_patch(k);
+        amb.layer[k]=amb_reset_piece.layer[k];amb_apply_patch(k);
     }
     if(boot_clean)acid_bloom_state=CUE_TAIL;
 #endif

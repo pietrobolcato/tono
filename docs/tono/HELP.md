@@ -7,8 +7,8 @@ The first page explains the screen. Other pages explain the assigned controls, t
 | Where you open Help | What the guide covers |
 |---|---|
 | HOME / Master | Mix, live travel and shared HOME shortcuts. The second bank offers Low EQ, Echo, Mid EQ and Tempo |
-| HOME / Layer | Layer shortcuts for mute, solo, sound lock, LFO linking and evolution. The second bank depends on the selected role |
-| Ensemble | Activity states, individual layer levels and return to HOME |
+| HOME / Layer | Layer shortcuts for mute, solo, sound lock, LFO linking, evolution and HOME + REC to stop or restart the selected layer. The second bank depends on the selected role |
+| Ensemble | Layer gains, generator and effects CPU use, shared FX and REC to stop or restart the selected layer |
 | Zen | Contour and Train Ride, landscape changes and return to HOME |
 | EDIT / Mode | Layer roles, sound editing, source replacement and layer macros |
 | EDIT / Sound | Factory sounds, patch previews and the steps for applying one |
@@ -27,9 +27,9 @@ The first page explains the screen. Other pages explain the assigned controls, t
 | GLO / EQ | Low, middle and high bands and output trim for the master mix |
 | GLO / Theme | Studio Dark, Studio Light and Dial |
 | GLO / Travel | Journey style, bounded or endless movement, tail time, handoff and Auto |
-| GLO / Travel Timing | Movement clock and reach, pattern changes, and layer-type changes |
+| GLO / Travel Timing | Movement clock and reach, pattern and layer-type changes, and Calm breaks. BREAKS enables breaks, GAP MIN and GAP MAX set the interval, and STAY sets their length in bars |
 | SAVE | Choose a user slot, capture a song and confirm replacement if a song already occupies the slot |
-| Song preview | Launch a fresh factory take or recall a user arrangement |
+| Song preview | HANDOFF selects Recall, By layer or Thin & build. LENGTH sets the number of bars for the two gradual handoffs. REC confirms and HOME cancels a queued recall before the first downbeat |
 | Preset and Generate dialogs | Browse, apply or store a page preset or Generate recipe |
 | Chord, Role and Sound proposals | Confirm what changes in the harmony, layer role or patch and when it takes effect |
 | Layer evolution and restore | Apply the Travel rules to a selected layer or restore its settings from the last loaded song |

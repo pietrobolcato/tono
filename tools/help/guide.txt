@@ -59,8 +59,14 @@ IN and OUT show peaks before and after limiting. GR shows gain reduction on both
 Set the unit and shortest and longest wait between moves. Equal limits give a regular pulse. Reach limits each new destination.
 Rotate generator families or choose a whole preset. Follow Travel shares its deadline; a separate clock uses the two limits.
 Replace one eligible layer at a time. Follow Travel shares its deadline; a separate clock uses the two limits.
+Take a break with one of five Generate presets. Return to your previous recipe at the end. Turning a Generate knob keeps your edit and starts a new gap.
+[calm_knobs]
+With Auto on, borrow First Ferry, Mars Symphonies, Slow Pulse, Sparse Echo or Broken Talk. All five can also be recalled on Generate.
+Shortest gap between breaks, in bars. Equal limits give a fixed gap. Changes land on a four-bar downbeat.
+Longest gap between breaks, in bars. Each new gap picks a multiple of four within the limits.
+How long the calm recipe plays before returning. Choose 4 to 128 bars in steps of four. Manual layer patterns keep playing.
 [modal]
-Recall a factory song for a fresh take or a user slot for its stored arrangement. During play it enters at the next bar.
+K1 picks Recall, By layer or Thin & build. K2 sets 4 to 32 bars. During play REC queues the next downbeat. HOME cancels before it starts.
 Save a snapshot of the current song in a user slot. During play the snapshot writes when playback stops.
 The slot already has a save. Confirm to replace it, or cancel to keep its contents.
 Restore this layer's sound, mix and pattern from the last loaded piece. Other layers keep playing.

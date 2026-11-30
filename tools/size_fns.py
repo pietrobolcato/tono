@@ -140,6 +140,13 @@ def main(src, dst):
     if os.environ.get("AMBPLUS") == "1":
         compact = ("analog_", "lofi_", "animal_", "formant_", "perf_", "sy_", "ly_", "ep", "uac_", "djf_")
         names.update(name for name in body if name.startswith(compact))
+        # Travel deadlines and recipe selection run on a musical boundary.
+        # Share their helpers across input, display and the transport.
+        boundary = {n for n in body if n.startswith("amb_calm_") or n in {
+            "amb_apply_generate", "amb_lane_value", "amb_lane_due", "amb_ensemble_downbeat",
+            "amb_walk_value", "amb_walk_unit", "amb_stop_automatic_changes"}}
+        names.update(boundary)
+        out.update(boundary)
         # Share repeated cold UI/editor operations across their many call sites.
         refs = {}
         for caller in body.values():

@@ -84,7 +84,7 @@ static __attribute__((noinline)) void amb_footer(const amb_layer_t *l)
         case 3:case 4:control=NC_SELECT;verb="Effect";break;
         case 5:control=NC_SELECT;verb="Theme";break;
         case 6:control=NC_SELECT;verb="Journey";secondary=B_EDIT;action="Timing";break;
-        case 7:control=B_EDIT;verb="Exit";lit=1;page=(const char*[]){"1/3","2/3","3/3"}[timing_tab];break;
+        case 7:control=B_EDIT;verb="Exit";lit=1;page=(const char*[]){"1/4","2/4","3/4","4/4"}[timing_tab];break;
         }
     }
     if(page){counter[5]=page[0];counter[7]=page[2];secondary=NC_SELECT;action=counter;}

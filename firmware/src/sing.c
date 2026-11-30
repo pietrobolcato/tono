@@ -444,18 +444,50 @@ static uint32_t sy_rnd(uint32_t *r)
     return x;
 }
 typedef struct {
-    const char *txt;             /* the words, each ended by a 0 */
-    const uint16_t *off;         /* (0.9.0) each 16th word's place in txt (ly_word) */
+#ifdef LY_BANK_OFFSETS
+    const uint8_t *txt;          /* five-bit letters */
+#else
+    const char *txt;             /* NUL-separated spellings */
+#endif
+    const uint16_t *off;         /* group offsets into txt; see ly_word */
     const uint8_t *meta;
+#ifdef LY_BANK_OFFSETS
+    const uint16_t *grp;
+#else
     const uint16_t (*grp)[6][2];
+#endif
 } ly_bank_t;
-static const char *ly_word(const ly_bank_t *b, uint32_t j)   /* word j of the bank */
+/* Return the original syllable count and gender flags for both layouts. */
+static uint32_t ly_metadata(const ly_bank_t *b, uint32_t j)
 {
+    unsigned m = b->meta[j];
+#ifdef LY_BANK_OFFSETS
+    return (m & 7u) | ((m & 8u) << 1);
+#else
+    return m;
+#endif
+}
+static const char *ly_word(const ly_bank_t *b, uint32_t j, char *out)
+{
+#ifdef LY_BANK_OFFSETS
+    unsigned pos = b->off[j >> 3];
+    for (unsigned i = j & ~7u; i < j; i++)
+        pos += b->meta[i] >> 4;
+    unsigned length = b->meta[j] >> 4, bit = pos * 5u;
+    for (unsigned i = 0; i < length; i++, bit += 5) {
+        const uint8_t *p = b->txt + (bit >> 3);
+        out[i] = (char)('a' + (((p[0] | ((unsigned)p[1] << 8)) >> (bit & 7u)) & 31u));
+    }
+    out[length] = 0;
+    return out;
+#else
+    (void)out;
     const char *q = b->txt + b->off[j >> 4];
     for (j &= 15u; j; j--)
         while (*q++)
             ;
     return q;
+#endif
 }
 static const ly_bank_t LY_BANK[3] = {
     {LY_ES_TXT, LY_ES_OFF, LY_ES_META, LY_ES_GRP},
@@ -466,12 +498,17 @@ static const ly_bank_t LY_BANK[3] = {
 static int32_t ly_pick(uint32_t lang, uint32_t theme, uint32_t cat, uint32_t maxs, int exact, uint32_t *r)
 {
     const ly_bank_t *b = &LY_BANK[(lang - 1u) % 3u];
+#ifdef LY_BANK_OFFSETS
+    const uint16_t *bounds = b->grp + theme * 6u + cat;
+    uint32_t st = bounds[0], n = bounds[1] - st, k, o;
+#else
     uint32_t st = b->grp[theme][cat][0], n = b->grp[theme][cat][1], k, o;
+#endif
     if (!n)
         return -1;
     o = sy_rnd(r) % n;
     for (k = 0; k < n; k++) {
-        uint32_t j = st + (o + k) % n, s = b->meta[j] & 15u;
+        uint32_t j = st + (o + k) % n, s = ly_metadata(b, j) & 15u;
         if (exact ? s == maxs : s <= maxs)
             return (int32_t)j;
     }
@@ -599,7 +636,8 @@ static void sing_init(void)
     uint32_t k, o = 0;
     lyb_ok = 0;
     for (k = 0; k < LYB_N; k++) {
-        const char *q = k < LYB_SCAT ? ly_word(&LY_BANK[1], k) : k < LYB_N - 1u ? SCAT_EN[k - LYB_SCAT] : VOCABLE[1];
+        char spelling[20];
+        const char *q = k < LYB_SCAT ? ly_word(&LY_BANK[1], k, spelling) : k < LYB_N - 1u ? SCAT_EN[k - LYB_SCAT] : VOCABLE[1];
         uint32_t m = sy_entry(q, 64u, &lyb_ph[o], LYB_PH - o);
         lyb_at[k] = (uint16_t)(m ? o + 1u : 0u);
         o += m;
@@ -721,7 +759,7 @@ static uint32_t sy_gen_word(const track_t *t, sing_t *s, uint32_t lang, uint32_t
         if (j < 0)
             j = ly_pick(lang, th, cat, s->prem, 0, &s->rng);
         if (j >= 0 && cat == 0u)
-            s->fem = (b->meta[j] >> 4) & 1u;
+            s->fem = (ly_metadata(b, j) >> 4) & 1u;
         pcat = cat;
     }
     if (j < 0)                                           /* nothing fits: a noun or verb of exactly what is left */
@@ -737,7 +775,7 @@ static uint32_t sy_gen_word(const track_t *t, sing_t *s, uint32_t lang, uint32_t
         return src;
     }
     {
-        const char *q = ly_word(b, j);
+        const char *q = ly_word(b, j, s->w);
         uint32_t m = 0;
         while (q[m] && m + 1u < sizeof s->w) {
             s->w[m] = q[m];
@@ -746,7 +784,7 @@ static uint32_t sy_gen_word(const track_t *t, sing_t *s, uint32_t lang, uint32_t
         s->w[m] = 0;
         if (lang == LG_ES && s->fem && m && s->w[m - 1u] == 'o' && pcat == 2u)
             s->w[m - 1u] = 'a';                          /* the adjective after a feminine noun */
-        s->prem = (uint8_t)(s->prem - clamp(b->meta[j] & 15u, 1, s->prem));
+        s->prem = (uint8_t)(s->prem - clamp(ly_metadata(b, j) & 15u, 1, s->prem));
     }
     return (uint32_t)j;                                  /* (English: the bank's word j, as it is) */
 }
