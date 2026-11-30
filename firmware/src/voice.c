@@ -1253,6 +1253,9 @@ static uint32_t drift_clk[NTRK];
 /* render one block of a part into out (cleared here); returns the voices rendered */
 /* Channel bend is live performance state, outside projects/presets. Q8 semitones. */
 static int32_t midi_bend_q8[NTRK], midi_bend_target[NTRK];
+#if AMBPLUS && FELUCCA_HOTRAM
+__attribute__((noinline,section(".hot_text")))
+#endif
 static uint32_t track_render(track_t *t, int32_t *out, uint32_t n)
 {
     const engine_t *e = ENGINES[t->engine];
