@@ -38,9 +38,26 @@ static void check_route(void)
     assert(visited==(1u<<Z_BIOMES)-1 && changed>300 && seeded>300);
 }
 
+/* At the right portal daylight is on the left; the exit reverses it. */
+static void check_tunnel(void)
+{
+    unsigned seed=17,h=amb_hash(seed),start=512+(h&2047),length=440+((h>>12)&255);
+    unsigned positions[]={0,120,240,length+120,length+240};
+    int left[]={0,0,1,1,0},right[]={0,1,1,0,0};
+    uint16_t daylight=0xffff,wall=RGB(28,32,35);
+    for(unsigned i=0;i<NELEM(positions);i++){
+        cv_begin(240,120,daylight);
+        zen_tunnel(start+positions[i],seed);
+        cv_blit_cells(0,0);
+        assert(swap16(host_screen[50*240+40])==(left[i]?wall:daylight));
+        assert(swap16(host_screen[50*240+200])==(right[i]?wall:daylight));
+    }
+}
+
 int main(void)
 {
     check_route();
+    check_tunnel();
     memset(amb_nor,255,sizeof amb_nor);ui_power_on();amb_init();
     fm1_in.buttons|=1u<<panel.btn[B_HOME];frame();press(B_ARP);
     fm1_in.buttons&=~(1u<<panel.btn[B_HOME]);frame();

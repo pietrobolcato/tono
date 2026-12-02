@@ -50,6 +50,34 @@ static int zen_ridge(unsigned world,zen_region_t r,int depth,int open)
     height+=r.weight[Z_SEA]*(160+depth*24-height)/256;
     return height;
 }
+/* A side window crosses one seeded tunnel per 16 bars. Both portals move
+ * along the same foreground track, so entrance and daylight slide past. */
+static void zen_tunnel(unsigned time,unsigned seed)
+{
+    unsigned h=amb_hash(seed+(time>>12));
+    int start=512+(int)(h&2047),position=(int)(time&4095)-start;
+    int length=440+(int)((h>>12)&255);
+    int left=clamp(240-position,0,240),right=clamp(240-position+length,0,240);
+    if(left>=right)return;
+    uint16_t wall=RGB(28,32,35),rib=RGB(39,43,46),sill=RGB(20,24,27);
+    cv_rect(left,0,right-left,240,wall);
+    cv_rect(left,0,right-left,25,sill);
+    cv_rect(left,180,right-left,2,rib);
+    cv_rect(left,212,right-left,28,sill);
+    for(int x=240-position;x<right;x+=96){
+        if(x>=left)cv_rect(x,25,clamp(right-x,0,4),187,rib);
+        int lamp=x+38;
+        if(lamp>=left+8 && lamp+18<=right){
+            /* A dim amber pool under a sconce reads as light on stone. */
+            cv_rect(lamp-7,88,24,15,RGB(37,37,34));
+            cv_rect(lamp-4,87,18,9,RGB(50,44,35));
+            cv_rect(lamp-2,83,14,6,rib);
+            cv_rect(lamp,86,10,2,RGB(246,200,125));
+        }
+    }
+    if(left)cv_rect(left,0,3,240,rib);
+    if(right<240)cv_rect(right-3,0,3,240,rib);
+}
 static void zen_train(unsigned time,int open,zen_colour_t p)
 {
     unsigned distance=time/2,seed=amb.policy.seed;
@@ -68,14 +96,18 @@ static void zen_train(unsigned time,int open,zen_colour_t p)
     int sx=125+zen_sin(time/6)/2,sy=72+zen_sin(time/9+190)/5;
     if(cover<90)tono_disc(sx,sy,10+open/6,ux_mix(ux_mix(p.accent,p.light,dark),sky,cover));
     if(cover<90 && dark>35)tono_disc(sx+15-(dark-35)/7,sy-4,8+open/6,sky);
-    for(unsigned i=0;i<6;i++){
-        unsigned tile=i+distance/4/64,h=amb_hash(seed+tile);
-        int x=(int)(i*64)-(int)(distance/4%64)-31,y=30+(int)(h&47);
-        int width=19+(int)(h&15)+cover/2;
-        /* The cloud ceiling closes across the entire frame before the first drops. */
-        int ceiling=cover*2-72+(int)(h&7);
-        if(ceiling>0)cv_rect(x,0,64,ceiling,ux_mix(sky,silhouette,54));
-        cv_rect(x,y,width,2+cover/12,haze);cv_rect(x+6,y-3,width-10,4,haze);
+    /* Three shallow cloud banks drift at different speeds. Their edges are
+     * continuous in world space, including when a new tile scrolls on. */
+    uint16_t underside=ux_mix(haze,RGB(109,125,135),45);
+    uint16_t middle=ux_mix(sky,RGB(88,103,118),48),ceiling=ux_mix(sky,RGB(51,66,79),60);
+    for(int x=0;x<240;x+=3){
+        unsigned u=x+distance/6+(seed&1023),v=x+distance/10;
+        int lower=cover*2-67+zen_sin(u*4)/9+zen_sin(u*11)/26;
+        int mid=lower-35+zen_sin(v*7)/12;
+        int upper=mid-49+zen_sin(v*3+173)/10;
+        if(lower>0)cv_rect(x,0,3,lower,underside);
+        if(mid>0)cv_rect(x,0,3,mid,middle);
+        if(upper>0)cv_rect(x,0,3,upper,ceiling);
     }
     for(int j=0;j<3;j++){
         unsigned scroll=distance*2/(4-j);
@@ -148,6 +180,7 @@ static void zen_train(unsigned time,int open,zen_colour_t p)
     for(int i=0;i<rain;i++){unsigned h=amb_hash((unsigned)i+105);
         int x=(h+time/2)&255,y=(int)((h/256+time)&255)-8;cv_line(x,y,x-3,y+7,p.light);}
     cv_rect(0,235,240,5,silhouette);
+    zen_tunnel(time,seed);
 
 }
 static void zen_contour(unsigned time,int open,zen_layer_t l[4],zen_colour_t p)
