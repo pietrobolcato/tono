@@ -50,6 +50,36 @@ static int zen_ridge(unsigned world,zen_region_t r,int depth,int open)
     height+=r.weight[Z_SEA]*(160+depth*24-height)/256;
     return height;
 }
+/* Three-quarter view of the stone portal just outside the cut. The darker
+ * inner arch and converging rails give the opening depth before the wipe. */
+static void zen_portal(int edge,int side)
+{
+    if((side<0 && (edge<=0 || edge>=356)) || (side>0 && (edge>=240 || edge<=-116)))return;
+    static const uint8_t arch[]={87,65,53,45,39,35,32,30,30,31,34,38,44,53,66,89};
+    uint16_t stone=RGB(89,93,91),trim=RGB(145,147,132),bore=RGB(20,25,28);
+    for(int col=0;col<27;col++){
+        int x=edge+side*(4*col+2)-2;
+        int roof=48+col/6;
+        if(col>=23)roof+=8*(col-22);
+        cv_rect(x,roof,4,240-roof,stone);
+        cv_rect(x,roof,4,4,trim);
+        if(col<3 || col>21){
+            for(int y=roof+18;y<240;y+=19)cv_rect(x,y,4,1,RGB(64,70,68));
+            continue;
+        }
+        if(col==3 || col>=20){cv_rect(x,roof+87,4,240-roof-87,trim);continue;}
+        int soffit=70+arch[col-4];
+        cv_rect(x,soffit-10,4,12,col%3?trim:stone);
+        cv_rect(x,soffit,4,240-soffit,bore);
+        if(col>=6 && col<19){
+            int inner=99+arch[col-5];
+            cv_rect(x,inner,4,240-inner,RGB(12,17,21));
+        }
+    }
+    int vanishing=edge+side*50;
+    cv_line(vanishing,170,edge+side*18,237,RGB(84,84,79));
+    cv_line(vanishing+side*2,170,edge+side*75,237,RGB(96,95,85));
+}
 /* A side window crosses one seeded tunnel per 16 bars. Both portals move
  * along the same foreground track, so entrance and daylight slide past. */
 static void zen_tunnel(unsigned time,unsigned seed)
@@ -58,6 +88,8 @@ static void zen_tunnel(unsigned time,unsigned seed)
     int start=512+(int)(h&2047),position=(int)(time&4095)-start;
     int length=440+(int)((h>>12)&255);
     int left=clamp(240-position,0,240),right=clamp(240-position+length,0,240);
+    zen_portal(240-position,-1);
+    zen_portal(240-position+length,1);
     if(left>=right)return;
     uint16_t wall=RGB(28,32,35),rib=RGB(39,43,46),sill=RGB(20,24,27);
     cv_rect(left,0,right-left,240,wall);

@@ -42,7 +42,7 @@ static void check_route(void)
 static void check_tunnel(void)
 {
     unsigned seed=17,h=amb_hash(seed),start=512+(h&2047),length=440+((h>>12)&255);
-    unsigned positions[]={0,120,240,length+120,length+240};
+    int positions[]={-116,120,240,length+120,length+356};
     int left[]={0,0,1,1,0},right[]={0,1,1,0,0};
     uint16_t daylight=0xffff,wall=RGB(28,32,35);
     for(unsigned i=0;i<NELEM(positions);i++){
