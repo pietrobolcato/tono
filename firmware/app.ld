@@ -30,23 +30,26 @@ SECTIONS
     /* (0.9.12) what an interrupt reaches first, in name order (tools/build.py audio_sections): the UI cannot move it */
     .text : { KEEP(*(.text.crt0)) *(SORT_BY_NAME(.text.a.*)) *(SORT_BY_NAME(.rodata.a.*)) *(.text*) *(.rodata*)
               . = ALIGN(4); _etext = .; } > XIP
-    .ram_text : { _rt_start = .; KEEP(*(.ram_text*)) . = ALIGN(4); _rt_end = .; } > RAMTEXT AT > XIP
+    .ram_text : AT(LOADADDR(.text) + SIZEOF(.text)) { _rt_start = .; KEEP(*(.ram_text*)) . = ALIGN(4); _rt_end = .; } > RAMTEXT
+    /* Linked RAM load addresses stay available for raw builds and diagnostics.
+     * Tono packs these sections into the physical slot; build.py checks its final length. */
     _rt_load = LOADADDR(.ram_text);
+    _app_slot_end = ORIGIN(XIP) + LENGTH(XIP);
     /* (JIANT 0.6.71) the second core's waiting loop (hal/fm1_multicore.h): in RAM, after the flash driver, inside the
      * guard's RAM code window (_rt_start .. _c1t_end); its own section, as it calls the jobs (the build's check that
      * .ram_text calls nothing still holds) */
-    .c1_text : { _c1t_start = .; KEEP(*(.c1_text*)) . = ALIGN(4); _c1t_end = .; } > RAMTEXT AT > XIP
+    .c1_text : AT(LOADADDR(.ram_text) + SIZEOF(.ram_text)) { _c1t_start = .; KEEP(*(.c1_text*)) . = ALIGN(4); _c1t_end = .; } > RAMTEXT
     _c1t_load = LOADADDR(.c1_text);
     /* (JIANT 0.6.78) core 0's hottest audio code (tools/build.py HOT_FNS): in RAM after the second core's loop, inside the
      * same RAM code window (_rt_start .. _hot_end) */
-    .hot_text : {
+    .hot_text : AT(LOADADDR(.c1_text) + SIZEOF(.c1_text)) {
         _hot_start = .;
         KEEP(*(.hot_text*))   /* (tools/build.py HOT_FNS: their sections renamed in the optimised IR) */
         . = ALIGN(4);
         _hot_end = .;
-    } > RAMTEXT AT > XIP
+    } > RAMTEXT
     _hot_load = LOADADDR(.hot_text);
-    .data : { . = ALIGN(4); _data_start = .; *(.data*) *(.sdata*) . = ALIGN(4); _data_end = .; } > RAM AT > XIP
+    .data : AT(LOADADDR(.hot_text) + SIZEOF(.hot_text)) { . = ALIGN(4); _data_start = .; *(.data*) *(.sdata*) . = ALIGN(4); _data_end = .; } > RAM
     _data_load = LOADADDR(.data);
     .bss (NOLOAD) : { _bss_start = .; *(.bss*) *(.sbss*) *(COMMON) . = ALIGN(4); _bss_end = .; } > RAM
     .pool (NOLOAD) : { _pool_start = .; *(.pool*) . = ALIGN(4); _pool_end = .; } > POOL

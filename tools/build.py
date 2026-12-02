@@ -32,6 +32,7 @@ OUT = SRC / "build"
 GEN = OUT / "gen"
 LDR = OUT / "loader"
 sys.path.insert(0, str(SRC / "tools"))
+import boot_payload  # noqa: E402
 import fm1pkg_make  # noqa: E402
 import lz4blk  # noqa: E402
 import size_fns  # noqa: E402
@@ -341,6 +342,15 @@ def build_app():
                 raise SystemExit(f"{lname} overlaps the image")
             img += b"\xff" * (load - APP_XIP - len(img))
             img += blob
+    if os.environ.get("AMBPLUS") == "1":
+        start = symv("_rt_load") - APP_XIP
+        split = symv("_data_load") - APP_XIP
+        if (symv("_hot_end") - symv("_rt_start") != split - start
+                or symv("_data_end") - symv("_data_start") != len(img) - split):
+            raise SystemExit("noncontiguous RAM initialization sections")
+        packed = boot_payload.pack_payload(bytes(img[start:split]), bytes(img[split:]))
+        print(f"RAM startup payload: {len(img)-start} bytes packed into {len(packed)} bytes")
+        img[start:] = packed
     img += b"\xff" * (-len(img) % 4)
     (OUT / "felucca.bin").write_bytes(img)
     return bytes(img), syms, dis, rt

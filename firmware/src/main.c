@@ -479,9 +479,17 @@ static void fm1_main(void)
     }
 }
 
+#if AMBPLUS
+#include "tono_boot_payload.h"
+extern uint8_t _app_slot_end[];
+#endif
+
 void fm1_cstart(void)
 {
-    uint32_t *s, *d, p3, src, wdt;
+    uint32_t *d, p3, src, wdt;
+#if !AMBPLUS
+    uint32_t *s;
+#endif
     fm1_time_init();
     fm1_reset_reason();
     p3 = fm1_boot.p3_rst;
@@ -517,10 +525,20 @@ void fm1_cstart(void)
     fm1_irq_init();
     for (d = _bss_start; d < _bss_end; d++)
         *d = 0;
+#if AMBPLUS
+    /* Scratch is erased by the normal pool clear immediately below. Both RAM
+     * code cores are still stopped, and their original load bytes are in flash. */
+    if (!boot_expand_ram((const uint8_t *)_rt_load, _app_slot_end,
+                         (uint8_t *)_pool_start, (unsigned)(_pool_end - _pool_start) * sizeof(uint32_t),
+                         (uint8_t *)_rt_start, (uint8_t *)_hot_end,
+                         (uint8_t *)_data_start, (uint8_t *)_data_end))
+        fm1_enter_uboot();
+#endif
     for (d = _pool_start; d < _pool_end; d++)
         *d = 0;
     for (d = _low_start; d < _low_end; d++)
         *d = 0;
+#if !AMBPLUS
     for (s = _data_load, d = _data_start; d < _data_end; s++, d++)
         *d = *s;
     for (s = _rt_load, d = _rt_start; d < _rt_end; s++, d++)
@@ -531,6 +549,7 @@ void fm1_cstart(void)
 #endif
     for (s = _hot_load, d = _hot_start; d < _hot_end; s++, d++)
         *d = *s;                                /* (0.6.78) core 0's hottest audio code (core.h HOTRAM) */
+#endif
     fm1_mailbox_clear();
     fm1_guard_enable(FM1_GUARD_STACK | FM1_GUARD_WRITE | FM1_GUARD_BUS | FM1_GUARD_PC);
     fm1_boot.p3_rst = (uint8_t)p3;
