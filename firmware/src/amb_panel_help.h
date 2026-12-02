@@ -69,6 +69,7 @@ static unsigned amb_knob_card(const amb_layer_t *l,unsigned knob)
                 return ambr.target?H_fewer_notes_home_macro:H_fewer_notes_home_echo;
             if(!ambr.target)return H_room_size_sends_width+knob;
             l=&amb.layer[ambr.target-1];
+            if(amb_home_glide(l,knob))return H_time_to_slide_to_a_note;
         }
         return amb_macro_card(l,knob);
     }
@@ -98,6 +99,7 @@ static unsigned amb_knob_card(const amb_layer_t *l,unsigned knob)
         return H_modulation_waveform+knob;
     }
     if(ambr.page==4){
+        if(amb_melody_editor())return knob<2?H_evolve_melody+knob:0;
         unsigned id=amb_pattern_param(l,knob);
         if(id)return amb_param_hint(l,id);
         if(!knob && l->generated && l->role==5 && !amb_legacy_texture(l))return H_texture_motion;

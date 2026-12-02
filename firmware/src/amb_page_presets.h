@@ -9,12 +9,13 @@ static unsigned amb_family_size(const amb_layer_t *l)
 static unsigned amb_sound_presets(const amb_layer_t *l)
 {
     unsigned family=amb_family_size(l);
-    return family>1?family:amb_variation_count(l);
+    return family-1+amb_variation_count(l);
 }
 static const char *amb_sound_preset_name(const amb_layer_t *l,unsigned index)
 {
-    if(amb_family_size(l)>1)return amb_recipe(5,amb_texture_member(l->patch,index))->name;
-    return amb_variation_name(l,index);
+    unsigned family=amb_family_size(l);
+    if(family>1 && index<family)return amb_recipe(5,amb_texture_member(l->patch,index))->name;
+    return amb_variation_name(l,index+1-family);
 }
 static const amb_page_bank_t amb_lfo_bank={{"Slow breathing","Gentle sway","Rhythmic pulse"},
     {{0,8,16},{0,26,26},{1,-7,38}}};
@@ -96,11 +97,17 @@ static void amb_apply_page_preset(void)
     amb_layer_t *l=&amb.layer[k];
     if(ambr.view==1 && ambr.page==1){
         if((unsigned)index>=amb_sound_presets(l))return;
-        if(amb_family_size(l)>1){
-            amb_patch(k,l->role,amb_texture_member(l->patch,index));
-            amb_travel_rebase(k);
-        }else amb_apply_variation(k,index);
-        amb_controls.sound_preset[k]=index+1;
+        unsigned family=amb_family_size(l),choice=index+1;
+        if(family>1 && (unsigned)index<family){
+            unsigned member=amb_texture_member(l->patch,index);
+            if(member==l->patch)amb_apply_variation(k,0);
+            else{amb_patch(k,l->role,member);amb_travel_rebase(k);}
+        }else{
+            unsigned slot=index+1-family;
+            amb_apply_variation(k,slot);
+            if(slot)choice=128|amb_variation_id(l,slot);
+        }
+        amb_controls.sound_preset[k]=choice;
         amb_base_revision[k]++;
         ambr.dirty=1;
         return;

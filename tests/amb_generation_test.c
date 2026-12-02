@@ -126,7 +126,7 @@ int main(void)
     amb_target(1);press(B_SEQ);press(B_REC);assert(!amb.layer[0].generated);
     unsigned n=0;for(unsigned i=0;i<16;i++)n+=amb.layer[0].notes[i]!=0;assert(n);
     amb.layer[0].notes[4]=61;press(B_REC);amb_layer_t saved=amb.layer[0];
-    press(B_EDIT);assert(amb.layer[0].generated);press(B_EDIT);assert(!memcmp(&saved,&amb.layer[0],sizeof saved));
+    press(B_SEQ);assert(amb.layer[0].generated);press(B_EDIT);assert(!memcmp(&saved,&amb.layer[0],sizeof saved));
     /* A pre-update manual Stone Cloister used CHORD mode. Keep its literal
      * off-scale edit and its saved seed on recall through the user slot. */
     amb.layer[0].mode=3;saved=amb.layer[0];seed=amb.policy.seed;

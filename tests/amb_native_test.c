@@ -57,6 +57,7 @@ static void check_page_presets(void)
             unsigned count=view==1 && page==5?6:view==2 && page==3?4:1;
             for(unsigned fx=0;fx<count;fx++)for(unsigned index=1;index<=3;index++){
                 ambr.view=view;ambr.page=page;ambr.fx=fx;ambr.edit_layer=0;ambr.local_preset=0;
+                if(amb_local_count() && index>amb_local_count())continue;
                 amb_piece_t old=amb;
                 turn(EN_PRESET,index);
                 assert(ambr.view==view && ambr.piece_preview==255 && !memcmp(&amb,&old,sizeof amb));

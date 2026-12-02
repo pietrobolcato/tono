@@ -219,7 +219,14 @@ int main(int argc,char **argv)
             amb.layer[0].generated=(uint8_t)bank;snprintf(name,sizeof name,"pattern_role_%u_%s",role,bank?"auto":"manual");ar_frame(name,dir,1);
         }
     }
-    ambr.view=2;ambr.page=2;ambr.notice[0]=0;fm1_ms=5000;
+    amb.layer[0].generated=0;ambr.bank=1;amb_controls.melody[0]=5;
+    memset(amb.layer[0].notes,0,16);
+    amb.layer[0].notes[0]=60;amb.layer[0].notes[4]=64;amb.layer[0].notes[8]=67;amb.layer[0].notes[12]=64;
+    melody_pass[0].offset[12]=-2;
+    ar_frame("evolve_melody",dir,1);
+    assert(amb_screen_card(&amb.layer[0])==H_evolve_melody);
+    assert(amb_knob_card(&amb.layer[0],1)==H_evolve_melody+1);
+    ambr.bank=0;amb_controls.melody[0]=0;ambr.view=2;ambr.page=2;ambr.notice[0]=0;fm1_ms=5000;
     ar_frame("generate_guidance",dir,1);
     ambr.view=1;ambr.page=0;ambr.proposal=1;ar_frame("role_proposal",dir,1);ambr.proposal=255;
     ambr.page=4;ambr.recording=1;ar_frame("pattern_recording",dir,1);ambr.recording=0;

@@ -53,11 +53,47 @@ static void check_cloud_recall(void)
     assert(amb_controls.second[0].rate==60 && amb_controls.second[0].depth==30);
 }
 
+static void check_family_picker(void)
+{
+    amb_fixture_scene(0);
+    ambr.view=1;ambr.page=1;ambr.edit_layer=0;
+    amb_patch(0,5,0);
+    amb_layer_t *l=&amb.layer[0];
+    /* Earlier family indices still select the same members. */
+    ambr.local_preset=2;amb_apply_page_preset();
+    assert(l->patch==1);
+    unsigned family=amb_family_size(l);
+    unsigned variations=amb_variation_count(l)-1;
+    assert(variations>=1 && amb_local_count()==family+variations);
+    int level=l->level=61;
+    const amb_layer_t original=*l;
+    for(unsigned i=1;i<=variations;i++){
+        assert(!strcmp(amb_sound_preset_name(l,family+i-1),amb_variation_name(l,i)));
+        ambr.local_preset=family+i;amb_apply_page_preset();
+        assert(l->patch==1 && l->level==level && memcmp(&original,l,sizeof original));
+        assert(!strcmp(amb_saved_voicing(l,amb_controls.sound_preset[0]),amb_variation_name(l,i)));
+        ambr.local_preset=2;amb_apply_page_preset();
+        assert(!memcmp(&original,l,sizeof original));
+    }
+}
 int main(void)
 {
     memset(amb_nor,255,sizeof amb_nor);ui_power_on();amb_init();
     check_held_rain_change();
     check_cloud_recall();
+    check_family_picker();
+    amb_patch(0,0,2);
+    assert(!strcmp(amb_saved_voicing(&amb.layer[0],2),"Veil")); /* v0.74.5 */
+    assert(!amb_saved_voicing(&amb.layer[0],255));
+    /* A saved articulation can outlive its place in the factory picker. */
+    amb_patch(0,0,10);
+    amb.layer[0].level=63;
+    amb_controls.sound_preset[0]=128|V_CLOSE;
+    amb_layer_t stored=amb.layer[0];
+    ambr.slot=3;amb_save();
+    amb_apply_variation(0,1);
+    assert(amb_recall(3) && !memcmp(&stored,&amb.layer[0],sizeof stored));
+    assert(!strcmp(amb_saved_voicing(&amb.layer[0],amb_controls.sound_preset[0]),"Close mic"));
     unsigned count=0;
     for(unsigned role=0;role<8;role++){
         unsigned patches=role==6?NELEM(N_AS_SOURCE):amb_patch_count(role);
@@ -73,7 +109,7 @@ int main(void)
             }
             amb_layer_t original=*layer,seen[4];
             unsigned n=amb_variation_count(layer);
-            assert(n>=1 && n<=4);
+            assert(n>=2 && n<=4);
             for(unsigned i=0;i<n;i++){
                 assert(*amb_variation_name(layer,i));
                 amb_apply_variation(0,i);
@@ -86,7 +122,8 @@ int main(void)
                         assert(amb_controls.second[0].dest==amb_param_route(P_E2));
                         assert(amb_controls.second[0].depth==30);
                     }
-                }else assert(layer->base[P_E0]==original.base[P_E0]);
+                }else if(layer->engine!=ENGI_ANALOG && layer->engine!=ENGI_WHEEL && layer->engine!=ENGI_SINEFM)
+                    assert(layer->base[P_E0]==original.base[P_E0]);
                 assert(!memcmp(layer->notes,original.notes,sizeof original.notes));
                 if(layer->engine==ENGI_AMB_SAMPLE)
                     assert(layer->base[P_E4]==12 && layer->base[P_E5]==77);

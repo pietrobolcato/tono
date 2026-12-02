@@ -5,11 +5,11 @@ HOME + REC stops or resumes this layer. Hold HOME to reposition the level pot at
 [ensemble]
 SELECT picks a layer. REC stops or resumes it. Knobs set gains. GEN and FX show one core's time for voices and layer inserts. Shared FX run once for all layers.
 [zen]
-Notes animate the landscape. The transport moves the scene and travel changes its colours. The mix controls still work here.
+Train Ride builds terrain as you play. Tempo sets the speed. Notes glint, envelopes shape ridges and ALGORITHM changes the light. SCL switches to Contour.
 [mode]
 Preview a role with ALGO and confirm with REC. A new role starts its own pattern at the same layer level.
 [sound]
-ALGO browses patches. PRESETS browses versions of the selected sound. Read the cue, then REC to apply or HOME to cancel. Auto suggests a patch for the mix.
+ALGO picks a sound. PRESETS browses its voicings. Texture families list members first, then voicings of the current member. REC applies. HOME cancels.
 Set the oscillator or engine colours before the layer filter and effects.
 The live spectrum shows the synth sound from low to high. The curve shows how the filter shapes frequencies around cutoff.
 Set how this layer plays its notes and where it sits in stereo.
@@ -30,7 +30,7 @@ Set a steady cycle or pick a new rate each cycle for this LFO. Press LFO to swit
 Build phrases from the chord and scale. Set how often notes arrive and how densely the layer plays.
 Generate a drum part. Swing delays offbeats and fills add hits near the end of a phrase.
 STEADY sustains the noise bed. PULSE waits for half-note cues. DRIFT holds longer notes. BURSTS clusters onsets early in a bar. SPARSE waits two bars.
-Place notes or rests one step at a time. Each note has its own velocity.
+Place notes or rests one step at a time. EDIT opens Evolve melody on pitched layers. SEQ switches Auto and Manual.
 Choose a drum lane and toggle its hits on the step keys. Other lanes keep their own hits.
 [fx]
 Choose a circuit. Soft Knee adds the grit of a loud dry layer at a lower level. Raise DRIVE until the sustain thickens.
@@ -317,7 +317,7 @@ Place this layer between the two speakers.
 [poly_mono_or_legato]
 POLY lets notes overlap. MONO plays one at a time. LEG joins held notes. UNI stacks voices on one pitch.
 [time_to_slide_to_a_note]
-Set the time taken to slide between pitches.
+Set pitch slide time. HOME Glide and SOUND / Play share this setting.
 [transpose_the_layer]
 Move the layer up or down in semitones.
 [playback_gain]
@@ -347,7 +347,7 @@ Add chorus and move the filter for more motion.
 [hold_notes_raise_sustain]
 Raise sustain and let generated notes hold longer.
 [room_and_echo_sends]
-Send more of the layer to the room and echo.
+Turn down for dry notes or up for room and echo.
 [round_off_the_attack_tone]
 Soften the bright edge at the start of a note.
 [lengthen_the_ring]
@@ -585,3 +585,7 @@ Choose how quickly the filter fades beyond FREQ. At 6 dB/oct more harmonics come
 
 [eq_mode]
 3-band adjusts LOW, MID and HIGH in half-decibel steps from -24 to +18 dB. Isolator silences a band at its lowest setting.
+
+[evolve_melody]
+Compare ORIGINAL and PLAYING. Orange marks changed notes. New ending varies the last note. Answer changes the reply. Drift carries edits forward. Off restores. REC keeps.
+Choose how many local loops pass between variations. Rests and step velocities stay in place.

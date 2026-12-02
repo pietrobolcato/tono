@@ -93,9 +93,9 @@ int main(void)
     amb_step();for(k=0;k<3;k++)assert(amb.policy.active[k]!=3);
     amb_step();for(k=0;k<3;k++)assert(amb.policy.active[k]==3);
     for(k=0;k<4;k++)assert(!ambr.handoff[k] && !ambr.fade_slot[k]);
-    /* Either EDIT or a second SEQ press returns to AUTO without deleting manual notes. */
+    /* A second SEQ press returns to AUTO without deleting manual notes. */
     amb_fixture_scene(0);song.playing=0;amb_target(1);ambr.view=1;ambr.page=4;
-    amb.layer[0].generated=0;amb.layer[0].notes[3]=61;manual=amb.layer[0];press(B_EDIT);assert(amb.layer[0].generated);
+    amb.layer[0].generated=0;amb.layer[0].notes[3]=61;manual=amb.layer[0];press(B_EDIT);assert(amb_melody_editor());press(B_SEQ);assert(amb.layer[0].generated);
     assert(!memcmp(manual.notes,amb.layer[0].notes,16));press(B_SEQ);assert(!amb.layer[0].generated);assert(!memcmp(manual.notes,amb.layer[0].notes,16));
     /* Voice pressure must not restart the one Pad tone that survived. */
     amb_fixture_scene(0);amb.auto_index=0;amb_prepare();for(k=0;k<NTRK;k++)memset(trk[k].v,0,sizeof trk[k].v);

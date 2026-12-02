@@ -9,9 +9,9 @@ The first page explains the screen. Other pages explain the assigned controls, t
 | HOME / Master | Mix, live travel and shared HOME shortcuts. The second bank offers Low EQ, Echo, Mid EQ and Tempo |
 | HOME / Layer | Layer shortcuts for mute, solo, sound lock, LFO linking, evolution and HOME + REC to stop or restart the selected layer. The second bank depends on the selected role |
 | Ensemble | Layer gains, generator and effects CPU use, shared FX and REC to stop or restart the selected layer |
-| Zen | Contour and Train Ride, landscape changes and return to HOME |
+| Zen | Contour and Train Ride. The song seeds a scrolling route, tempo sets the pace, notes light the window and sounding layers shape its hills. SCL changes the view and HOME exits |
 | EDIT / Mode | Layer roles, sound editing, source replacement and layer macros |
-| EDIT / Sound | Factory sounds, patch previews and the steps for applying one |
+| EDIT / Sound | Factory sounds, patch previews, texture family members and voicings for the selected sound |
 | EDIT / Sample | Source, Playback, Character and USB capture |
 | EDIT / Sound detail | Engine, Filter and Play controls. Drum kits also explain their individual voice levels |
 | EDIT / Envelope | Attack, decay, sustain and release, with separate explanations for drum hits and sample one-shots |
@@ -34,8 +34,14 @@ The first page explains the screen. Other pages explain the assigned controls, t
 | Chord, Role and Sound proposals | Confirm what changes in the harmony, layer role or patch and when it takes effect |
 | Layer evolution and restore | Apply the Travel rules to a selected layer or restore its settings from the last loaded song |
 
+On a Bass or Lead that shows GLIDE, HOME K3 and SOUND → Play → Glide edit the same slide time. Layer SPACE sets the room and echo sends.
+
 On HOME, the overview explains the selected target. Turn SELECT for the held-HOME knobs and performance shortcuts. A selected layer adds a page for mute, solo, LFO linking, evolution and sound lock. In EDIT / Mode, the role guide starts with the edited layer's role and continues through the other seven. You can browse all eight while the layer keeps its current role.
 
 The numbered knob cards follow the active context. Available cards depend on the current role, engine, effect module and edit mode. See the [control card](../../ambplus/CONTROLS.md) for the full control reference.
 
 On Generate, Interplay shows four numbered layer lanes. Each column summarizes a quarter note in an illustrative pattern. Tide Together has its own view of the full twelve-bar cycle. The first eight bars follow the shared density envelope, then all layers rest for four bars.
+
+## Evolve a manual melody
+
+Select a pitched layer, open SEQ, switch to Manual and enter your phrase in the step editor. Press EDIT for **Evolve melody**. The MODE knob selects Off, New ending, Answer or Drift. EVERY sets the interval to 2, 4, 8 or 16 passes through this layer’s pattern. New ending varies the last sounding note. Answer varies the pitches after the opening note. Both return to the written phrase on the following loop. Drift carries a changed note forward each time. The modes follow the piece’s note pool and preserve rests, velocities and slides. EDIT returns to the steps. Off plays your original again. REC keeps the pitches you hear as the new manual phrase and turns evolution off. SEQ switches between Auto and Manual.

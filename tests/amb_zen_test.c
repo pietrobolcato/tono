@@ -11,8 +11,36 @@ static uint32_t zen_image(unsigned scene,int open)
     return st_crc32(host_screen,sizeof host_screen);
 }
 
+/* Walk the seeded route for just over two hours at 64 BPM. An old seven-stop
+ * trip had the very same biome at every cell seven apart. */
+static void check_route(void)
+{
+    unsigned visited=0,changed=0,seeded=0;
+    for(unsigned cell=0;cell<512;cell++){
+        unsigned world=cell*512+64;
+        zen_stop_t stops[4], others[4];
+        zen_stops(stops,world,17);
+        zen_stops(others,world,157);
+        zen_region_t here=zen_region(stops,world);
+        unsigned biome=stops[cell&3].biome;
+        assert(here.weight[biome]==255);
+        visited|=1u<<biome;
+        seeded+=biome!=others[cell&3].biome;
+        zen_stops(stops,world+7*512,17);
+        changed+=biome!=stops[(cell+7)&3].biome;
+        zen_stops(stops,world,17);
+        zen_region_t end=zen_region(stops,(cell+1)*512-1);
+        zen_stops(stops,(cell+1)*512,17);
+        zen_region_t next=zen_region(stops,(cell+1)*512);
+        assert(zen_abs(end.lift-next.lift)<=1);
+        assert(!memcmp(end.weight,next.weight,sizeof end.weight));
+    }
+    assert(visited==(1u<<Z_BIOMES)-1 && changed>300 && seeded>300);
+}
+
 int main(void)
 {
+    check_route();
     memset(amb_nor,255,sizeof amb_nor);ui_power_on();amb_init();
     fm1_in.buttons|=1u<<panel.btn[B_HOME];frame();press(B_ARP);
     fm1_in.buttons&=~(1u<<panel.btn[B_HOME]);frame();

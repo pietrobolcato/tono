@@ -193,6 +193,39 @@ static void check_layer_shortcut(void)
     assert(!strcmp(ambr.notice,"NO RECENT LAYER CONTROL"));
 }
 
+static void check_home_glide(void)
+{
+    amb_fixture_scene(0);
+    unsigned patch=0;
+    for(;patch<amb_patch_count(3);patch++){
+        amb_patch(0,3,patch);
+        if(amb.layer[0].engine==ENGI_AMB_A22 && amb.layer[0].base[P_E0]==13)break;
+    }
+    assert(patch<amb_patch_count(3));
+    amb.layer[0].mode=2; /* WALK plays the acid voice monophonically. */
+    amb_target(1);ambr.view=0;
+    char label[16],value[24],detail[24];
+    amb_knob(2,127);settle();
+    assert(amb.layer[0].base[P_GLIDE]==127 && trk[0].p[P_GLIDE]==127);
+    engine_block(&trk[0]);amb_render(FS/4);
+    trk_note_on(&trk[0],48,100);amb_render(CTL*4);
+    trk_note_on(&trk[0],60,100);amb_render(CTL*4);
+    assert(trk[0].v[0].pitch_cur<trk[0].v[0].pitch16);
+    assert(amb_knob_value(2,label,value)==&TP[P_GLIDE] && !strcmp(label,"GLIDE"));
+    assert(ambr.last_edit_route[0]==amb_param_route(P_GLIDE)+1);
+    assert(amb_knob_card(&amb.layer[0],2)==H_time_to_slide_to_a_note);
+    ambr.view=1;ambr.page=1;ambr.bank=1;ambr.detail=2;ambr.edit_layer=0;
+    assert(amb_knob_value(0,label,detail)==&TP[P_GLIDE] && !strcmp(detail,value));
+    amb_knob(0,-127);settle();
+    ambr.view=0;
+    assert(amb.layer[0].base[P_GLIDE]==0 && trk[0].p[P_GLIDE]==0);
+    trk_note_on(&trk[0],55,100);amb_render(CTL*4);
+    assert(trk[0].v[0].pitch_cur==trk[0].v[0].pitch16);
+    amb_patch(0,3,11);
+    amb_knob_value(2,label,value);
+    assert(!strcmp(label,"ENV MOD"));
+}
+
 int main(void)
 {
     unsigned patches=0, routes=0, voice_patches=0;
@@ -234,6 +267,7 @@ int main(void)
         assert(!memcmp(saved,l->base,sizeof saved));patches++;
     }
     assert(voice_patches>0);
+    check_home_glide();
     amb_fixture_scene(0);ambr.view=0;amb_target(0);amb_prepare();
     int baseline_drive=trk[0].p[P_DIST],baseline_cut=trk[0].p[P_E4];
     amb_knob(3,30);settle();

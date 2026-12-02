@@ -8,8 +8,28 @@ static unsigned amb_theme(void);
 static uint16_t amb_accent(unsigned n);
 #define TE_DARK (amb_theme()==THEME_TE_DARK)
 #define TE_LIGHT (amb_theme()==THEME_TE_LIGHT)
-#define ABG (TE_DARK?RGB(22,22,24):TE_LIGHT?RGB(245,242,234):TONO_PAPER)
-#define AINK (TE_DARK?RGB(244,241,230):TONO_INK)
+/* The theme stays fixed throughout a frame. Share these exact RGB565 inks
+ * across drawing calls rather than emitting a theme test at every call site. */
+typedef struct {
+    uint16_t bg, ink, dim, line, selection, queue, scope_bg, scope_ink, grid, trace;
+} tono_inks_t;
+static const tono_inks_t tono_inks[THEME_COUNT] = {
+    [THEME_DIETER] = {
+        TONO_PAPER, TONO_INK, RGB(68,69,67), RGB(174,175,171), RGB(209,210,205),
+        RGB(145,54,9), TONO_INK, TONO_PAPER, RGB(76,80,77), RGB(172,209,221)
+    },
+    [THEME_TE_DARK] = {
+        RGB(22,22,24), RGB(244,241,230), RGB(191,190,184), RGB(76,76,80), RGB(52,52,55),
+        TONO_ORANGE, TONO_INK, TONO_PAPER, RGB(76,80,77), RGB(172,209,221)
+    },
+    [THEME_TE_LIGHT] = {
+        RGB(245,242,234), TONO_INK, RGB(68,69,67), RGB(174,175,171), RGB(209,210,205),
+        RGB(145,54,9), RGB(237,238,236), TONO_INK, RGB(174,172,167), RGB(0,148,246)
+    }
+};
+static const tono_inks_t *tono_frame_inks = &tono_inks[THEME_TE_DARK];
+#define ABG (tono_frame_inks->bg)
+#define AINK (tono_frame_inks->ink)
 #define SPL_WRITE 800u
 #define SPL_HOLD 900u
 
@@ -95,6 +115,7 @@ static void tono_wordmark(uint16_t paper, uint16_t ink)
 static void tono_boot_frame(int first)
 {
     int mono = ux.mono || settings.palette == UI_BW_INDEX;
+    tono_frame_inks=&tono_inks[amb_theme()];
     uint16_t paper = mono ? T_BG : ABG;
     uint16_t ink = mono ? T_TEXT : AINK;
     if(first){cv_oy=0;lcd_fill(0,0,240,240,paper);}
