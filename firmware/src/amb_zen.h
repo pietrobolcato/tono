@@ -59,7 +59,7 @@ static void zen_portal(int edge,int side)
     uint16_t stone=RGB(89,93,91),trim=RGB(145,147,132),bore=RGB(20,25,28);
     for(int col=0;col<27;col++){
         int x=edge+side*(4*col+2)-2;
-        int roof=48+col/6;
+        int roof=col/6;
         if(col>=23)roof+=8*(col-22);
         cv_rect(x,roof,4,240-roof,stone);
         cv_rect(x,roof,4,4,trim);
@@ -67,7 +67,7 @@ static void zen_portal(int edge,int side)
             for(int y=roof+18;y<240;y+=19)cv_rect(x,y,4,1,RGB(64,70,68));
             continue;
         }
-        if(col==3 || col>=20){cv_rect(x,roof+87,4,240-roof-87,trim);continue;}
+        if(col==3 || col>=20){cv_rect(x,roof+135,4,240-roof-135,trim);continue;}
         int soffit=70+arch[col-4];
         cv_rect(x,soffit-10,4,12,col%3?trim:stone);
         cv_rect(x,soffit,4,240-soffit,bore);
@@ -92,13 +92,32 @@ static void zen_tunnel(unsigned time,unsigned seed)
     zen_portal(240-position+length,1);
     if(left>=right)return;
     uint16_t wall=RGB(28,32,35),rib=RGB(39,43,46),sill=RGB(20,24,27);
-    cv_rect(left,0,right-left,240,wall);
+    /* One bit per route cell selects the architecture for its entire tunnel.
+     * In a gallery only masonry is painted: the openings retain the live scene. */
+    int gallery=((h>>24)&3)==0;
+    if(gallery){
+        static const uint8_t curve[]={28,19,14,10,7,5,3,2,1,0};
+        for(int x=left;x<right;){
+            unsigned phase=(unsigned)(x+position-240)%96;
+            int w=clamp(3-(int)(phase%3),1,right-x);
+            unsigned column=phase/3;
+            if(column>=3 && column<23){
+                unsigned offset=column-3;
+                int top=68+curve[offset<10?offset:19-offset];
+                cv_rect(x,0,w,top-3,wall);
+                cv_rect(x,top-3,w,3,rib);
+            }else cv_rect(x,0,w,166,wall);
+            x+=w;
+        }
+        cv_rect(left,166,right-left,74,wall);
+        cv_rect(left,166,right-left,4,rib);
+    }else cv_rect(left,0,right-left,240,wall);
     cv_rect(left,0,right-left,25,sill);
     cv_rect(left,180,right-left,2,rib);
     cv_rect(left,212,right-left,28,sill);
     for(int x=240-position;x<right;x+=96){
         if(x>=left)cv_rect(x,25,clamp(right-x,0,4),187,rib);
-        int lamp=x+38;
+        int lamp=x+(gallery?81:38);
         if(lamp>=left+8 && lamp+18<=right){
             /* A dim amber pool under a sconce reads as light on stone. */
             cv_rect(lamp-7,88,24,15,RGB(37,37,34));

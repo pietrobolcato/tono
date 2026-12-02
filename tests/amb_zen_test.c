@@ -49,9 +49,27 @@ static void check_tunnel(void)
         cv_begin(240,120,daylight);
         zen_tunnel(start+positions[i],seed);
         cv_blit_cells(0,0);
-        assert(swap16(host_screen[50*240+40])==(left[i]?wall:daylight));
-        assert(swap16(host_screen[50*240+200])==(right[i]?wall:daylight));
+        assert(swap16(host_screen[50*240+6])==(left[i]?wall:daylight));
+        assert(swap16(host_screen[50*240+234])==(right[i]?wall:daylight));
     }
+    unsigned kinds=0;
+    for(seed=0;seed<32;seed++){
+        h=amb_hash(seed);start=512+(h&2047);
+        int gallery=((h>>24)&3)==0;
+        kinds|=1u<<gallery;
+        for(unsigned advance=0;advance<120;advance+=19){
+            unsigned pos=240+advance;
+            cv_begin(240,120,daylight);
+            zen_tunnel(start+pos,seed);
+            cv_blit_cells(0,0);
+            /* Follow the same arch as it passes the window. */
+            unsigned x=96+35-advance;
+            assert((swap16(host_screen[104*240+x])==daylight)==gallery);
+            assert(swap16(host_screen[59*240+x])!=daylight);
+        }
+    }
+    assert(kinds==3);
+
 }
 
 int main(void)
