@@ -171,7 +171,7 @@ static unsigned amb_global_index(unsigned page)
 static const char *const AMB_MOOD[7] = {"homeward","warmer","brighter","suspended","deeper","open","darker"};
 #include "amb_nostalgic.h"
 _Static_assert(sizeof(amb_piece_t)==1440 && AMB_VERSION==5, "upgrade embedded song before changing format");
-enum { AMB_SCENE_GARDEN = 11, AMB_SCENE_INN = 12, AMB_SCENE_TIDE_ATLAS = 14, AMB_SCENE_LAST_TRAM = 16, AMB_SCENE_FIRST_FERRY = 17, AMB_SCENE_EVENING_ARRAY, AMB_SCENE_FUMAROLE, AMB_SCENE_WINDOW_LIGHT, AMB_SCENE_LINEN_AND_BOW, AMB_SCENE_UMBRA_MERIDIAN, AMB_SCENE_LONG_LEE, AMB_SCENE_EMBER_MERIDIAN, AMB_SCENE_COLD_DESERT, AMB_SCENE_303_FELLOWS, AMB_SCENE_ANALOG_DAYS, AMB_SCENE_ANALOG_WARM, AMB_SCENE_NIGHT_WIRE, AMB_SCENE_BLUE_HOUR, AMB_SCENE_KILN, AMB_SCENE_COUNT };
+enum { AMB_SCENE_GARDEN = 11, AMB_SCENE_INN = 12, AMB_SCENE_TIDE_ATLAS = 14, AMB_SCENE_LAST_TRAM = 16, AMB_SCENE_FIRST_FERRY = 17, AMB_SCENE_EVENING_ARRAY, AMB_SCENE_FUMAROLE, AMB_SCENE_WINDOW_LIGHT, AMB_SCENE_LINEN_AND_BOW, AMB_SCENE_UMBRA_MERIDIAN, AMB_SCENE_LONG_LEE, AMB_SCENE_EMBER_MERIDIAN, AMB_SCENE_COLD_DESERT, AMB_SCENE_303_FELLOWS, AMB_SCENE_ANALOG_DAYS, AMB_SCENE_ANALOG_WARM, AMB_SCENE_NIGHT_WIRE, AMB_SCENE_BLUE_HOUR, AMB_SCENE_KILN, AMB_SCENE_PIECE_A, AMB_SCENE_PIECE_B, AMB_SCENE_COUNT };
 /* Each factory title can carry two lines of preview copy. */
 #define AMB_SONG(name, line1, line2) name "\0" line1 "\0" line2
 /* Archived recipes remain addressable by their original IDs in the host
@@ -203,7 +203,9 @@ static const char *const AMB_SCENE[] = {
     AMB_SONG("Analog Days Warm","Electric keys with warm brass","and rounded analog sub bass"),
     AMB_SONG("Night Wire","An eight-note acid pulse","under slow Berlin strings"),
     AMB_SONG("Blue Hour Acid","Electric piano and brushed drums","answer a wandering acid bass"),
-    AMB_SONG("Kiln Echoes","Hollow knocks drift out of step","above a dark, quiet drone")
+    AMB_SONG("Kiln Echoes","Hollow knocks drift out of step","above a dark, quiet drone"),
+    AMB_SONG("Piece A - First Light","Round sub and slow brass","beneath rising strings"),
+    AMB_SONG("Piece B - Choir Crest","Two choirs over the same bass","and a dark sustained pad")
 };
 #undef AMB_SONG
 #undef AMB_ARCHIVED
@@ -330,6 +332,10 @@ static void amb_fill_patch(amb_layer_t *l,unsigned key,unsigned k,unsigned role,
     else if(role==4){l->base[P_E2]=r->color;l->base[P_E3]=38+patch*4;l->base[P_E7]=0;}
     l->lfo_dest=0;l->lfo_depth=0;
     if(l->engine==ENGI_AMB_SAMPLE){l->base[P_LN7]=100;l->base[P_LN6]=20;}
+    if(role==0 && patch>=AMB_PAD_LOWER_CHOIR && patch<=AMB_PAD_UPPER_CHOIR){
+        l->base[P_E0]=AMB_LOWER_CHOIR_SOURCE+patch-AMB_PAD_LOWER_CHOIR;
+        l->base[P_E7]=112;l->base[P_CHOR]=32;
+    }
     if(role==5 && patch>=8 && patch<12){
         static const uint8_t texture[][5]={{27,42,29,6,107},{62,71,38,69,48},{80,64,32,19,11},{53,56,52,0,101}};
         const uint8_t *v=texture[patch-8];
@@ -2210,11 +2216,6 @@ static unsigned amb_next_piece(unsigned p,int clicks)
     p=amb_bank_order(p);
     /* Recipes keep their IDs for reproducible playback. These recipes
      * appear in the factory bank before the existing user slots. */
-    _Static_assert(AMB_SCENE_COUNT<=32,"factory bank mask");
-    const uint32_t factory_bank=(1u<<AMB_SCENE_GARDEN)|(1u<<AMB_SCENE_INN)|
-        (1u<<AMB_SCENE_LAST_TRAM)|(1u<<AMB_SCENE_FIRST_FERRY)|
-        (1u<<AMB_SCENE_EVENING_ARRAY)|(1u<<AMB_SCENE_FUMAROLE)|(1u<<AMB_SCENE_WINDOW_LIGHT)|(1u<<AMB_SCENE_LINEN_AND_BOW)|
-        (1u<<AMB_SCENE_UMBRA_MERIDIAN)|(1u<<AMB_SCENE_LONG_LEE)|(1u<<AMB_SCENE_EMBER_MERIDIAN)|(1u<<AMB_SCENE_COLD_DESERT)|(1u<<AMB_SCENE_303_FELLOWS)|(1u<<AMB_SCENE_ANALOG_DAYS)|(1u<<AMB_SCENE_ANALOG_WARM)|(1u<<AMB_SCENE_NIGHT_WIRE)|(1u<<AMB_SCENE_BLUE_HOUR)|(1u<<AMB_SCENE_KILN);
     int dir=clicks<0?-1:1;
     while(clicks){
         do {
@@ -2222,7 +2223,7 @@ static unsigned amb_next_piece(unsigned p,int clicks)
             if(p>=AMB_SCENE_COUNT+AMB_SLOTS)
                 p=dir>0?0:AMB_SCENE_COUNT+AMB_SLOTS-1;
         }
-        while(p<AMB_SCENE_COUNT ? !(factory_bank&(1u<<p)) :
+        while(p<AMB_SCENE_COUNT ? (p<AMB_SCENE_LAST_TRAM && p!=AMB_SCENE_GARDEN && p!=AMB_SCENE_INN) :
               amb_slot_state[p-AMB_SCENE_COUNT]!=AMB_SAVED);
         clicks-=dir;
     }
@@ -4098,7 +4099,10 @@ static const char *amb_saved_voicing(const amb_layer_t *l,unsigned choice)
         unsigned slot=choice-family-1;
         if(slot>=3)return 0;
         unsigned sound=l->role==6?l->base[P_E0]:l->patch;
-        id=(amb_old_sound_menus[cue_roles[l->role]+sound]>>(slot*5))&31;
+        /* Legacy menus predate the two appended Pad and Sample choir entries. */
+        static const uint8_t old_roles[]={0,28,42,63,83,92,124,143};
+        if((l->role==0 && sound>=AMB_PAD_LOWER_CHOIR) || (l->role==6 && sound>=AMB_LOWER_CHOIR_SOURCE))return 0;
+        id=(amb_old_sound_menus[old_roles[l->role]+sound]>>(slot*5))&31;
     }
     return id && id<NELEM(amb_voicing)?amb_voicing[id].name:0;
 }

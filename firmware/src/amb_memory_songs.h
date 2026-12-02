@@ -3,19 +3,25 @@ static unsigned amb_param_route(unsigned id);
 static void amb_memory_song(amb_piece_t *p,unsigned index)
 {
     static const struct {
-        uint8_t key,scale,bpm,space,echo;
+        uint8_t key,scale,bpm,space,echo,recipe;
         struct {uint8_t role,patch,level,density,speed,mode,rev,dly;int8_t pan;} chair[4];
     } scores[]={
-        {4,1,84,95,53,{{3,11,93,66,1,2,28,46,-4},{0,4,67,76,1,3,64,18,-16},
+        {4,1,84,95,53,5,{{3,11,93,66,1,2,28,46,-4},{0,4,67,76,1,3,64,18,-16},
                         {2,12,76,53,1,2,62,62,24},{1,7,42,67,2,0,48,10,7}}},
-        {2,2,76,76,32,{{2,15,100,79,1,2,49,26,-13},{3,11,67,48,0,2,22,31,2},
+        {2,2,76,76,32,6,{{2,15,100,79,1,2,49,26,-13},{3,11,67,48,0,2,22,31,2},
                         {5,19,46,56,0,3,56,17,18},{0,21,72,42,2,5,68,19,21}}},
-        {7,3,68,104,62,{{4,5,82,72,0,0,99,42,-10},{4,7,60,47,1,0,94,53,23},
-                        {5,14,58,52,1,2,92,34,-18},{1,0,33,62,2,2,57,19,5}}}
+        {7,3,68,104,62,7,{{4,5,82,72,0,0,99,42,-10},{4,7,60,47,1,0,94,53,23},
+                        {5,14,58,52,1,2,92,34,-18},{1,0,33,62,2,2,57,19,5}}},
+        /* The bass and pad keep their seats when the upper ensemble arrives. */
+        {5,0,68,100,12,20,{{3,0,101,87,3,0,8,0,0},{0,2,83,90,3,2,42,4,-6},
+                        {0,13,66,78,3,2,51,9,13},{0,4,74,72,3,2,57,7,-16}}},
+        {5,0,68,105,12,15,{{3,0,63,87,3,0,8,0,0},{0,2,54,90,3,2,42,4,-6},
+                        {0,AMB_PAD_LOWER_CHOIR,112,93,3,AMB_CHANT,49,0,-22},
+                        {0,AMB_PAD_UPPER_CHOIR,120,90,3,AMB_CHANT,53,0,19}}}
     };
     const __typeof__(scores[0]) *s=&scores[index];
     amb_policy_init(&p->policy,0x4543484fu+index*997);
-    const uint8_t *recipe=amb_generate_recipes[5+index].values;
+    const uint8_t *recipe=amb_generate_recipes[s->recipe].values;
     memcpy(p->policy.active,recipe,3);p->policy.variation=recipe[3];
     p->key=s->key;p->scale=s->scale;p->auto_index=index==1?1:2;p->master=920;
     p->global[G_BPM]=s->bpm;p->global[G_RTYPE]=5;p->global[G_RSIZE]=s->space;
@@ -28,10 +34,18 @@ static void amb_memory_song(amb_piece_t *p,unsigned index)
         l->level=c->level;l->density=c->density;l->speed=c->speed;l->mode=c->mode;
         l->base[P_PAN]=c->pan;l->base[P_REV]=c->rev;l->base[P_DLY]=c->dly;
         l->swing=index==1?35:8;
-        if(c->role==3){
+        if(index<3 && c->role==3){
             l->macro[0]=index?52:65;l->macro[1]=index?66:78;l->macro[2]=68;
             l->base[P_E4]=index?51:65;l->base[P_E5]=index?56:74;l->lfo_depth=index?23:37;
             l->base[P_LRATE]=12;l->base[P_REL]=23;
+        }
+        if(index>=3){
+            /* Slow entrances, one continuous pedal, and separation between registers. */
+            static const uint8_t attack[]={40,84,80,85};
+            l->base[P_ATK]=attack[k];l->base[P_REL]=106;
+            if(k==0){l->base[P_E0]=2;l->base[P_E2]=39;l->base[P_E7]=12;
+                l->base[P_GLIDE]=0;l->base[P_CHOR]=0;l->base[P_FCUT]=64;}
+            if(index==4 && k>=2)l->base[P_TRANS]=k==2?-5:7;
         }
         if(index==2 && k==3){l->base[P_FTYPE]=1;l->base[P_FCUT]=40;}
         if(index==0){

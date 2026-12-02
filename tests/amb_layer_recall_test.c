@@ -62,6 +62,24 @@ static void verify_handoffs(void)
         assert(ambr.recent_valid[0] && ambr.recent[0][3]==66);
     }
 }
+static void verify_paired_pieces(void)
+{
+    for(unsigned mode=RECALL_TOGETHER;mode<=RECALL_THIN_BUILD;mode++){
+        song.playing=0;amb_fixture_scene(AMB_SCENE_PIECE_A);
+        for(int direction=1;direction>=-1;direction-=2){
+            unsigned target=direction>0?AMB_SCENE_PIECE_B:AMB_SCENE_PIECE_A;
+            song.playing=1;
+            turn(EN_PRESET,direction);assert(ambr.piece_preview==target);
+            amb_knob(0,-9);amb_knob(0,(int)mode);amb_knob(1,-9);amb_knob(1,1);
+            press(B_REC);assert(amb_pending_ready);
+            for(unsigned bar=0;bar<=(mode==RECALL_TOGETHER?0:8);bar++)amb_recall_downbeat();
+            assert(!amb_pending_ready && amb_valid(&amb) && amb.global[G_BPM]==68);
+            assert(amb.layer[0].patch==0 && amb.layer[0].role==3 && amb.layer[1].patch==2);
+            assert(amb.layer[2].patch==(direction>0?AMB_PAD_LOWER_CHOIR:13));
+            assert(amb.layer[3].patch==(direction>0?AMB_PAD_UPPER_CHOIR:4));
+        }
+    }
+}
 int main(void)
 {
     memset(amb_nor,255,sizeof amb_nor);ui_power_on();amb_init();
@@ -151,5 +169,6 @@ int main(void)
     assert(!amb_pending_ready && !take_incoming_layers && take_active==(outgoing^1));
     assert(amb_current_take()->block[0][1]==4);
     verify_handoffs();
+    verify_paired_pieces();
     puts("PASS both handoff styles and tempo ramps, destination Garden, layered saved song, transport, cancellation, global downbeat, insert recall and per-voice take selection");
 }

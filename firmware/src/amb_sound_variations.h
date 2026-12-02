@@ -44,7 +44,8 @@ static const amb_voicing_menu_t amb_pad_voicings[]={
     {V_CLOSE},{V_BRASS,V_VEIL},{V_CHIME,V_PLUCK},{V_PLUCK,V_BLOOM},
     {V_LANTERN},{V_CLOSE,V_DUB},{V_CHIME,V_BLOOM},{V_HALO,V_LANTERN},
     {V_CLOSE,V_WASH},{V_DUB,V_WASH},{V_HALO,V_LANTERN},{V_REED,V_WASH},
-    {V_HALO,V_LANTERN},{V_VEIL,V_BRASS},{V_CHIME,V_WASH},{V_PLUCK,V_WASH}
+    {V_HALO,V_LANTERN},{V_VEIL,V_BRASS},{V_CHIME,V_WASH},{V_PLUCK,V_WASH},
+    {V_DUB},{V_BLOOM}
 };
 static const amb_voicing_menu_t amb_drone_voicings[]={
     {V_BRASS},{V_HALO,V_LANTERN},{V_REED},{V_REED},
@@ -77,7 +78,7 @@ static const amb_voicing_menu_t amb_sample_voicings[]={
     {V_BLOOM,V_CLOSE},{V_BLOOM,V_DUB},{V_LANTERN},{V_BRUSH,V_WASH},
     {V_HALO,V_LANTERN},{V_HALO},{V_HALO},{V_RADIO,V_DUB},
     {V_HALO,V_CLOSE},{V_HALO},{V_BLOOM,V_LANTERN},{V_LANTERN,V_RADIO},
-    {V_DUB,V_RADIO},{V_HALO},{V_HALO,V_DUB}
+    {V_DUB,V_RADIO},{V_HALO},{V_HALO,V_DUB},{V_DUB},{V_BLOOM}
 };
 static const amb_voicing_menu_t amb_lead_voicings[]={
     {V_REED,V_CHIME},{V_WASH},{V_REED,V_BRASS},{V_CLOSE,V_WASH},

@@ -10,7 +10,7 @@ First PLAY after power-up seeds the ride. Tempo sets the speed. ALGORITHM shapes
 Preview a role with ALGO and confirm with REC. A new role starts its own pattern at the same layer level.
 [sound]
 ALGO picks a sound. PRESETS browses its voicings. Texture families list members first, then voicings of the current member. REC applies. HOME cancels.
-Set the oscillator or engine colours before the layer filter and effects.
+Shape oscillators before the filter and FX. Lower Choir and Upper Choir are synthesized ensembles in Pad and Sample.
 The live spectrum shows the synth sound from low to high. The curve shows how the filter shapes frequencies around cutoff.
 Set how this layer plays its notes and where it sits in stereo.
 Balance the drum voices inside this kit before changing the whole layer level.
@@ -66,7 +66,7 @@ Shortest gap between breaks in the selected unit. Equal limits give a fixed gap.
 Longest gap. Choose up to 512 bars, 128 minutes or 128 hours. Each gap is picked between the limits.
 How long the calm recipe plays before returning. Choose 4 to 512 bars or 1 to 128 minutes or hours. Manual layer patterns keep playing.
 [modal]
-Choose HANDOFF and LENGTH. REC queues the next bar. Gradual handoffs move the mix and tempo, with the new harmony midway. HOME cancels before the start.
+Choose HANDOFF and LENGTH. REC queues the next bar. Try Piece A to B by layer over 8 bars. Gradual recalls change harmony midway. HOME cancels before the start.
 Save a snapshot of the current song in a user slot. During play the snapshot writes when playback stops.
 The slot already has a save. Confirm to replace it, or cancel to keep its contents.
 Restore this layer's sound, mix and pattern from the last loaded piece. Other layers keep playing.

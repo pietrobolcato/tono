@@ -81,6 +81,10 @@
 0	27	0	A22 Analog Chord	Original	Bright analog chord, crisp attack
 0	27	1	A22 Analog Chord	Palm mute	Short, damped notes
 0	27	2	A22 Analog Chord	Far bank	A distant wash that hangs in the room
+0	28	0	Lower Choir	Original	A warm low choir under held chords
+0	28	1	Lower Choir	Dub send	Lower register with trailing echoes
+0	29	0	Upper Choir	Original	An open high choir over the harmony
+0	29	1	Upper Choir	Slow bloom	A slow swell into the high voices
 1	0	0	Deep Current	Original	Deep, dark rumbling sub drone
 1	0	1	Deep Current	Open brass	Bright, open midrange
 1	1	0	Hollow Earth	Original	Warm, hollow mid-low resonant drone
@@ -397,6 +401,10 @@
 6	18	0	SUBWAY VOICE	Original	Natural station rumble, faint PA
 6	18	1	SUBWAY VOICE	Octave halo	Upper octave with a long room tail
 6	18	2	SUBWAY VOICE	Dub send	Low octave with delayed repeats
+6	19	0	LOWER CHOIR	Original	A warm low choir under held chords
+6	19	1	LOWER CHOIR	Dub send	Lower register with trailing echoes
+6	20	0	UPPER CHOIR	Original	An open high choir over the harmony
+6	20	1	UPPER CHOIR	Slow bloom	A slow swell into the high voices
 7	0	0	Amber Glide	Original	Warm glide lead, light ambient tail
 7	0	1	Amber Glide	Reed edge	Hollow pulse with a sharper attack
 7	0	2	Amber Glide	Silver tine	An upper octave rings over the note

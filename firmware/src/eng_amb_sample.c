@@ -8,8 +8,9 @@
 #include "amb_speech.h"
 #include "amb_field_pcm.h"
 #include "amb_take.h"
-enum { AMB_TEXTURE_SOURCE = 7, AMB_FIELD_SOURCE = AMB_MIC_SOURCE+1 };
-static const char *const N_AS_SOURCE[]={"SOFT CHIME","TAPE VOWEL","SOLO VIOLIN","BOWED CELLO","KAWAI GRAND","TENOR SAX","CONCERT FLUTE","OCEAN DRUM","CABASA RUB","GUIRO SCRAPE","SEED SHAKER","RATCHET","BOWED CYMBAL","EAGLE LANDED","RADIO CHECK","MOON SPEECH","MIC TAKE","KIEL HARBOUR","SUBWAY VOICE"};
+#include "amb_choir_cycles.h"
+enum { AMB_TEXTURE_SOURCE = 7, AMB_FIELD_SOURCE = AMB_MIC_SOURCE+1, AMB_LOWER_CHOIR_SOURCE=19, AMB_UPPER_CHOIR_SOURCE };
+static const char *const N_AS_SOURCE[]={"SOFT CHIME","TAPE VOWEL","SOLO VIOLIN","BOWED CELLO","KAWAI GRAND","TENOR SAX","CONCERT FLUTE","OCEAN DRUM","CABASA RUB","GUIRO SCRAPE","SEED SHAKER","RATCHET","BOWED CYMBAL","EAGLE LANDED","RADIO CHECK","MOON SPEECH","MIC TAKE","KIEL HARBOUR","SUBWAY VOICE","LOWER CHOIR","UPPER CHOIR"};
 typedef struct {const uint8_t *pcm;unsigned length,root,rate_q16,loop_percent;} amb_recording_t;
 static const amb_recording_t amb_recordings[]={
     {amb_oct_chime,amb_oct_chime_length,60,2972,24},{amb_oct_vowel,amb_oct_vowel_length,60,2972,24},
@@ -25,7 +26,8 @@ static const amb_recording_t amb_recordings[]={
     {speech_eagle,SPEECH_EAGLE_FRAMES,60,7280,0},{speech_radio,SPEECH_RADIO_FRAMES,60,7280,0},
     {speech_moon,SPEECH_MOON_FRAMES,60,7280,0},{0,0,60,7280,12},
     {field_harbour,field_harbour_frames,60,field_harbour_rate,0},
-    {field_subway,field_subway_frames,60,field_subway_rate,0}
+    {field_subway,field_subway_frames,60,field_subway_rate,0},
+    {0,32768,48,12442,0},{0,32768,68,39499,0}
 };
 /* One exact ADPCM seek point per 64 frames. Sequential playback also reuses
  * the state at the end of the even block for its neighbouring odd block. */
@@ -127,6 +129,33 @@ static void amb_field_decode(unsigned bank,const uint8_t *src,unsigned id,int16_
         out[j]=a+((b-a)*(int)(i&3))/4;
     }
 }
+/* The three singers share two periodic vowel spectra. The outer singers drift
+ * on opposite sides of the centre pitch. Decode in the sampler's usual blocks
+ * so pitch, trim, crossfade and reverse all work without extra voice state. */
+static inline int amb_choir_point(const int8_t *wave,unsigned ph)
+{
+    unsigned i=ph>>8&63;
+    return wave[i]+((wave[(i+1)&63]-wave[i])*(int)(ph&255)>>8);
+}
+static void amb_choir_decode(unsigned bank,unsigned block,int16_t out[32])
+{
+    const int8_t (*vowel)[64]=amb_choir_cycles[bank];
+    unsigned start=block*32;
+    /* Separate vibrato rates, starting phases and pitch centres. The upper
+     * recording's virtual sample rate is higher, so its LFO advances slower. */
+    unsigned time=bank?start:start*3;
+    int wobble=osc_sine(time*859481u),drift=osc_sine(time*764293u+0x647ac4a0u);
+    unsigned a=(start<<8)+(wobble>>4), b=start*257u+(drift>>4)+4352;
+    unsigned c=start*255u+(osc_sine(time*693003u+0x317a4191u)>>4)+8448;
+    int gain=75+(osc_sine(time*175371u)>>11);
+    unsigned noise=start*2654435761u;
+    for(unsigned i=0;i<32;i++,a+=256,b+=257,c+=255){
+        noise^=noise<<13;noise^=noise>>17;noise^=noise<<5;
+        int air=(int)(noise>>24)-128;
+        out[i]=(int16_t)(amb_choir_point(vowel[0],a)*gain+
+               amb_choir_point(vowel[1],b)*(143-gain)+amb_choir_point(vowel[0],c)*58+air*2);
+    }
+}
 static const char *const N_AS_STYLE[]={"PAD","DRONE","TEXTURE","ONE-SHOT","ORIGINAL"};
 static const char *const N_AS_LOOP[]={"OFF","FORWARD","REVERSE","BOUNCE"};
 static void amb_sample_on(track_t *t,voice_t *v)
@@ -193,7 +222,8 @@ static void amb_sample_render(track_t *t,voice_t *v,int32_t *out,uint32_t n,cons
                     unsigned pos=positions[j];
                     unsigned id=pos/32,slot=id&1;
                     if(block_id[slot]!=id){
-                        if(source>=AMB_FIELD_SOURCE)amb_field_decode(source-AMB_FIELD_SOURCE,src,id,decoded[slot]);
+                        if(source>=AMB_LOWER_CHOIR_SOURCE)amb_choir_decode(source-AMB_LOWER_CHOIR_SOURCE,id,decoded[slot]);
+                        else if(source>=AMB_FIELD_SOURCE)amb_field_decode(source-AMB_FIELD_SOURCE,src,id,decoded[slot]);
                         else if(source==AMB_MIC_SOURCE)amb_take_decode(take->block[id],decoded[slot]);
                         else {
                             const uint8_t *block=src+8*id;

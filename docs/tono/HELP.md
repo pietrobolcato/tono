@@ -34,6 +34,8 @@ The first page explains the screen. Other pages explain the assigned controls, t
 | Chord, Role and Sound proposals | Confirm what changes in the harmony, layer role or patch and when it takes effect |
 | Layer evolution and restore | Apply the Travel rules to a selected layer or restore its settings from the last loaded song |
 
+**Playing the paired pieces.** On HOME, browse PRESETS to Piece A - First Light and press REC. Press PLAY. Turn PRESETS one click right to Piece B - Choir Crest. Choose By layer and 8 bars, then press REC to hear the brass and strings give way to lower and upper choir. One click left from B previews A again.
+
 On a Bass or Lead that shows GLIDE, HOME K3 and SOUND → Play → Glide edit the same slide time. Layer SPACE sets the room and echo sends.
 
 On HOME, the overview explains the selected target. Turn SELECT for the held-HOME knobs and performance shortcuts. A selected layer adds a page for mute, solo, LFO linking, evolution and sound lock. In EDIT / Mode, the role guide starts with the edited layer's role and continues through the other seven. You can browse all eight while the layer keeps its current role.
@@ -45,3 +47,5 @@ On Generate, Interplay shows four numbered layer lanes. Each column summarizes a
 ## Evolve a manual melody
 
 Select a pitched layer, open SEQ, switch to Manual and enter your phrase in the step editor. Press EDIT for **Evolve melody**. The MODE knob selects Off, New ending, Answer or Drift. EVERY sets the interval to 2, 4, 8 or 16 passes through this layer’s pattern. STRENGTH selects 1–8 sounding notes for New ending and Drift. New ending varies the last selected number of notes. Answer varies the pitches after the opening note. Both return to the written phrase on the following loop. Drift carries its pitch changes forward. The live pitch grid highlights them in orange and marks their written pitches in grey. The modes follow the piece’s note pool and preserve rests, velocities and slides. EDIT returns to the steps. Off plays your original again. REC keeps the pitches you hear as the new manual phrase and turns evolution off. SEQ switches between Auto and Manual.
+
+Lower Choir and Upper Choir are original synthesized ensembles. Choose them from Pad for sustained notes or Sample to change the loop and trim.

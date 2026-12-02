@@ -53,6 +53,24 @@ static void check_cloud_recall(void)
     assert(amb_controls.second[0].rate==60 && amb_controls.second[0].depth==30);
 }
 
+static void check_choir_sources(void)
+{
+    const unsigned sources[]={AMB_LOWER_CHOIR_SOURCE,AMB_UPPER_CHOIR_SOURCE};
+    assert(AMB_MIC_SOURCE==16 && AMB_FIELD_SOURCE==17 && sources[0]==19 && sources[1]==20);
+    for(unsigned k=0;k<2;k++){
+        amb_patch(0,0,AMB_PAD_LOWER_CHOIR+k);
+        assert(amb.layer[0].engine==ENGI_AMB_SAMPLE && amb.layer[0].base[P_E0]==sources[k]);
+        amb_patch(0,6,sources[k]);
+        assert(amb.layer[0].base[P_E0]==sources[k] && amb_valid(&amb));
+        int16_t first[32],moving[32];amb_choir_decode(k,0,first);amb_choir_decode(k,47,moving);
+        assert(memcmp(first,moving,sizeof first));
+        for(unsigned j=0;j<32;j++)assert(abs(first[j])<32767 && abs(moving[j])<32767);
+    }
+    /* The legacy packed positions for other roles do not move when new pads are appended. */
+    amb_patch(0,2,0);
+    assert(!strcmp(amb_saved_voicing(&amb.layer[0],2),amb_voicing[amb_old_sound_menus[42]&31].name));
+}
+
 static void check_family_picker(void)
 {
     amb_fixture_scene(0);
@@ -81,6 +99,7 @@ int main(void)
     memset(amb_nor,255,sizeof amb_nor);ui_power_on();amb_init();
     check_held_rain_change();
     check_cloud_recall();
+    check_choir_sources();
     check_family_picker();
     amb_patch(0,0,2);
     assert(!strcmp(amb_saved_voicing(&amb.layer[0],2),"Veil")); /* v0.74.5 */

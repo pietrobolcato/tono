@@ -9,6 +9,7 @@ typedef struct {
 /* A22 articulation comes from its engine preset. Start with dry sends so
  * the original voicing comes through. Layer and master FX remain editable. */
 #define A22(n,p) AR(((p)<8?"A22 Electric " n:"A22 Analog " n),ENGI_AMB_A22,p,0,40,89,0,0,102)
+enum { AMB_PAD_LOWER_CHOIR=28, AMB_PAD_UPPER_CHOIR };
 static const amb_recipe_t amb_pad_patches[] = {
   AR("Cloud Bloom",0,1,86,108,92,83,29,51),AR("Soft Choir",2,8,78,112,88,76,36,64),
   AR("Velvet Saw",0,15,71,100,90,68,26,45),AR("Glass Haze",2,9,84,116,84,75,19,58),
@@ -24,7 +25,9 @@ static const amb_recipe_t amb_pad_patches[] = {
   AR("Linen Pad",ENGI_SINEFM,4,91,116,85,69,19,75),
   AR("Solo Violin",15,1,20,76,89,46,9,97),AR("Chamber Cello",15,2,24,79,88,42,6,95),
   AR("Tenor Sax",15,4,1,56,83,27,0,102),AR("Concert Flute",15,5,15,63,90,50,14,99),
-  A22("Organ",4), A22("Tape",7), A22("Super",10), A22("Brass",14), A22("Chord",15)
+  A22("Organ",4), A22("Tape",7), A22("Super",10), A22("Brass",14), A22("Chord",15),
+  AR("Lower Choir",ENGI_AMB_SAMPLE,0,65,111,94,75,10,103),
+  AR("Upper Choir",ENGI_AMB_SAMPLE,0,60,113,94,79,9,110)
 };
 static const amb_recipe_t amb_drone_patches[] = {
   AR("Deep Current",0,22,110,120,90,75,35,28),AR("Hollow Earth",2,8,103,116,86,80,42,43),
