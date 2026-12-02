@@ -86,6 +86,17 @@ int main(void)
     check_route();
     check_tunnel();
     memset(amb_nor,255,sizeof amb_nor);ui_power_on();amb_init();
+    unsigned garden_seed=amb.policy.seed;
+    press(B_PLAY);
+    unsigned first=ambr.train_session_seed;
+    assert(first && amb.policy.seed==garden_seed);
+    uint32_t first_frame=zen_image(4,0);
+    press(B_PLAY);press(B_PLAY);
+    assert(ambr.train_session_seed==first);
+    ui_power_on();amb_init();frames(80);press(B_PLAY);
+    assert(ambr.train_session_seed && ambr.train_session_seed!=first && amb.policy.seed==garden_seed);
+    assert(zen_image(4,0)!=first_frame);
+    ui_power_on();amb_init();
     fm1_in.buttons|=1u<<panel.btn[B_HOME];frame();press(B_ARP);
     fm1_in.buttons&=~(1u<<panel.btn[B_HOME]);frame();
     assert(ambr.zen && !ambr.view);

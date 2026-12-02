@@ -125,7 +125,7 @@ static void zen_tunnel(unsigned time,unsigned seed)
 }
 static void zen_train(unsigned time,int open,zen_colour_t p)
 {
-    unsigned distance=time/2,seed=amb.policy.seed;
+    unsigned distance=time/2,seed=amb.policy.seed^ambr.train_session_seed;
     zen_stop_t stops[4];zen_stops(stops,distance,seed);
     zen_region_t climate=zen_region(stops,distance);
     int weather=clamp(50+climate.lift*2-open*2+zen_sin(time/32)/8,0,140);

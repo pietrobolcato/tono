@@ -9,7 +9,7 @@ The first page explains the screen. Other pages explain the assigned controls, t
 | HOME / Master | Mix, live travel and shared HOME shortcuts. The second bank offers Low EQ, Echo, Mid EQ and Tempo |
 | HOME / Layer | Layer shortcuts for mute, solo, sound lock, LFO linking, evolution and HOME + REC to stop or restart the selected layer. The second bank depends on the selected role |
 | Ensemble | Layer gains, generator and effects CPU use, shared FX and REC to stop or restart the selected layer |
-| Zen | Contour and Train Ride. The song seeds a scrolling route, tempo sets the pace, Travel shapes the light and cloud cover; cloud banks gather before rain and the train passes through enclosed tunnels or galleries with arched windows. SCL changes the view and HOME exits |
+| Zen | Contour and Train Ride. The first PLAY after power-up gives each session a fresh route through the song’s landscape, tempo sets the pace, Travel shapes the light and cloud cover; cloud banks gather before rain and the train passes through enclosed tunnels or galleries with arched windows. SCL changes the view and HOME exits |
 | EDIT / Mode | Layer roles, sound editing, source replacement and layer macros |
 | EDIT / Sound | Factory sounds, patch previews, texture family members and voicings for the selected sound |
 | EDIT / Sample | Source, Playback, Character and USB capture |

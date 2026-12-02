@@ -119,7 +119,7 @@ static struct {
      * boundary even if the audio interrupt lands during an input frame. */
     volatile uint8_t octave_taps[5];
     uint8_t octave_seen[5];
-    uint32_t factory_take;
+    uint32_t factory_take,train_session_seed;
     uint32_t applied_revision[4];
     int master_offset[4];
     uint8_t last_routed_param[4]; /* parameter ID plus one */
@@ -3082,6 +3082,8 @@ static void amb_input(void)
         ambr.panic=1;transport_req=2;ambr.play_used=1;amb_say("PANIC - OUTPUT FADING");
     }
     if(!play && play0 && !ambr.play_used) {
+        if(!song.playing && !ambr.train_session_seed)
+            ambr.train_session_seed=fm1_ticks()|1u;
         ambr.panic=0;transport_req=song.playing?2:1;ambr.dirty=1;
     }
     /* Help remembers its underlying page. Consume encoder events while
