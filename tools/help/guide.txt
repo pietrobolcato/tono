@@ -5,7 +5,7 @@ HOME + REC stops or resumes this layer. Hold HOME to reposition the level pot at
 [ensemble]
 SELECT picks a layer. REC stops or resumes it. Knobs set gains. GEN and FX show one core's time for voices and layer inserts. Shared FX run once for all layers.
 [zen]
-Train Ride builds terrain as you play. Tempo sets the speed. Notes glint, envelopes shape ridges and ALGORITHM changes the light. SCL switches to Contour.
+Train Ride builds terrain as you play. Tempo sets the speed. ALGORITHM shapes the light and cloud cover. Rain follows an overcast sky. SCL switches to Contour.
 [mode]
 Preview a role with ALGO and confirm with REC. A new role starts its own pattern at the same layer level.
 [sound]
@@ -587,5 +587,6 @@ Choose how quickly the filter fades beyond FREQ. At 6 dB/oct more harmonics come
 3-band adjusts LOW, MID and HIGH in half-decibel steps from -24 to +18 dB. Isolator silences a band at its lowest setting.
 
 [evolve_melody]
-Compare ORIGINAL and PLAYING. Orange marks changed notes. New ending varies the last note. Answer changes the reply. Drift carries edits forward. Off restores. REC keeps.
+Orange notes mark new pitches. Grey marks show where they started. New ending varies the tail. Answer changes the reply. Drift carries edits forward. Off restores. REC keeps.
 Choose how many local loops pass between variations. Rests and step velocities stay in place.
+Set the number of sounding notes changed per event in New ending or Drift, up to the length of your phrase.

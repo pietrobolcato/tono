@@ -9,7 +9,7 @@ The first page explains the screen. Other pages explain the assigned controls, t
 | HOME / Master | Mix, live travel and shared HOME shortcuts. The second bank offers Low EQ, Echo, Mid EQ and Tempo |
 | HOME / Layer | Layer shortcuts for mute, solo, sound lock, LFO linking, evolution and HOME + REC to stop or restart the selected layer. The second bank depends on the selected role |
 | Ensemble | Layer gains, generator and effects CPU use, shared FX and REC to stop or restart the selected layer |
-| Zen | Contour and Train Ride. The song seeds a scrolling route, tempo sets the pace, notes light the window and sounding layers shape its hills. SCL changes the view and HOME exits |
+| Zen | Contour and Train Ride. The song seeds a scrolling route, tempo sets the pace, Travel shapes the light and cloud cover; a full cloud ceiling precedes rain. SCL changes the view and HOME exits |
 | EDIT / Mode | Layer roles, sound editing, source replacement and layer macros |
 | EDIT / Sound | Factory sounds, patch previews, texture family members and voicings for the selected sound |
 | EDIT / Sample | Source, Playback, Character and USB capture |
@@ -44,4 +44,4 @@ On Generate, Interplay shows four numbered layer lanes. Each column summarizes a
 
 ## Evolve a manual melody
 
-Select a pitched layer, open SEQ, switch to Manual and enter your phrase in the step editor. Press EDIT for **Evolve melody**. The MODE knob selects Off, New ending, Answer or Drift. EVERY sets the interval to 2, 4, 8 or 16 passes through this layer’s pattern. New ending varies the last sounding note. Answer varies the pitches after the opening note. Both return to the written phrase on the following loop. Drift carries a changed note forward each time. The modes follow the piece’s note pool and preserve rests, velocities and slides. EDIT returns to the steps. Off plays your original again. REC keeps the pitches you hear as the new manual phrase and turns evolution off. SEQ switches between Auto and Manual.
+Select a pitched layer, open SEQ, switch to Manual and enter your phrase in the step editor. Press EDIT for **Evolve melody**. The MODE knob selects Off, New ending, Answer or Drift. EVERY sets the interval to 2, 4, 8 or 16 passes through this layer’s pattern. STRENGTH selects 1–8 sounding notes for New ending and Drift. New ending varies the last selected number of notes. Answer varies the pitches after the opening note. Both return to the written phrase on the following loop. Drift carries its pitch changes forward. The live pitch grid highlights them in orange and marks their written pitches in grey. The modes follow the piece’s note pool and preserve rests, velocities and slides. EDIT returns to the steps. Off plays your original again. REC keeps the pitches you hear as the new manual phrase and turns evolution off. SEQ switches between Auto and Manual.

@@ -69,7 +69,7 @@ typedef struct {
     uint8_t sound_preset[4]; /* Member position, legacy menu position, or 0x80 | articulation ID. */
     uint8_t slope18, freq_bank[2], eq_isolator; /* one bit per layer and filter; word-aligned record */
     uint8_t breaks[4]; /* Unit (0 off, 1 bars, 2 minutes, 3 hours), minimum, maximum and stay. */
-    uint8_t melody[4]; /* Low two bits mode, next two bits loop interval. */
+    uint8_t melody[4]; /* Low two bits mode, next two bits loop interval, top nibble strength minus one. */
 } amb_song_controls_t;
 static const amb_song_controls_t amb_factory_controls={
     .tag='T',.schema=1,.walk={1,16,32,4,0,2}
@@ -1535,17 +1535,19 @@ static void amb_melody_advance(unsigned k)
 {
     struct amb_melody_pass *pass=&melody_pass[k];
     unsigned setting=amb_controls.melody[k],mode=setting&3;
-    unsigned interval=2u<<(setting>>2),loop=++pass->loop;
+    unsigned interval=2u<<((setting>>2)&3),loop=++pass->loop;
     if(mode!=3)memset(pass->offset,0,sizeof pass->offset);
     if(loop%interval)return;
     uint8_t used[16];unsigned count=0;
     for(unsigned i=0;i<16;i++)if(amb.layer[k].notes[i])used[count++]=i;
     if(!count)return;
     unsigned event=loop/interval;
-    unsigned first=mode==1?count-1:mode==2 && count>1?1:0;
-    if(mode==3){first=amb_hash(amb.policy.seed+event+53*k)%count;count=first+1;}
-    for(unsigned j=first;j<count;j++){
-        unsigned slot=used[j],base=amb.layer[k].notes[slot];
+    unsigned amount=clamp(1+(setting>>4),1,count);
+    unsigned first=count-amount;
+    if(mode==2){first=count>1;amount=count-first;}
+    if(mode==3)first=amb_hash(amb.policy.seed+event+53*k)%count;
+    for(unsigned n=0;n<amount;n++){
+        unsigned j=(first+n)%count,slot=used[j],base=amb.layer[k].notes[slot];
         int note=amb_melody_note(k,slot),dir=(event+j)%2?1:-1;
         if(note>=(int)base+5)dir=-1;
         if(note<=(int)base-5)dir=1;
@@ -2164,7 +2166,7 @@ static int amb_read_slot(unsigned slot)
         memset((uint8_t*)c+bytes,0,sizeof *c-bytes);
         for(unsigned k=0;k<4;k++){
             const amb_trem_t *trem=&c->trem[k];
-            if(c->melody[k]>15)return -1;
+            if(c->melody[k]>127)return -1;
             if(trem->rate < -64 || trem->rate>63 || trem->depth>100 || trem->shape>3 || trem->phase>128)return -1;
             const amb_lfo_settings_t *v=&c->second[k];int r=v->rate;
             if(v->dest>=ROUTE_COUNT || v->depth>100 || v->wave>4 || r < -12 ||
@@ -2785,12 +2787,13 @@ static void amb_knob(unsigned knob,int delta)
         } else if(ambr.page==4) {
             if(amb_melody_editor()){
                 unsigned k=ambr.edit_layer,old=amb_controls.melody[k];
-                if(knob>1)return;
-                unsigned value=knob?((old&3)|(clamp((int)(old>>2)+delta,0,3)<<2)):
-                    ((old&12)|clamp((int)(old&3)+delta,0,3));
+                if(knob>2 || (knob==2 && !((old&3)==1 || (old&3)==3)))return;
+                unsigned shift=knob==2?4:knob*2,mask=knob==2?7:3;
+                unsigned next=clamp((int)((old>>shift)&mask)+delta,0,mask);
+                unsigned value=(old&~(mask<<shift))|(next<<shift);
                 if(value!=old){
                     ambr.loading=1;
-                    memset(&melody_pass[k],0,sizeof melody_pass[k]);
+                    if(knob!=2)memset(&melody_pass[k],0,sizeof melody_pass[k]);
                     amb_controls.melody[k]=value;
                     ambr.loading=0;
                 }
@@ -2941,7 +2944,7 @@ static void amb_rec(void)
         unsigned k=ambr.edit_layer;
         ambr.loading=1;
         for(unsigned i=0;i<16;i++)amb.layer[k].notes[i]=amb_melody_note(k,i);
-        amb_controls.melody[k]&=12;
+        amb_controls.melody[k]&=~3u;
         memset(&melody_pass[k],0,sizeof melody_pass[k]);
         ambr.bank=0;ambr.loading=0;amb_say("PHRASE KEPT");return;
     }
@@ -3490,9 +3493,10 @@ static const param_desc_t *amb_knob_value(unsigned knob,char *label,char *value)
             static const char *const drums[4]={"DENSITY","SWING","FILL","MUTATE"};
             if(amb_melody_editor()){
                 unsigned m=amb_controls.melody[ambr.edit_layer];
-                str_cpy(label,knob==0?"MODE":knob==1?"EVERY":"",16);
+                str_cpy(label,knob==0?"MODE":knob==1?"EVERY":knob==2 && ((m&3)==1 || (m&3)==3)?"STRENGTH":"",16);
                 if(!knob)str_cpy(value,melody_modes[m&3],24);
-                else if(knob==1){fmt_int(value,2u<<(m>>2));str_cpy(value+str_len(value)," loops",8);}
+                else if(knob==1){fmt_int(value,2u<<((m>>2)&3));str_cpy(value+str_len(value)," loops",8);}
+                else if(knob==2 && label[0]){fmt_int(value,(m>>4)+1);str_cpy(value+str_len(value),m>>4?" notes":" note",8);}
                 else value[0]=0;
                 return 0;
             }
@@ -4321,18 +4325,32 @@ static void amb_draw(void)
             amb_text(10,133,amb_route_groups[amb_route_group(amb_edit_dest(l))],ADIM,12);amb_text(84,133,dest,AINK,18);}
         } else if(amb_melody_editor()){
             unsigned k=ambr.edit_layer;
-            unsigned anchor=60;
-            for(i=0;i<16;i++)if(l->notes[i]){anchor=l->notes[i];break;}
-            for(unsigned row=0;row<2;row++){
-                int y=54+row*38;
-                amb_text(12,y,row?"PLAYING":"ORIGINAL",ADIM,10);
-                for(i=0;i<16;i++){
-                    unsigned pitch=row?amb_melody_note(k,i):l->notes[i];
-                    int x=12+i*13;
-                    int dy=pitch?clamp((int)pitch-(int)anchor,-8,12):0;
-                    cv_rect(x,y+22-dy,9,pitch?3:1,pitch?(row && melody_pass[k].offset[i]?TONO_ORANGE:AINK):DISPLAY_GRID);
-                }
+            int lo=127,hi=0,changed=0;
+            for(i=0;i<16;i++)if(l->notes[i]){
+                int base=l->notes[i],heard=amb_melody_note(k,i);
+                if(base<lo)lo=base;
+                if(heard<lo)lo=heard;
+                if(base>hi)hi=base;
+                if(heard>hi)hi=heard;
+                changed+=base!=heard;
             }
+            amb_text(12,52,changed?"VARIATION":"ORIGINAL PHRASE",AINK,18);
+            if(changed){amb_number(145,52,changed,TONO_ORANGE);amb_text(162,52,"CHANGED",ADIM,8);}
+            int range=hi-lo<8?8:hi-lo;
+            for(i=0;i<16;i++){
+                int x=12+i*13;
+                if(!(i%4))cv_rect(x-2,68,1,49,ALINE);
+                if(!l->notes[i]){cv_rect(x+3,115,3,1,ADIM);continue;}
+                int base=110-(l->notes[i]-lo)*38/range;
+                int heard=110-((int)amb_melody_note(k,i)-lo)*38/range;
+                if(base!=heard){
+                    cv_line(x+5,base,x+5,heard,ADIM);
+                    cv_rect(x,base,10,2,ADIM);
+                }
+                cv_rect(x,heard,10,4,base==heard?AINK:TONO_ORANGE);
+            }
+            if(song.playing && ambr.playhead_valid[k])cv_rect(12+13*ambr.playhead[k],119,10,2,AQUEUE);
+            amb_text(12,131,"Written",ADIM,8);amb_text(68,131,"Changed",TONO_ORANGE,8);
         } else if(ambr.view==1 && ambr.page==4) {
             amb_display(49,75);
             for(i=0;i<16;i++){
@@ -4664,13 +4682,13 @@ static void amb_draw(void)
         }
     }else if(!(ambr.view==2 && ambr.page==5))for(k=0;k<4;k++) {
         char label[16]={0},value[24]={0};amb_knob_value(k,label,value);if(!label[0])continue;cv_bg=ABG;
-        int width=amb_melody_editor()?114:57;
+        int width=amb_melody_editor()?76:57;
         int left=9+k*width;
         if(k)cv_rect(left-4,4,1,39,ALINE);
         uint16_t accent=amb_theme()?amb_accent(k):TONO_ORANGE;
         amb_text(left,5,label,amb_theme()?amb_accent_text(k):ADIM,9);cv_rect(left,19,17,2,accent);
         if(text_w(&AF_M,value)<=width-3)cv_text(left,24,&AF_M,value,AINK);
-        else amb_text(left,27,value,AINK,9);
+        else amb_text(left,27,value,AINK,width==76?12:9);
         if(amb_theme() && ambr.view==0){
             for(int tick=0;tick<9;tick++)cv_rect(left+5*tick,41,4,2,
                 tick*100<9*amb_home_meter?accent:ALINE);

@@ -41,35 +41,41 @@ static zen_region_t zen_region(const zen_stop_t stops[4],unsigned route)
     r.lift=(int)a.lift-32+(((int)b.lift-a.lift)*(int)phase>>9);
     return r;
 }
-static int zen_ridge(unsigned world,zen_region_t r,int depth,int open,int body)
+static int zen_ridge(unsigned world,zen_region_t r,int depth,int open)
 {
     int wave=zen_sin(world*2)+zen_sin(world*5+83)/3;
     int peak=zen_abs((int)(world&127)-64)+zen_abs((int)(world&63)-32)/2;
-    int height=135+depth*26+r.lift/2+wave*(14-open/3)/128-body/6;
+    int height=135+depth*26+r.lift/2+wave*(14-open/3)/128;
     height-=r.weight[Z_ALPS]*peak*(55-open/2)/(256*64);
     height+=r.weight[Z_SEA]*(160+depth*24-height)/256;
     return height;
 }
-static void zen_train(unsigned time,int open,zen_layer_t l[4],zen_colour_t p)
+static void zen_train(unsigned time,int open,zen_colour_t p)
 {
     unsigned distance=time/2,seed=amb.policy.seed;
     zen_stop_t stops[4];zen_stops(stops,distance,seed);
     zen_region_t climate=zen_region(stops,distance);
-    int dark=clamp(44-open*2-zen_sin(time/6)/2+climate.lift/3,0,100);
+    int weather=clamp(50+climate.lift*2-open*2+zen_sin(time/32)/8,0,140);
+    int cover=clamp(weather,0,100),rain=clamp(weather-104,0,30);
+    int dark=clamp(42-open*2,0,90);
     uint16_t sky=ux_mix(p.sky,RGB(19,28,39),dark),land=ux_mix(p.near,RGB(38,47,53),dark/2);
     uint16_t haze=ux_mix(p.far,sky,44),water=ux_mix(land,sky,66),silhouette=ux_mix(TONO_INK,land,22);
     cv_rect(0,0,240,240,sky);
-    for(unsigned i=0;i<32;i++){
+    for(unsigned i=0;cover<65 && i<32;i++){
         unsigned h=amb_hash(seed+i);
         if(dark>(int)(h&127))cv_pset((h>>8)&255,5+((h>>18)&127),ux_mix(sky,p.light,dark));
     }
     int sx=125+zen_sin(time/6)/2,sy=72+zen_sin(time/9+190)/5;
-    tono_disc(sx,sy,10+open/6,ux_mix(p.accent,p.light,dark));
-    if(dark>35)tono_disc(sx+15-(dark-35)/7,sy-4,8+open/6,sky);
+    if(cover<90)tono_disc(sx,sy,10+open/6,ux_mix(ux_mix(p.accent,p.light,dark),sky,cover));
+    if(cover<90 && dark>35)tono_disc(sx+15-(dark-35)/7,sy-4,8+open/6,sky);
     for(unsigned i=0;i<6;i++){
         unsigned tile=i+distance/4/64,h=amb_hash(seed+tile);
         int x=(int)(i*64)-(int)(distance/4%64)-31,y=30+(int)(h&47);
-        cv_rect(x,y,17+(h&15),2,haze);cv_rect(x+8,y-2,12+(h&7),2,haze);
+        int width=19+(int)(h&15)+cover/2;
+        /* The cloud ceiling closes across the entire frame before the first drops. */
+        int ceiling=cover*2-72+(int)(h&7);
+        if(ceiling>0)cv_rect(x,0,64,ceiling,ux_mix(sky,silhouette,54));
+        cv_rect(x,y,width,2+cover/12,haze);cv_rect(x+6,y-3,width-10,4,haze);
     }
     for(int j=0;j<3;j++){
         unsigned scroll=distance*2/(4-j);
@@ -77,7 +83,7 @@ static void zen_train(unsigned time,int open,zen_layer_t l[4],zen_colour_t p)
         for(int x=0;x<240;x+=2){
             unsigned world=scroll+x,route=world*(4-j)/2;
             zen_region_t r=zen_region(stops,route);
-            int y=zen_ridge(world,r,j,open,l[j].body);
+            int y=zen_ridge(world,r,j,open);
             cv_rect(x,y,2,240-y,colour);
             if(!j && y<117 && r.weight[Z_ALPS]>128)cv_rect(x,y,2,(118-y)/4+1,p.light);
             if(j==1){
@@ -105,7 +111,7 @@ static void zen_train(unsigned time,int open,zen_layer_t l[4],zen_colour_t p)
         for(unsigned i=0;i<9;i++){
             unsigned tile=i+scroll/32,world=tile*32,route=world*(4-j)/2,h=amb_hash(seed+tile+311u*j);
             zen_region_t r=zen_region(stops,route);
-            int x=(int)(i*32)-(int)(scroll%32),y=zen_ridge(world,r,j,open,l[j].body);
+            int x=(int)(i*32)-(int)(scroll%32),y=zen_ridge(world,r,j,open);
             int town=r.weight[Z_TOWN],quay=r.weight[Z_QUAY],sea=r.weight[Z_SEA];
             if(j==1 && town+quay/2>(int)(h%160)){
                 int height=6+(int)((h>>9)&31)*town/256;
@@ -113,7 +119,7 @@ static void zen_train(unsigned time,int open,zen_layer_t l[4],zen_colour_t p)
                 if(h&4)cv_line_t(x,y-height,x+6,y-height-4,silhouette,2);
                 for(int w=4;w<height;w+=5){
                     cv_rect(x+3,y-w,3,2,dark>55?p.light:haze);
-                    if(h&1)cv_rect(x+9,y-w,2,2,l[1].hit>16?p.light:haze);
+                    if(h&1)cv_rect(x+9,y-w,2,2,dark>55?p.light:haze);
                 }
             }
             if(j!=2)continue;
@@ -138,14 +144,11 @@ static void zen_train(unsigned time,int open,zen_layer_t l[4],zen_colour_t p)
     for(int x=pole-256;x<=pole;x+=256){
         cv_line(x,89,x+128,103,silhouette);cv_line(x+128,103,x+256,89,silhouette);
     }
-    int rain=clamp((zen_sin(time/4+77)-55+climate.lift-open)/2,0,31);
+
     for(int i=0;i<rain;i++){unsigned h=amb_hash((unsigned)i+105);
         int x=(h+time/2)&255,y=(int)((h/256+time)&255)-8;cv_line(x,y,x-3,y+7,p.light);}
     cv_rect(0,235,240,5,silhouette);
-    for(unsigned k=0;k<4;k++)if(l[k].hit>3){
-        int x=21+k*52+(l[k].note%12)*2,y=56+(95-clamp(l[k].note,32,95))/2;
-        int width=1+l[k].hit/14;cv_rect(x-width,y,2*width+1,1,p.accent);cv_rect(x,y-2,1,5,p.light);
-    }
+
 }
 static void zen_contour(unsigned time,int open,zen_layer_t l[4],zen_colour_t p)
 {
@@ -221,7 +224,7 @@ static void amb_draw_zen(void)
     unsigned clock=ambr.step?((ambr.step-1)*16+ambr.phase*16/(FS*60u/(unsigned)(amb.global[G_BPM]*4))):0;
     for(int top=0;top<240;top+=120){
         cv_begin(240,120,p.sky);cv_oy=-top;
-        if(ambr.zen_train)zen_train(clock,open,l,p);else zen_contour(clock,open,l,p);
+        if(ambr.zen_train)zen_train(clock,open,p);else zen_contour(clock,open,l,p);
         cv_oy=0;
         if(!top)zen_wordmark();
         cv_blit_cells(0,top);

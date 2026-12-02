@@ -63,7 +63,8 @@ int main(void)
         fm1_ms+=600;
         uint32_t idle=zen_image(scene,0);
         trk_note_on(&trk[0],61,91);
-        assert(zen_image(scene,0)!=idle && zen_image(scene,16)!=zen_image(scene,-16));
+        assert((zen_image(scene,0)!=idle)==(scene<4));
+        assert(zen_image(scene,16)!=zen_image(scene,-16));
     }
     /* Slide through each route boundary. A one-tick crossing must not
      * repaint a whole town, sea, or a forest in a single step. */

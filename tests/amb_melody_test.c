@@ -42,6 +42,16 @@ int main(void)
     amb_saved_song.compact.schema=9;
     assert(!st_save(amb_object(1),&amb_saved_song,sizeof amb+92));
     assert(amb_read_slot(1)>0 && !amb_pending_song.compact.melody[0]);
+    amb_knob(0,-1);amb_knob(1,-3);amb_knob(2,2);
+    assert(amb_controls.melody[0]==33);
+    amb_melody_advance(0);amb_melody_advance(0);
+    assert(!melody_pass[0].offset[0]);
+    for(unsigned j=4;j<16;j+=4)assert(melody_pass[0].offset[j]);
+    ambr.slot=2;amb_save();assert(amb_read_slot(2)>0 && amb_pending_song.compact.melody[0]==33);
+    amb_knob(0,2);amb_melody_advance(0);amb_melody_advance(0);
+    struct amb_melody_pass previous=melody_pass[0];
+    amb_knob(2,1);assert(!memcmp(&previous,&melody_pass[0],sizeof previous));
+    amb_melody_advance(0);assert(!memcmp(previous.offset,melody_pass[0].offset,16));
     amb_pool_set(1);amb.key=11;
     memset(l->notes,0,16);l->notes[1]=1;l->notes[15]=127;
     for(unsigned mode=1;mode<=3;mode++){
