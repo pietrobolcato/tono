@@ -52,6 +52,15 @@ static void check_tunnel(void)
         assert(swap16(host_screen[50*240+6])==(left[i]?wall:daylight));
         assert(swap16(host_screen[50*240+234])==(right[i]?wall:daylight));
     }
+    /* The outer jamb reaches the sloping footing on both approaches. */
+    for(int side=-1;side<=1;side+=2){
+        cv_begin(240,120,daylight);
+        zen_portal(120,side,wall,RGB(39,43,46),RGB(20,24,27));
+        cv_blit_cells(0,0);
+        int jamb=120+(side<0?-71:70);
+        for(int y=150;y<200;y++)
+            assert(swap16(host_screen[y*240+jamb])!=daylight);
+    }
     unsigned kinds=0;
     for(seed=0;seed<32;seed++){
         h=amb_hash(seed);start=512+(h&2047);

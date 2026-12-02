@@ -65,7 +65,7 @@ static void zen_portal(int edge,int side,uint16_t wall,uint16_t rib,uint16_t sil
         if(foot<212)cv_rect(x,212,3,28,sill);
         if(col>=24)continue;
         int roof=col<6?0:(col-5)*(col-5)/4;
-        int underside=166;
+        int underside=foot;
         if(col>=3 && col<23){
             int offset=col-3;
             underside=68+zen_arch_curve[offset<10?offset:19-offset];
