@@ -123,6 +123,37 @@ static void zen_tunnel(unsigned time,unsigned seed)
     if(left)cv_rect(left,0,3,240,rib);
     if(right<240)cv_rect(right-3,0,3,240,rib);
 }
+/* Distant stratocumulus seen broadside. Each seeded bank has a level base
+ * and overlapping domes. Weather changes their contrast, never their height. */
+static void zen_clouds(unsigned drift,unsigned seed,int cover,uint16_t sky,int altitude)
+{
+    for(int i=-1;i<3;i++){
+        unsigned h=amb_hash(seed+(drift>>7)+(unsigned)i);
+        int strength=clamp(cover-(int)(h&31),0,65);
+        if(!strength)continue;
+        int left=i*128-(int)(drift&127)+(int)((h>>5)&15);
+        int base=27+(int)((h>>9)&31)-altitude;
+        uint16_t body=ux_mix(sky,RGB(139,152,161),strength);
+        uint16_t shade=ux_mix(sky,RGB(93,109,122),strength);
+        int centre=43+(int)((h>>14)&31),height=11+(int)((h>>19)&15);
+        int width=100+(int)((h>>24)&63);
+        for(int x=0;x<width;x+=3){
+            if(left+x<=-3 || left+x>=240)continue;
+            int dx=x-centre;
+            int crown=height-(dx*dx>>6);
+            dx=x-width*2/3;
+            int shoulder=height*2/3-(dx*dx>>7);
+            int depth=crown>shoulder?crown:shoulder;
+            dx=x-width/2;
+            int shelf=7-(dx*dx>>9);
+            if(depth<shelf)depth=shelf;
+            if(depth<=0)continue;
+            int foot=base+(depth>>4);
+            cv_rect(left+x,foot-depth,3,depth,body);
+            cv_rect(left+x,foot-1-depth/5,3,1+depth/5,shade);
+        }
+    }
+}
 static void zen_train(unsigned time,int open,zen_colour_t p)
 {
     unsigned distance=time/2,seed=amb.policy.seed^ambr.train_session_seed;
@@ -132,6 +163,7 @@ static void zen_train(unsigned time,int open,zen_colour_t p)
     int cover=clamp(weather,0,100),rain=clamp(weather-104,0,30);
     int dark=clamp(42-open*2,0,90);
     uint16_t sky=ux_mix(p.sky,RGB(19,28,39),dark),land=ux_mix(p.near,RGB(38,47,53),dark/2);
+    sky=ux_mix(sky,RGB(69,84,96),clamp(cover-45,0,55));
     uint16_t haze=ux_mix(p.far,sky,44),water=ux_mix(land,sky,66),silhouette=ux_mix(TONO_INK,land,22);
     cv_rect(0,0,240,240,sky);
     for(unsigned i=0;cover<65 && i<32;i++){
@@ -141,19 +173,8 @@ static void zen_train(unsigned time,int open,zen_colour_t p)
     int sx=125+zen_sin(time/6)/2,sy=72+zen_sin(time/9+190)/5;
     if(cover<90)tono_disc(sx,sy,10+open/6,ux_mix(ux_mix(p.accent,p.light,dark),sky,cover));
     if(cover<90 && dark>35)tono_disc(sx+15-(dark-35)/7,sy-4,8+open/6,sky);
-    /* Three shallow cloud banks drift at different speeds. Their edges are
-     * continuous in world space, including when a new tile scrolls on. */
-    uint16_t underside=ux_mix(haze,RGB(109,125,135),45);
-    uint16_t middle=ux_mix(sky,RGB(88,103,118),48),ceiling=ux_mix(sky,RGB(51,66,79),60);
-    for(int x=0;x<240;x+=3){
-        unsigned u=x+distance/6+(seed&1023),v=x+distance/10;
-        int lower=cover*2-67+zen_sin(u*4)/9+zen_sin(u*11)/26;
-        int mid=lower-35+zen_sin(v*7)/12;
-        int upper=mid-49+zen_sin(v*3+173)/10;
-        if(lower>0)cv_rect(x,0,3,lower,underside);
-        if(mid>0)cv_rect(x,0,3,mid,middle);
-        if(upper>0)cv_rect(x,0,3,upper,ceiling);
-    }
+    zen_clouds(distance/14,seed^0x63c5u,cover-44,sky,17);
+    zen_clouds(distance/8,seed,cover,sky,0);
     for(int j=0;j<3;j++){
         unsigned scroll=distance*2/(4-j);
         uint16_t colour=j==0?haze:j==1?p.far:land;

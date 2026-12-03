@@ -81,8 +81,31 @@ static void check_tunnel(void)
 
 }
 
+/* A weather change alters cloud contrast at a fixed position. Wind carries
+ * that same silhouette sideways, including across a cloud-cell boundary. */
+static void check_cloud_motion(void)
+{
+    uint16_t sky=RGB(16,24,32);
+    static uint8_t mask[240*120];
+    for(unsigned distance=124;distance<132;distance++){
+        cv_begin(240,120,sky);
+        zen_clouds(distance,17,100,sky,0);
+        unsigned count=0;
+        for(int i=0;i<240*120;i++){
+            mask[i]=cv_px[i]!=swap16(sky);
+            count+=mask[i];
+        }
+        assert(count>240 && count<240*120);
+        cv_begin(240,120,sky);
+        zen_clouds(distance+1,17,90,sky,0);
+        for(int y=0;y<120;y++)for(int x=0;x<239;x++)
+            assert((cv_px[y*240+x]!=swap16(sky))==mask[y*240+x+1]);
+    }
+}
+
 int main(void)
 {
+    check_cloud_motion();
     check_route();
     check_tunnel();
     memset(amb_nor,255,sizeof amb_nor);ui_power_on();amb_init();
