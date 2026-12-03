@@ -22,7 +22,7 @@ static unsigned amb_arp_pitches(unsigned k,uint8_t *out,int expand)
             note+=12*(int)oct;
             if(note>127)continue;
             unsigned p=0;
-            while(p<n && out[p]!=note && (a->order==3 || out[p]<note))p++;
+            while(p<n && out[p]!=note && (a->order==ARP_PLAYED || out[p]<note))p++;
             if(p<n && out[p]==note)continue;
             for(unsigned j=n;j>p;j--)out[j]=out[j-1];
             out[p]=note;n++;

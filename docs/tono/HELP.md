@@ -17,7 +17,7 @@ The first page explains the screen. Other pages explain the assigned controls, t
 | EDIT / Envelope | Attack, decay, sustain and release, with separate explanations for drum hits and sample one-shots |
 | EDIT / LFO | Waveform, speed, depth and modulation destination |
 | EDIT / LFO Rate | Fixed or random timing, rate limits and beat-synced durations |
-| EDIT / Pattern / Arp | Play the current song chord or use Held or Latch. The pitch display follows the source. Choose note order and octave range on the main page. Press ARP for source, timing and gate |
+| EDIT / Pattern / Arp | Play the current song chord or use Held or Latch. The pitch display follows the source. Choose note order and octave range on the main page. Press ARP for source, timing, gate and order. Up/Dn and Dn/Up turn around without repeating the ends. Random chooses a chord tone at each onset |
 | EDIT / Pattern | Automatic generation and manual steps, with pitched, drum, texture and mono editing behavior |
 | EDIT / FX | Drive, chorus and pan, delay send, reverb send, spatial controls and granular processing |
 | EDIT / Layer EQ | Low, middle and high bands and output trim for the selected layer |
@@ -34,6 +34,8 @@ The first page explains the screen. Other pages explain the assigned controls, t
 | Preset and Generate dialogs | Browse, apply or store a page preset or Generate recipe |
 | Chord, Role and Sound proposals | Confirm what changes in the harmony, layer role or patch and when it takes effect |
 | Layer evolution and restore | Apply the Travel rules to a selected layer or restore its settings from the last loaded song |
+
+**Trying the arpeggiator.** From HOME, turn PRESETS past Solar B to Glass Landing or Night Bus, press REC to recall the song, then PLAY. Select layer 1 and press SEQ. Glass Landing sweeps up and down two octaves on the harp. Night Bus plays its bass from the top of each chord down, advancing when its layer rhythm hits. Press ARP and turn knob 4 to change direction as you listen.
 
 **Playing the paired pieces.** On HOME, browse PRESETS to Solar A and press REC. Press PLAY. Turn PRESETS one click right to Solar B. Choose By layer and 8 bars, then press REC to hear the brass and strings give way to lower and upper choir. One click left from B previews A again.
 

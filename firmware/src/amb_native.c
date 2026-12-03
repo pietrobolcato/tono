@@ -57,6 +57,8 @@ static amb_piece_t amb;
 typedef struct {
     uint8_t order,spread,source,layer_time,gate,latched[8];
 } amb_arp_t;
+/* Keep the original four values stable in saved songs. */
+enum { ARP_UP, ARP_DOWN, ARP_UP_DOWN, ARP_PLAYED, ARP_DOWN_UP, ARP_RANDOM, ARP_ORDERS };
 /* Optional trailer after the established piece or complete piece+take record.
  * Theme belongs to the device. Musical preferences start with the composition. */
 typedef struct {
@@ -183,7 +185,7 @@ static unsigned amb_global_index(unsigned page)
 static const char *const AMB_MOOD[7] = {"homeward","warmer","brighter","suspended","deeper","open","darker"};
 #include "amb_nostalgic.h"
 _Static_assert(sizeof(amb_piece_t)==1440 && AMB_VERSION==5, "upgrade embedded song before changing format");
-enum { AMB_SCENE_GARDEN = 11, AMB_SCENE_INN = 12, AMB_SCENE_TIDE_ATLAS = 14, AMB_SCENE_LAST_TRAM = 16, AMB_SCENE_FIRST_FERRY = 17, AMB_SCENE_EVENING_ARRAY, AMB_SCENE_FUMAROLE, AMB_SCENE_WINDOW_LIGHT, AMB_SCENE_LINEN_AND_BOW, AMB_SCENE_UMBRA_MERIDIAN, AMB_SCENE_LONG_LEE, AMB_SCENE_EMBER_MERIDIAN, AMB_SCENE_COLD_DESERT, AMB_SCENE_303_FELLOWS, AMB_SCENE_ANALOG_DAYS, AMB_SCENE_ANALOG_WARM, AMB_SCENE_NIGHT_WIRE, AMB_SCENE_BLUE_HOUR, AMB_SCENE_KILN, AMB_SCENE_PIECE_A, AMB_SCENE_PIECE_B, AMB_SCENE_COUNT };
+enum { AMB_SCENE_GARDEN = 11, AMB_SCENE_INN = 12, AMB_SCENE_TIDE_ATLAS = 14, AMB_SCENE_LAST_TRAM = 16, AMB_SCENE_FIRST_FERRY = 17, AMB_SCENE_EVENING_ARRAY, AMB_SCENE_FUMAROLE, AMB_SCENE_WINDOW_LIGHT, AMB_SCENE_LINEN_AND_BOW, AMB_SCENE_UMBRA_MERIDIAN, AMB_SCENE_LONG_LEE, AMB_SCENE_EMBER_MERIDIAN, AMB_SCENE_COLD_DESERT, AMB_SCENE_303_FELLOWS, AMB_SCENE_ANALOG_DAYS, AMB_SCENE_ANALOG_WARM, AMB_SCENE_NIGHT_WIRE, AMB_SCENE_BLUE_HOUR, AMB_SCENE_KILN, AMB_SCENE_PIECE_A, AMB_SCENE_PIECE_B, AMB_SCENE_GLASS_LANDING, AMB_SCENE_NIGHT_BUS, AMB_SCENE_COUNT };
 /* Each factory title can carry two lines of preview copy. */
 #define AMB_SONG(name, line1, line2) name "\0" line1 "\0" line2
 /* Archived recipes remain addressable by their original IDs in the host
@@ -217,7 +219,9 @@ static const char *const AMB_SCENE[] = {
     AMB_SONG("Blue Hour Acid","Electric piano and brushed drums","answer a wandering acid bass"),
     AMB_SONG("Kiln Echoes","Hollow knocks drift out of step","above a dark, quiet drone"),
     AMB_SONG("Solar A","Round sub and slow brass","beneath rising strings"),
-    AMB_SONG("Solar B","Two choirs over the same bass","and a dark sustained pad")
+    AMB_SONG("Solar B","Two choirs over the same bass","and a dark sustained pad"),
+    AMB_SONG("Glass Landing","Nylon harp rises and returns","over linen, cello and piano"),
+    AMB_SONG("Night Bus","A descending dub bass","with offbeat keys and brushes")
 };
 #undef AMB_SONG
 #undef AMB_ARCHIVED
@@ -955,6 +959,16 @@ static void amb_stage_factory(unsigned scene)
     amb_load_take=0;amb_load_controls=1;
     amb_make_scene(&amb_pending,scene);
     amb_pending_song.compact=amb_factory_controls;
+    if(scene==AMB_SCENE_GLASS_LANDING || scene==AMB_SCENE_NIGHT_BUS){
+        amb_arp_t *a=&amb_pending_song.compact.arp[0];
+        int night=scene==AMB_SCENE_NIGHT_BUS;
+        a->order=night?ARP_DOWN:ARP_UP_DOWN;
+        a->spread=!night;
+        a->layer_time=night;
+        a->gate=night?5:8;
+        /* A slow, editable amplitude swell leaves room for the piano reply. */
+        if(!night)amb_pending_song.compact.trem[0]=(amb_trem_t){.rate=-49,.depth=78};
+    }
     if(scene==AMB_SCENE_ANALOG_DAYS || scene==AMB_SCENE_ANALOG_WARM){
         static const uint8_t chapters[]={WALK_BARS,4,16,32,1,2};
         memcpy(amb_pending_song.compact.walk,chapters,sizeof chapters);
@@ -1610,9 +1624,13 @@ static void amb_layer_step(unsigned k,unsigned step,unsigned mask)
             uint8_t pitches[24];unsigned count=amb_arp_pitches(k,pitches,1);
             if(count){
                 unsigned pos=melody_pass[k].arp.position;
-                unsigned period=a->order==2 && count>1?2*count-2:count;
+                unsigned bounce=a->order==ARP_UP_DOWN || a->order==ARP_DOWN_UP;
+                unsigned period=bounce && count>1?2*count-2:count;
                 pos%=period;
-                note=pitches[a->order==1?count-1-pos:pos<count?pos:period-pos];
+                unsigned index=pos<count?pos:period-pos;
+                if(a->order==ARP_DOWN || a->order==ARP_DOWN_UP)index=count-1-index;
+                if(a->order==ARP_RANDOM)index=amb_hash(score->policy.seed+step*13u+k)%count;
+                note=pitches[index];
                 melody_pass[k].arp.position=(uint8_t)((pos+1)%period);
                 unsigned interval=(FS*60u/(4u*amb.global[G_BPM]))*stride;
                 amb_release(k);amb_note(k,note,76,interval*amb_arp_gate(a)/100);
@@ -2223,7 +2241,7 @@ static int amb_read_slot(unsigned slot)
         for(unsigned k=0;k<4;k++){
             const amb_trem_t *trem=&c->trem[k];
             const amb_arp_t *a=&c->arp[k];
-            if(a->source>2 || a->order>3 || a->spread>2 || a->layer_time>1 || a->gate>10)return -1;
+            if(a->source>2 || a->order>=ARP_ORDERS || a->spread>2 || a->layer_time>1 || a->gate>10)return -1;
             for(unsigned i=0;i<sizeof a->latched;i++)if(a->latched[i]>127)return -1;
             if(c->melody[k]>127)return -1;
             if(trem->rate < -64 || trem->rate>63 || trem->depth>100 || trem->shape>3 || trem->phase>128)return -1;
@@ -2845,13 +2863,12 @@ static void amb_knob(unsigned knob,int delta)
                 amb_arp_t *a=&amb_controls.arp[k];
                 uint8_t *field;int limit;
                 if(ambr.bank){
-                    if(knob==3)return;
-                    field=knob==0?&a->source:knob==1?&a->layer_time:&a->gate;
-                    limit=knob==0?2:knob==1?1:10;
+                    field=knob==0?&a->source:knob==1?&a->layer_time:knob==2?&a->gate:&a->order;
+                    limit=knob==0?2:knob==1?1:knob==2?10:ARP_ORDERS-1;
                 }else{
                     if(knob==1 && a->layer_time)return;
                     field=knob==1?&l->speed:knob==2?&a->order:&a->spread;
-                    limit=knob==3?2:3;
+                    limit=knob==3?2:knob==2?ARP_ORDERS-1:3;
                 }
                 ambr.loading=1;
                 if(field==&a->gate)*field=clamp((int)(amb_arp_gate(a)/10)+delta,1,10);
@@ -3596,8 +3613,8 @@ static const param_desc_t *amb_knob_value(unsigned knob,char *label,char *value)
             static const char *const drums[4]={"DENSITY","SWING","FILL","MUTATE"};
             if(amb_arp_active(l)){
                 const amb_arp_t *a=&amb_controls.arp[ambr.edit_layer];
-                static const char *const labels[]={"MODE","SPEED","ORDER","RANGE","SOURCE","TIMING","GATE",""};
-                static const char *const order[]={"Up","Down","Up/Dn","As played"};
+                static const char *const labels[]={"MODE","SPEED","ORDER","RANGE","SOURCE","TIMING","GATE","ORDER"};
+                static const char *const order[]={"Up","Down","Up/Dn","As played","Dn/Up","Random"};
                 const char *timing=a->layer_time?"Layer":"Steady";
                 const char *word=0;
                 str_cpy(label,labels[knob+4*!!ambr.bank],16);
@@ -3605,7 +3622,7 @@ static const param_desc_t *amb_knob_value(unsigned knob,char *label,char *value)
                     if(!knob)word=amb_arp_sources[a->source];
                     else if(knob==1)word=timing;
                     else if(knob==2){fmt_int(value,amb_arp_gate(a));str_cpy(value+str_len(value),"%",2);}
-                    else word="";
+                    else word=order[a->order];
                 }else if(!knob)word="Arp";
                 else if(knob==1)word=a->layer_time?timing:amb_speeds[l->speed];
                 else if(knob==2)word=order[a->order];

@@ -100,7 +100,7 @@ static unsigned amb_knob_card(const amb_layer_t *l,unsigned knob)
     }
     if(ambr.page==4){
         if(amb_arp_active(l)){
-            static const uint16_t cards[]={H_note_selection_pattern,H_layer_step_interval,H_arp_order,H_arp_range,H_arp_source,H_arp_timing,H_arp_gate,0};
+            static const uint16_t cards[]={H_note_selection_pattern,H_layer_step_interval,H_arp_order,H_arp_range,H_arp_source,H_arp_timing,H_arp_gate,H_arp_order};
             return cards[(ambr.bank?4:0)+knob];
         }
         if(amb_melody_editor())return (knob<2 || (knob==2 && (amb_controls.melody[ambr.edit_layer]&1)))?H_evolve_melody+knob:0;

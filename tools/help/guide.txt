@@ -593,9 +593,9 @@ Set the number of sounding notes changed per event in New ending or Drift, up to
 [arpeggiator]
 Play chord tones one at a time. Watch the lit pitch as the part moves. ARP opens settings. SEQ switches to Manual.
 [arp_settings]
-Choose the notes, timing and gate for this layer. Play Held or Latch chords here or on its Arp page. ARP returns.
+Choose notes, timing, gate and order. Play Held or Latch chords here or on its Arp page. ARP returns.
 [arp_order]
-Climb, descend, turn back at the ends, or follow the order in which you played the keys.
+Play up, down, up then down, down then up, in key-press order, or at random.
 [arp_range]
 Spread the notes across one or more octaves before the figure repeats.
 [arp_source]
