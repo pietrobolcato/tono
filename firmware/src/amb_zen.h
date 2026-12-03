@@ -41,19 +41,20 @@ static zen_region_t zen_region(const zen_stop_t stops[4],unsigned route)
     r.lift=(int)a.lift-32+(((int)b.lift-a.lift)*(int)phase>>9);
     return r;
 }
-static int zen_ridge(unsigned world,zen_region_t r,int depth,int open)
+static int zen_ridge(unsigned world,const zen_region_t *r,int depth,int open)
 {
     int wave=zen_sin(world*2)+zen_sin(world*5+83)/3;
     unsigned ridge=world+(depth*71u);
     int spine=(int)((ridge+zen_sin(ridge*3)/8)&127);
     int peak=zen_abs(spine-64)+zen_abs((int)((ridge*3+37)&63)-31)/2;
     peak+=zen_sin(ridge*5)/12;
-    int height=135+depth*26+r.lift/2+wave*(14-open/3)/128;
+    int height=135+depth*26+r->lift/2+wave*(14-open/3)/128;
     /* A long windward dune face meets a short steep slip face. */
     int slip=(int)((world+depth*53u)&127);
-    height-=r.weight[Z_DUNES]*(slip<96?slip/5:(128-slip)*3/5)/256;
-    height-=r.weight[Z_ALPS]*peak*(55-open/2)/(256*64);
-    height+=r.weight[Z_SEA]*(139+depth*37-height)/256;
+    height-=r->weight[Z_DUNES]*(slip<96?slip/5:(128-slip)*3/5)/256;
+    height-=r->weight[Z_ALPS]*peak*(55-open/2)/(256*64);
+    int coast=r->weight[Z_SEA];
+    height=(height*(255-coast)+(139+depth*7)*coast+127)/255;
     return height;
 }
 /* A retaining wall climbs beside the track into the first covered bay.
@@ -305,6 +306,14 @@ static const zen_band_t zen_cottage[]={
     {-10,14,-9,8,-9,8,1},{-17,8,-4,4,-11,10,0},{-17,4,4,5,4,5,0},
     {-7,3,-6,-4,-6,-4,2},{-7,3,3,5,3,5,2},{-5,6,-1,1,-1,1,0}
 };
+static const zen_band_t zen_flats[]={
+    {-18,18,-6,6,-6,6,0},{-20,3,-4,-2,-4,-2,0},
+    {-15,3,-4,-2,-4,-2,2},{-15,3,2,4,2,4,2},
+    {-9,3,-4,-2,-4,-2,2},{-9,3,2,4,2,4,2}
+};
+static const zen_band_t zen_scrub[]={
+    {-3,4,-3,-1,-6,2,0},{-5,5,1,2,-2,5,1}
+};
 static const zen_band_t zen_boat[]={
     {-3,4,-11,11,-7,7,0},{-19,16,0,0,0,0,0},{-18,13,-1,-1,-8,-1,2},
     {-14,10,1,1,1,7,1}
@@ -350,9 +359,9 @@ static void zen_train(unsigned time,int open,zen_colour_t p)
     sky=ux_mix(sky,RGB(14,23,43),night);
     /* Stable material colours: weather moves through the sky, while terrain
      * follows only the longer daylight transition. */
-    p.far=ux_mix(ux_mix(p.far,RGB(119,148,158),48),RGB(38,56,73),night);
+    p.far=ux_mix(ux_mix(p.far,RGB(113,134,132),72),RGB(38,56,73),night);
     land=ux_mix(land,RGB(24,38,48),night);
-    uint16_t haze=ux_mix(p.far,ux_mix(RGB(153,165,174),RGB(51,61,82),night),48),water=ux_mix(land,sky,66),silhouette=ux_mix(TONO_INK,land,22);
+    uint16_t haze=ux_mix(p.far,ux_mix(RGB(153,165,174),RGB(51,61,82),night),48),silhouette=ux_mix(TONO_INK,land,22);
     /* Daylight scattered near the horizon warms the clear gap below a front. */
     uint16_t daylight=ux_mix(RGB(92,147,164),RGB(37,54,72),dark);
     sky=ux_mix(daylight,sky,clamp(dark/2+veil,0,100));
@@ -396,54 +405,48 @@ static void zen_train(unsigned time,int open,zen_colour_t p)
     uint16_t surf=ux_mix(RGB(107,147,153),RGB(42,59,72),night);
     uint16_t glint=ux_mix(surf,haze,48);
     uint16_t sand=ux_mix(RGB(210,170,110),land,22+night/2);
-    uint16_t forest=ux_mix(land,RGB(40,69,65),40);
+    uint16_t bench=ux_mix(p.far,land,45);
     uint16_t inks[3]={silhouette,ux_mix(land,haze,42),ux_mix(haze,p.light,38)};
     for(int j=0;j<3;j++){
         unsigned scroll=distance*2/(4-j);
-        uint16_t colour=j==0?haze:j==1?p.far:land;
+        uint16_t colour=j==0?haze:j==1?bench:land;
         for(int x=0;x<240;x+=2){
             unsigned world=scroll+x,route=world*(4-j)/2;
             zen_region_t r=zen_region(stops,route);
-            int y=zen_ridge(world,r,j,open);
-            uint16_t soil=colour;
-            if(r.weight[Z_DUNES])soil=ux_mix(soil,sand,r.weight[Z_DUNES]*(2+j)/11);
-            if(r.weight[Z_WOODS])soil=ux_mix(soil,forest,r.weight[Z_WOODS]/4);
-            int sea=r.weight[Z_SEA];
-            if(sea)soil=ux_mix(soil,surf,sea/3);
-            cv_rect(x,y,2,240-y,soil);
-            if(sea>110){
-                /* Distant catspaws are short and close to the horizon;
-                 * nearer crests are longer and farther apart. */
-                unsigned wave=world+time/(14-3*j)+(unsigned)(j*41);
-                for(int row=1;row<=3;row++){
-                    unsigned crest=wave+row*37u;
-                    if((crest&31)<(unsigned)(2+2*j))
-                        cv_rect(x,y+row*(3+2*j)+(int)((crest>>5)&3),2,1,glint);
-                }
+            int y=zen_ridge(world,&r,j,open);
+            /* Keep one atmospheric colour per ridge. Region weights describe
+             * the shape and extent of features in world space. */
+            cv_rect(x,y,2,240-y,colour);
+            int dunes=r.weight[Z_DUNES];
+            if(j && dunes){
+                int crest=(int)((world+j*53u)&127);
+                int face=4+(crest<96?crest/4:(128-crest)*3/4);
+                cv_rect(x,y,2,face*dunes/256,j==2?sand:haze);
             }
-            if(j && r.weight[Z_DUNES]>100){
-                int slip=zen_sin(world*4+71*j)/8;
-                if(slip>0)cv_rect(x,y,2,slip*r.weight[Z_DUNES]/256,ux_mix(soil,haze,20));
-            }
-            if(!j && y<117 && r.weight[Z_ALPS]>128){
+            if(!j && y<117){
                 int tongue=(117-y)*(10+zen_sin(world*11)/16)/32;
-                cv_rect(x,y,2,1+tongue,p.light);
-            }
-            if(j==1){
-                int settlement=r.weight[Z_TOWN]+r.weight[Z_QUAY];
-                if(settlement>32)cv_rect(x,y+2,2,2,ux_mix(soil,silhouette,35));
+                cv_rect(x,y,2,(1+tongue)*r.weight[Z_ALPS]/255,p.light);
             }
             if(j==2){
-                int bay=r.weight[Z_QUAY]/2+r.weight[Z_SEA];
+                int sea=r.weight[Z_SEA],bay=r.weight[Z_QUAY]/2+sea;
                 int shore=y+(255-bay)/6;
-                if(r.weight[Z_QUAY])cv_rect(x,shore,2,r.weight[Z_QUAY]/7,water);
-                int road=r.weight[Z_TOWN];
-                if(road>8){int level=y+17;
+                int depth=bay*(27+sea/3)/255;
+                if(depth){
+                    cv_rect(x,shore,2,depth,surf);
+                    for(int row=1;row<=3;row++){
+                        unsigned crest=world+time/(12-row*2)+row*37u;
+                        if((crest&31)<(unsigned)(2+row*2))
+                            cv_rect(x,shore+row*depth/5,2,1,glint);
+                    }
+                }
+                int road=r.weight[Z_TOWN]-r.weight[Z_ALPS];
+                if(road>=32){
+                    int level=y+clamp((255-bay)/6-4,0,17);
                     cv_rect(x,level,2,road/32,silhouette);
-                    if((world&31)<14 && road>64)cv_rect(x,level+road/64,2,1,p.light);}
+                    if((world&31)<14 && road>170)cv_rect(x,level+road/64,2,1,p.light);}
                 int bridge=r.weight[Z_BRIDGE];
                 if(bridge>8){
-                    int deck=204+(255-bridge)/7;
+                    int deck=235-bridge/8;
                     int pier=zen_abs((int)(world&63)-32);
                     int vault=3+(pier*pier>>5);
                     cv_rect(x,deck,2,pier>28?240-deck:vault,silhouette);
@@ -457,31 +460,38 @@ static void zen_train(unsigned time,int open,zen_colour_t p)
             unsigned offset=(h>>19)&15;
             world+=offset;
             zen_region_t r=zen_region(stops,world*(4-j)/2);
-            int x=i*32-(int)(scroll%32)+(int)offset,y=zen_ridge(world,r,j,open);
+            int x=i*32-(int)(scroll%32)+(int)offset,y=zen_ridge(world,&r,j,open);
+            int woods=r.weight[Z_WOODS];
             int scale=9+(int)((h>>24)&7)+6*(j-1);
             int town=r.weight[Z_TOWN],quay=r.weight[Z_QUAY],sea=r.weight[Z_SEA];
-            if(j==1 && r.weight[Z_WOODS]>(int)(h%280)){
-                zen_landmark(x,y,zen_fir,NELEM(zen_fir),inks,scale);
-                if(h&4)zen_landmark(x+6,y+2,zen_fir,NELEM(zen_fir),inks,scale-4);
-            }
-            if(j==1 && town+quay/2>(int)(h%160) && (h&2)){
-                zen_landmark(x,y,zen_cottage,NELEM(zen_cottage),inks,scale);
-            }else if(j==1 && town+quay/2>(int)(h%160)){
-                int height=6+(int)((h>>9)&31)*town/256;
-                cv_rect(x,y-height,13+(h&7),height+7,silhouette);
-                if(h&4)cv_rect(x+3,y-height-4,3,4,silhouette);
-                for(int w=4;w<height;w+=5){
-                    cv_rect(x+3,y-w,3,2,dark>55?p.light:haze);
-                    if(h&1)cv_rect(x+9,y-w,2,2,dark>55?p.light:haze);
+            /* Put wide masonry on the lower of its two footings. On
+             * steeper banks leave the slope to trees and scrub. */
+            int right=zen_ridge(world+8,&r,j,open);
+            int footing=y>right?y:right;
+            int buildable=sea<80 && zen_abs(y-right)<=3;
+            int trees=woods+(j==2?r.weight[Z_ALPS]/4:0);
+            if(sea<48 && trees>(int)(h%291)){
+                zen_landmark(x,y,zen_fir,NELEM(zen_fir),inks,scale*(160+woods*3/8)/256);
+                if(j==1 && (h&4) && woods>120){
+                    zen_landmark(x+8,right,zen_fir,NELEM(zen_fir),inks,scale-4);
                 }
             }
-            if(j!=2)continue;
-            if(r.weight[Z_DUNES]>128 && (h&3)==1){
-                cv_line(x-3,y-6,x,y,forest);
-                cv_line(x-4,y-2,x,y,forest);
+            if(j==1 && buildable && town+quay/2>60+(int)(h%170)){
+                /* A ledge extends under the full facade into the slope. */
+                int width=scale+2;
+                cv_rect(x-width/2,footing-1,width,3,land);
+                if(h&2)zen_landmark(x,footing-2,zen_cottage,NELEM(zen_cottage),inks,scale);
+                else zen_landmark(x,footing-2,zen_flats,NELEM(zen_flats),inks,scale+town/40);
             }
-            if(quay>(int)(h%270)){
-                int py=y+(255-quay/2)/6-6;
+            if(j!=2)continue;
+            if(woods && woods<220 && (h&255)<(unsigned)(woods+48))
+                zen_landmark(x,y,zen_scrub,NELEM(zen_scrub),inks,scale);
+            if(r.weight[Z_DUNES]>64 && (h&3)==1){
+                cv_line(x-3,y-6,x,y,silhouette);
+                cv_line(x-4,y-2,x,y,silhouette);
+            }
+            if(buildable && quay>110+(int)(h%150)){
+                int py=footing+(255-(quay/2+sea))/6-4;
                 cv_rect(x,py,21,3,silhouette);cv_rect(x+3,py,2,9,silhouette);
                 cv_rect(x+16,py,2,8,silhouette);
                 if((h&3)==1){
@@ -491,11 +501,9 @@ static void zen_train(unsigned time,int open,zen_colour_t p)
                     cv_line(x+8,py-24,x+26,py-27,silhouette);
                     cv_rect(x+25,py-27,1,13,silhouette);
                 }
-            }else if(sea>(int)(h%224) && (h&3)==0){
-                int py=y+5;
+            }else if(sea>96+(int)(h%144) && (h&3)==0){
+                int py=y+(255-sea-quay/2)/6+sea/7;
                 zen_landmark(x,py,zen_boat,NELEM(zen_boat),inks,scale);
-            }else if(r.weight[Z_WOODS]+r.weight[Z_ALPS]/3>(int)(h%307)){
-                zen_landmark(x,y,zen_fir,NELEM(zen_fir),inks,scale);
             }
         }
     }

@@ -195,6 +195,15 @@ int main(void)
     check_tunnel();
     memset(amb_nor,255,sizeof amb_nor);ui_power_on();amb_init();
     unsigned garden_seed=amb.policy.seed;
+    /* The near hill at this mixed dunes/woodland boundary must keep
+     * one material under the dunes and trees; only the pole crosses it. */
+    amb.policy.seed=6474;ambr.zen_train=1;ambr.train_session_seed=0;
+    travel.colour=32;ambr.step=81;ambr.phase=0;
+    amb_draw_zen();
+    unsigned edges=0;
+    for(int x=1;x<240;x++)edges+=host_screen[231*240+x]!=host_screen[231*240+x-1];
+    assert(edges<=2);
+    amb.policy.seed=garden_seed;
     press(B_PLAY);
     unsigned first=ambr.train_session_seed;
     assert(first && amb.policy.seed==garden_seed);
