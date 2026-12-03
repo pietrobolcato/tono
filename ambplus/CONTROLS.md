@@ -220,7 +220,7 @@ On EDIT → SOUND, PRESETS offers variations tailored to the current patch or sa
 
 **EQ displays.** Both the layer and master EQ show a filled, live frequency spectrum beneath the EQ curve. The horizontal axis runs from 30 Hz to 16 kHz. The line includes the three band settings and output trim. Layer EQ measures the layer signal after its inserts and EQ, before the mix. Master EQ measures the stereo output and shows the stronger channel at each frequency.
 
-**Layer tremolo.** Select a layer on HOME, press FX, then turn SELECT to TREMOLO. K1 sets the rate in Hz, K2 sets depth, K3 chooses the wave, and K4 sets the phase offset between left and right. Try a slow Sine at 40% depth with 0 degrees for an even swell. Turn PHASE toward 180 degrees for alternating sides. Depth at Off gives unity gain. The effect runs independently of transport and both layer LFOs. Songs recall all four controls, including settings prepared while depth is Off.
+**Layer tremolo.** Select a layer on HOME, press FX, then turn SELECT to TREMOLO. Turn PRESETS to browse **Low swell** (0.33 Hz sine, 25% depth), **Mid pulse** (1.99 Hz triangle, 55% depth, 45 degrees of stereo phase), or **High chop** (4.62 Hz square, 85% depth). Low swell and High chop pulse both channels together. Press REC to apply the setting to this layer or HOME to cancel. K1 sets the rate in Hz, K2 sets depth, K3 chooses the wave, and K4 sets the phase offset between left and right. Try a slow Sine at 40% depth with 0 degrees for an even swell. Turn PHASE toward 180 degrees for alternating sides. Depth at Off gives unity gain. The effect runs independently of transport and both layer LFOs. Songs recall all four controls, including settings prepared while depth is Off.
 
 ## Evolve a manual melody
 

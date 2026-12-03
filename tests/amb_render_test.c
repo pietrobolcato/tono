@@ -325,7 +325,7 @@ int main(int argc,char **argv)
             for(ambr.page=0;ambr.page<pages;ambr.page++){
                 snprintf(name,sizeof name,"theme_%u_view_%u_page_%u",theme,view,ambr.page);
                 ar_frame(name,dir,1);
-                for(unsigned module=0;module<(view==1 && ambr.page==5?7u:view==2 && ambr.page==3?5u:1u);module++){
+                for(unsigned module=0;module<(view==1 && ambr.page==5?NELEM(amb_layer_fx_names):view==2 && ambr.page==3?5u:1u);module++){
                     ambr.fx=module;
                     if(!amb_local_count())continue;
                     for(unsigned choice=1;choice<=amb_local_count();choice++){

@@ -19,7 +19,8 @@ The first page explains the screen. Other pages explain the assigned controls, t
 | EDIT / LFO Rate | Fixed or random timing, rate limits and beat-synced durations |
 | EDIT / Pattern / Arp | Play the current song chord or use Held or Latch. The pitch display follows the source. Choose note order and octave range on the main page. Press ARP for source, timing, gate and order. Up/Dn and Dn/Up turn around without repeating the ends. Random chooses a chord tone at each onset |
 | EDIT / Pattern | Automatic generation and manual steps, with pitched, drum, texture and mono editing behavior |
-| EDIT / FX | Drive, chorus and pan, delay send, reverb send, spatial controls and granular processing |
+| EDIT / FX | Drive, chorus and pan, delay send, reverb send, spatial controls, granular processing and layer filter |
+| EDIT / FX / Tremolo | Left and right gain curves, rate, depth, wave and stereo phase. Turn PRESETS for Low swell, Mid pulse or High chop. REC applies the setting to the selected layer and HOME cancels |
 | EDIT / Layer EQ | Low, middle and high bands and output trim for the selected layer |
 | GLO / Evolve | Slow changes to harmony, timbre, rhythm and effects |
 | GLO / Harmony | Key, scale and tempo |

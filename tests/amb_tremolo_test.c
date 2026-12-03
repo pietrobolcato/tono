@@ -38,6 +38,37 @@ static void verify_wire_revisions(void)
     }
 }
 
+static void check_tremolo_presets(void)
+{
+    amb_trem_t before[4];
+    memcpy(before,amb_controls.trem,sizeof before);
+    const unsigned k=ambr.edit_layer;
+    static const amb_trem_t expected[]={
+        {-28,25,0,0}, {6,55,1,32}, {22,85,3,0}
+    };
+    assert(amb_local_count()==NELEM(expected));
+    turn(EN_PRESET,-1);
+    assert(ambr.local_preset==3 && !memcmp(before,amb_controls.trem,sizeof before));
+    press(B_HOME);
+    assert(!ambr.local_preset && ambr.fx==7 && !memcmp(before,amb_controls.trem,sizeof before));
+
+    for(unsigned i=0;i<NELEM(expected);i++){
+        turn(EN_PRESET,i+1);
+        assert(ambr.local_preset==i+1 && amb_rec_action());
+        press(B_REC);
+        assert(!ambr.local_preset && !memcmp(&amb_controls.trem[k],&expected[i],sizeof expected[i]));
+        amb_prepare();
+        assert(!memcmp(&amb_trem_audio[k],&expected[i],sizeof expected[i]));
+        for(unsigned j=0;j<4;j++)
+            if(j!=k)assert(!memcmp(&before[j],&amb_controls.trem[j],sizeof before[j]));
+    }
+    amb_knob(1,-2);
+    assert(amb_controls.trem[k].depth==81);
+    ambr.slot=1;amb_save();
+    turn(EN_PRESET,1);press(B_REC);
+    assert(amb_controls.trem[k].depth==25 && amb_recall(1) && amb_controls.trem[k].depth==81);
+}
+
 int main(void)
 {
     memset(amb_nor,255,sizeof amb_nor);
@@ -46,7 +77,10 @@ int main(void)
     assert(ambr.view==1 && ambr.page==5 && ambr.fx==7);
     char label[16]={0},value[24]={0};
     amb_knob_value(1,label,value);
-    assert(!strcmp(value,"Off") && !amb_page_bank());
+    assert(!strcmp(value,"Off"));
+    ambr.edit_layer=2;
+    check_tremolo_presets();
+    ambr.edit_layer=0;
     amb_lfo_settings_t old=amb_controls.second[0];unsigned depth=amb.layer[0].lfo_depth;
     amb_knob(0,15);amb_knob(1,50);amb_knob(2,1);amb_knob(3,32);
     amb_trem_t saved=amb_controls.trem[0];

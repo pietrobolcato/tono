@@ -31,6 +31,9 @@ static const amb_page_bank_t amb_fx_banks[]={
     {{"Centred","Gentle arc","Wide orbit"},{{0,0,10,0},{0,22,16,0},{0,54,12,0}}},
     {{"Soft halo","Cloud of glass","Low mist"},{{13,68,0,12},{32,45,12,30},{25,85,-12,19}}}
 };
+/* Stored rate offset, depth, waveform and right-channel phase. */
+static const amb_page_bank_t amb_trem_bank={{"Low swell","Mid pulse","High chop"},
+    {{-28,25,0,0},{6,55,1,32},{22,85,3,0}}};
 static const amb_page_bank_t amb_master_banks[]={
     {{"Quiet room","Open plate","Dark chamber"},{{32,90,60,0},{85,104,42,5},{75,65,85,0}}},
     {{"Short reflection","Tape trail","Long echoes"},{{18,4,22,0},{37,8,53,1},{49,12,67,0}}},
@@ -48,7 +51,9 @@ static const amb_page_bank_t *amb_page_bank(void)
         return amb_envelope_id(l,0)==P_ATK?&amb_env_bank:0;
     }
     case 3:return ambr.bank?0:&amb_lfo_bank;
-    case 5:return ambr.fx>=6?0:&amb_fx_banks[ambr.fx%6];
+    case 5:
+        if(ambr.fx==7)return &amb_trem_bank;
+        return ambr.fx<NELEM(amb_fx_banks)?&amb_fx_banks[ambr.fx]:0;
     case 6:return &amb_eq_bank;
     default:return 0;
     }
@@ -117,6 +122,8 @@ static void amb_apply_page_preset(void)
     if(bank==&amb_lfo_bank){
         if(amb_second_editor()){amb_lfo_settings_t *c=amb_edit_second();c->wave=v[0];c->rate=v[1];c->depth=v[2];}
         else {l->base[P_LWAVE]=v[0];l->base[P_LRATE]=v[1];l->lfo_depth=v[2];}
+    }else if(bank==&amb_trem_bank){
+        amb_controls.trem[k]=(amb_trem_t){.rate=v[0],.depth=v[1],.shape=v[2],.phase=v[3]};
     }else if(bank==&amb_eq_bank){
         memcpy(ambr.view==2?amb.eq:amb.layer_eq[k],v,4);
     }else if(ambr.view==2){

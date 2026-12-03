@@ -573,7 +573,7 @@ Lift or dip the chosen band by up to 12 dB. At 0 dB the sound passes through.
 Narrow focuses on one frequency. Wide shapes more of the surrounding tone.
 
 [tremolo]
-Cycle the level of this layer. Raise DEPTH to hear it pulse. The curves show left and right gain across the cycle.
+The curves show left and right gain. Turn PRESETS for Low swell, Mid pulse or High chop. REC applies it to this layer. HOME cancels.
 [tremolo_rate]
 Set cycles per second. Slow rates create a swell across sustained notes.
 Choose how far the volume dips. Off holds the level steady. At 100% each channel reaches silence.

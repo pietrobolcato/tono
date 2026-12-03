@@ -85,7 +85,10 @@ static __attribute__((noinline)) void amb_footer(const amb_layer_t *l)
                 action=ambr.recording?"Finish":l->generated?"Manual":amb_melody_layer(l)?"Evolve":"Auto";
             }
             break;
-        case 5:case 6:control=NC_SELECT;verb="Effect";break;
+        case 5:case 6:
+            control=NC_SELECT;verb="Effect";
+            if(ambr.page==5 && ambr.fx==7){secondary=NC_PRESETS;action="Browse";}
+            break;
         }
     }else if(ambr.view==2){
         switch(ambr.page){

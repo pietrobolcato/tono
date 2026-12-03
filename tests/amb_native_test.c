@@ -54,7 +54,7 @@ static void check_page_presets(void)
     for(unsigned role=0;role<NELEM(AMB_ROLE);role++){
         amb_patch(0,role,0);
         for(unsigned view=1;view<=2;view++)for(unsigned page=0;page<(view==1?7:6);page++){
-            unsigned count=view==1 && page==5?6:view==2 && page==3?4:1;
+            unsigned count=view==1 && page==5?NELEM(amb_layer_fx_names):view==2 && page==3?4:1;
             for(unsigned fx=0;fx<count;fx++)for(unsigned index=1;index<=3;index++){
                 ambr.view=view;ambr.page=page;ambr.fx=fx;ambr.edit_layer=0;ambr.local_preset=0;
                 if(amb_local_count() && index>amb_local_count())continue;
