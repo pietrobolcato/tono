@@ -75,7 +75,7 @@ static const amb_song_controls_t amb_factory_controls={
     .tag='T',.schema=1,.flags=1, /* Train Ride */
     .walk={1,16,32,4,0,2}
 };
-static amb_song_controls_t amb_controls;
+static amb_song_controls_t amb_controls __attribute__((section(".pool")));
 static struct amb_melody_pass {
     uint32_t loop;
     int8_t offset[16];
