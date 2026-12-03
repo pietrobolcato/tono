@@ -120,6 +120,7 @@ static struct {
     volatile uint8_t octave_taps[5];
     uint8_t octave_seen[5];
     uint32_t factory_take,train_session_seed;
+    uint8_t train_nights,train_moon_phase,train_moon_up;
     uint32_t applied_revision[4];
     int master_offset[4];
     uint8_t last_routed_param[4]; /* parameter ID plus one */

@@ -105,7 +105,75 @@ static void check_cloud_motion(void)
 
 int main(void)
 {
+    zen_stop_t snowy[4]={{Z_ALPS,0},{Z_SEA,0},{Z_TOWN,0},{Z_WOODS,0}};
+    unsigned eligible=0;
+    for(unsigned seed=0;seed<96;seed++){
+        int cold=zen_snow_weight(snowy,64,seed);
+        assert(cold==0 || cold==255);
+        eligible+=cold!=0;
+        assert(zen_snow_weight(snowy,255,seed)==(cold?128:0));
+        assert(zen_snow_weight(snowy,383,seed)==0);
+        assert(zen_snow_weight(snowy,650,seed)==0);
+    }
+    assert(eligible>0 && eligible<96);
+    unsigned phases=0;
+    for(unsigned dusk=0;dusk<96;dusk++){
+        zen_update_moon(4,123);
+        zen_update_moon(-25,123);
+        unsigned phase=ambr.train_moon_phase;
+        phases|=1u<<phase;
+        zen_update_moon(-20,123);
+        zen_update_moon(-64,777);
+        assert(ambr.train_moon_phase==phase);
+        cv_begin(240,120,0);
+        zen_moon(60,60,phase,0xffff);
+        assert((cv_px[60*240+60+(phase<=4?8:-8)]!=0)==(phase!=0));
+        assert((cv_px[60*240+60]==swap16(0xffff))==(phase>=2 && phase<=6));
+        if(!phase)for(unsigned k=0;k<240*120;k++)assert(!cv_px[k]);
+    }
+    assert(phases==255);
     check_cloud_motion();
+    uint16_t clear=RGB(18,24,32);
+    for(unsigned seed=0;seed<8;seed++){
+        cv_begin(240,120,clear);
+        zen_stratus(199,seed,20*16,clear);
+        for(int i=0;i<240*120;i++)assert(cv_px[i]==swap16(clear));
+        zen_stratus(199,seed,100*16,clear);
+        for(int i=0;i<240*120;i++)assert(cv_px[i]!=swap16(clear));
+    }
+    /* A growing front crosses the window in sections. At intermediate
+     * cover the sun-height strip must still have an opening on the left. */
+    cv_begin(240,120,clear);
+    zen_stratus(3072,1650,50*16,clear);
+    unsigned front_pixels=0;
+    for(int x=0;x<240;x++)front_pixels+=cv_px[80*240+x]!=swap16(clear);
+    assert(front_pixels>20 && front_pixels<220);
+    assert(cv_px[80*240]==swap16(clear));
+    /* The underside keeps its altitude while cloud cover thickens.
+     * Use the lower display strip to include the wisps below the ceiling. */
+    uint8_t underside[240];
+    for(int cover=96;cover<=100;cover++){
+        cv_begin(240,120,clear);
+        cv_oy=-100;
+        zen_stratus(199,17,cover*16,clear);
+        for(int x=0;x<240;x++){
+            int y=119;
+            while(y>=0 && cv_px[y*240+x]==swap16(clear))y--;
+            assert(y>=0);
+            if(cover==96)underside[x]=y;
+            else assert(y==underside[x]);
+        }
+        cv_oy=0;
+    }
+    cv_begin(240,120,clear);
+    cv_oy=-100;
+    zen_stratus(199+3*14,17,100*16,clear);
+    for(int x=0;x<237;x++){
+        int y=119;
+        while(y>=0 && cv_px[y*240+x]==swap16(clear))y--;
+        assert(y==underside[x+3]);
+    }
+    cv_oy=0;
     check_route();
     check_tunnel();
     memset(amb_nor,255,sizeof amb_nor);ui_power_on();amb_init();

@@ -154,27 +154,169 @@ static void zen_clouds(unsigned drift,unsigned seed,int cover,uint16_t sky,int a
         }
     }
 }
+/* A continuous stratus ceiling. Each band carries its own wind and a
+ * scalloped underside; distant cloud is lighter toward the horizon. */
+static void zen_stratus(unsigned distance,unsigned seed,int weather16,uint16_t sky)
+{
+    int cover=weather16/16;
+    int amount=clamp((cover-24)*3,0,100);
+    if(!amount)return;
+    /* Sheets overlap from the horizon towards the viewer. Each arrives at
+     * a different point along the route, with a long, shallow leading lip. */
+    for(int band=0;band<9;band++){
+        unsigned key=amb_hash(seed+239u*band);
+        unsigned wind=distance/(14-band);
+        int level=144-18*band+(int)((key>>9)&7);
+        int lead=(int)(key%131)-65;
+        uint16_t body=ux_mix(sky,RGB(145-6*band,156-6*band,164-5*band),amount);
+        uint16_t lip=ux_mix(body,RGB(213,204,180),clamp(83-cover,2,29));
+        for(int x=0;x<240;x+=3){
+            unsigned pos=x+wind;
+            int broad=zen_sin(pos*2+key)/21;
+            int fine=zen_sin(pos*6+(key>>9))/46;
+            int reach=x+(weather16-320)*7/16-318+lead;
+            if(reach<=0)continue;
+            int length=54+(int)((key>>16)&63);
+            int taper=clamp(reach*128/length,0,128);
+            taper=taper*taper*(384-2*taper)>>14;
+            int base=level+broad+fine-(128-taper)/12;
+            int depth=(37+(int)(key&7)+broad+fine)*taper/128;
+            if(depth<1)continue;
+            int top=base-depth;
+            cv_rect(x,top,3,depth,body);
+            cv_rect(x,top,3,1+depth/10,lip);
+        }
+    }
+}
+/* Latch at dusk. The daylight threshold leaves a margin around twilight
+ * so small Travel movements cannot reroll the phase behind the ridge. */
+static void zen_update_moon(int colour,unsigned seed)
+{
+    if(colour>=0)ambr.train_moon_up=0;
+    if(colour>=-24 || ambr.train_moon_up)return;
+    ambr.train_moon_phase=amb_hash(seed+0xa35bu+ambr.train_nights++)&7;
+    ambr.train_moon_up=1;
+}
+static void zen_moon(int x,int y,unsigned phase,uint16_t ink)
+{
+    if(!phase)return;
+    int lit=phase<=4?(int)phase:8-(int)phase;
+    int side=phase<=4?1:-1;
+    /* A narrow crescent scatters less light, centred toward the bright limb.
+     * Blend into each sky pixel to preserve its gradient and the stars. */
+    int radius=9+2*lit,centre=x+side*(4-lit);
+    for(int dy=-radius;dy<=radius;dy++){
+        int row=y+dy+cv_oy;
+        if(row<0 || row>=(int)cv_h)continue;
+        for(int dx=-radius;dx<=radius;dx++){
+            int col=centre+dx,fall=radius*radius-dx*dx-dy*dy;
+            if(fall<=0 || col<0 || col>=(int)cv_w)continue;
+            int alpha=(fall*(8+3*lit))/(radius*radius);
+            uint16_t *pixel=cv_px+row*cv_w+col;
+            *pixel=swap16(ux_mix(swap16(*pixel),ink,alpha));
+        }
+    }
+    /* The terminator follows an ellipse, mirrored for waning phases. */
+    for(int dy=-7;dy<=7;dy++){
+        int span=7;
+        while(span*span+dy*dy>49)span--;
+        int edge=(2-lit)*span/2;
+        cv_rect(x+(side>0?edge:-span),y+dy,span-edge+1,1,ink);
+    }
+}
+/* Decide once per mountain stop; blend its influence across the same
+ * approach and departure as the terrain. */
+static int zen_snow_weight(const zen_stop_t stops[4],unsigned distance,unsigned seed)
+{
+    unsigned cell=distance>>9;
+    int cross=clamp((int)(distance&511)-128,0,255),weight=0;
+    for(unsigned k=0;k<2;k++)
+        if(stops[(cell+k)&3].biome==Z_ALPS && amb_hash(seed+cell+k+0x4d39u)%3==0)
+            weight+=k?cross:255-cross;
+    return weight;
+}
+static void zen_precipitation(unsigned time,unsigned seed,int count,int snow,uint16_t sky,uint16_t light)
+{
+    if(!count)return;
+    uint16_t ink[3];
+    for(int z=0;z<3;z++)
+        ink[z]=ux_mix(sky,light,(snow?38:19)+z*(snow?22:16));
+    for(int i=0;i<count;i++){
+        unsigned id=amb_hash(seed+37u*i+(snow?973u:105u));
+        int z=id%3;
+        unsigned fall=(snow?time*(unsigned)(2+z)/8:time*(unsigned)(7+4*z)/4)+(id&255);
+        unsigned pass=amb_hash(id+(fall>>8));
+        int y=(int)(fall&255)-8;
+        int x=(int)(pass&255)-(snow?y/5:y/3);
+        if(snow)x+=zen_sin(time*(1+z)+(id>>8))/(13-2*z);
+        x=(int)((unsigned)(x+8)&255)-8;
+        if(snow){
+            cv_rect(x,y,1+(z==2),1+(z==2),ink[z]);
+        }else{
+            int len=2+2*z+(int)((pass>>9)&1);
+            cv_line(x,y,x-len/3,y+len,ink[z]);
+        }
+    }
+}
 static void zen_train(unsigned time,int open,zen_colour_t p)
 {
     unsigned distance=time/2,seed=amb.policy.seed^ambr.train_session_seed;
     zen_stop_t stops[4];zen_stops(stops,distance,seed);
-    zen_region_t climate=zen_region(stops,distance);
-    int weather=clamp(50+climate.lift*2-open*2+zen_sin(time/32)/8,0,140);
+    /* Keep fractional route elevation for the front: integer weather steps
+     * otherwise move every leading edge a dozen pixels in a single frame. */
+    unsigned cell=distance>>9;
+    int lift=stops[cell&3].lift,next=stops[(cell+1)&3].lift;
+    int weather16=clamp((50+2*(lift-32-open))*16+
+        (next-lift)*(int)(distance&511)/16+zen_sin(time/32)*2,0,140*16);
+    int weather=weather16/16;
     int cover=clamp(weather,0,100),rain=clamp(weather-104,0,30);
     int dark=clamp(42-open*2,0,90);
     uint16_t sky=ux_mix(p.sky,RGB(19,28,39),dark),land=ux_mix(p.near,RGB(38,47,53),dark/2);
     sky=ux_mix(sky,RGB(69,84,96),clamp(cover-45,0,55));
+    int veil=clamp((cover-48)*2,0,94);
+    sky=ux_mix(sky,RGB(154,168,178),veil);
+    int night=clamp((-travel.colour-18)*2,0,94);
+    sky=ux_mix(sky,RGB(14,23,43),night);
+    p.far=ux_mix(ux_mix(p.far,sky,veil/2),RGB(38,56,73),night);
+    land=ux_mix(land,RGB(24,38,48),night);
     uint16_t haze=ux_mix(p.far,sky,44),water=ux_mix(land,sky,66),silhouette=ux_mix(TONO_INK,land,22);
-    cv_rect(0,0,240,240,sky);
+    /* Daylight scattered near the horizon warms the clear gap below a front. */
+    uint16_t daylight=ux_mix(RGB(92,147,164),RGB(37,54,72),dark);
+    sky=ux_mix(daylight,sky,clamp(dark/2+veil,0,100));
+    sky=ux_mix(sky,RGB(17,29,51),night);
+    uint16_t horizon=ux_mix(sky,ux_mix(RGB(232,185,139),RGB(69,76,99),night),
+        clamp(65-dark/2-veil/2,0,65));
+    for(int y=0;y<240;y+=6)
+        cv_rect(0,y,240,6,ux_mix(sky,horizon,clamp(y*100/142,0,100)));
     for(unsigned i=0;cover<65 && i<32;i++){
         unsigned h=amb_hash(seed+i);
         if(dark>(int)(h&127))cv_pset((h>>8)&255,5+((h>>18)&127),ux_mix(sky,p.light,dark));
     }
-    int sx=125+zen_sin(time/6)/2,sy=72+zen_sin(time/9+190)/5;
-    if(cover<90)tono_disc(sx,sy,10+open/6,ux_mix(ux_mix(p.accent,p.light,dark),sky,cover));
-    if(cover<90 && dark>35)tono_disc(sx+15-(dark-35)/7,sy-4,8+open/6,sky);
-    zen_clouds(distance/14,seed^0x63c5u,cover-44,sky,17);
-    zen_clouds(distance/8,seed,cover,sky,0);
+    /* Both arcs start below the ridge at their own longitude. Travel
+     * retraces the same arcs on the way back through dawn. */
+    int colour=travel.colour;
+    zen_update_moon(colour,seed);
+    int moon=colour<-24;
+    int arc=moon?clamp(-24-colour,0,46):clamp(colour+22,0,60);
+    int span=moon?46:60;
+    int sx=moon?48+arc/2:177-arc/2;
+    int high=moon?47:70;
+    int sy=high+(202-high)*(span-arc)*(span-arc)/(span*span);
+    if(arc && cover<98){
+        if(moon){
+            zen_moon(sx,sy,ambr.train_moon_phase,ux_mix(RGB(211,226,240),sky,cover/2));
+        }else{
+            uint16_t glow=ux_mix(sky,horizon,clamp(sy*100/142,0,100));
+            uint16_t sunlight=ux_mix(RGB(247,156,102),RGB(255,224,163),arc*100/span);
+            sunlight=ux_mix(sunlight,horizon,clamp(cover-18,0,78));
+            for(int ring=3;ring>0;ring--)
+                tono_disc(sx,sy,10+ring*3,ux_mix(glow,sunlight,23-ring*6));
+            tono_disc(sx,sy,10,sunlight);
+        }
+    }
+    zen_clouds(distance/14,seed^0x63c5u,cover-44,ux_mix(sky,horizon,18),17);
+    zen_clouds(distance/8,seed,cover,ux_mix(sky,horizon,30),0);
+    zen_stratus(distance,seed,clamp(weather16,0,1600),sky);
     for(int j=0;j<3;j++){
         unsigned scroll=distance*2/(4-j);
         uint16_t colour=j==0?haze:j==1?p.far:land;
@@ -243,8 +385,12 @@ static void zen_train(unsigned time,int open,zen_colour_t p)
         cv_line(x,89,x+128,103,silhouette);cv_line(x+128,103,x+256,89,silhouette);
     }
 
-    for(int i=0;i<rain;i++){unsigned h=amb_hash((unsigned)i+105);
-        int x=(h+time/2)&255,y=(int)((h/256+time)&255)-8;cv_line(x,y,x-3,y+7,p.light);}
+    if(weather>87){
+        int cold=zen_snow_weight(stops,distance,seed);
+        int flakes=clamp(weather-87,0,34)*cold/255;
+        zen_precipitation(time,seed,rain*(255-cold)/255,0,sky,p.light);
+        zen_precipitation(time,seed,flakes,1,sky,p.light);
+    }
     cv_rect(0,235,240,5,silhouette);
     zen_tunnel(time,seed);
 

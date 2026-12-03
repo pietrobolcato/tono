@@ -44,7 +44,7 @@ Find us on [Infinite Traces on YouTube](https://www.youtube.com/channel/UCEyWb6U
 | **Effects and mixing** | Shape individual layers with drive, chorus, auto-pan, stereo tremolo, granular processing, spatial effects, and sends to delay and reverb. Compare the dry and processed mix. Set the master limiter’s peak ceiling and release. | <a href="docs/tono/media/screens/effects.png"><img src="docs/tono/media/screens/effects.png" width="180" alt="Chorus and pan controls for a pad"></a> |
 | **Sampling and recording** | Choose a factory recording or capture a short sample over USB. Trim, transpose and fade it, play it once, or loop it forwards, backwards or in alternating directions. Record the stereo mix over USB. | <a href="docs/tono/media/screens/sample.png"><img src="docs/tono/media/screens/sample.png" width="180" alt="Soft Chime sample with start, end, gain and fade controls"></a> |
 | **Presets and recall** | Try Solar A and Solar B as a pair. Both share a bass and pad so brass and strings can give way to two choir voices. Save eight user songs with their sounds, patterns and mix, plus four user Generate recipes. Recall a song on the next downbeat, bring it in layer by layer, or thin the groove and build into the next song over 4–32 bars. | <a href="docs/tono/media/screens/preset.png"><img src="docs/tono/media/screens/preset.png" width="180" alt="Factory preset preview for Symphony for a Warmer Mars"></a> |
-| **Performance views** | Watch the four layers in Ensemble or ride a new route after each power-up. In Train Ride, tempo sets the pace as clouds gather, rain falls and open galleries give way to enclosed tunnels. Choose Studio Dark, Studio Light or Dial. HOME + EDIT opens help for the current controls. | <a href="docs/tono/media/screens/train-ride.png"><img src="docs/tono/media/screens/train-ride.png" width="180" alt="Train Ride performance view showing mountains in the rain"></a> |
+| **Performance views** | Watch the four layers in Ensemble or ride a new route after each power-up. In Train Ride, tempo sets the pace as clouds gather, rain or mountain snow falls, and the sun and moon cross the horizon. Choose Studio Dark, Studio Light or Dial. HOME + EDIT opens help for the current controls. | <a href="docs/tono/media/screens/train-ride.png"><img src="docs/tono/media/screens/train-ride.png" width="180" alt="Train Ride performance view showing mountains in the rain"></a> |
 
 [Full control reference](ambplus/CONTROLS.md) · [On-device help](docs/tono/HELP.md)
 
@@ -58,14 +58,14 @@ Explore the factory arrangements, Generate presets, A22 sound bank and sampled t
 
 ## Install on an FM-1
 
-Tono targets the **M-VAVE FM-1**. Release **v0.80.1-opt** recognises two flash chips for saving songs and settings. Check the flash ID reported by FM-SWITCH before writing.
+Tono targets the **M-VAVE FM-1**. Release **v0.82-opt** recognises two flash chips for saving songs and settings. Check the flash ID reported by FM-SWITCH before writing.
 
 | Flash chip | JEDEC ID |
 | --- | --- |
 | Puya P25Q80 | `0x856014` |
 | UCUN UC25HQ80 | `0xB36014` |
 
-1. Download the versioned **.fwsc** and **SHA256SUMS** from the same release. On macOS, run `shasum -a 256 tono-0.80.1-opt.fwsc` and compare the result with the entry for that file. [Release files and evidence](https://github.com/pietrobolcato/tono/releases/latest)
+1. Download the versioned **.fwsc** and **SHA256SUMS** from the same release. On macOS, run `shasum -a 256 tono-0.82-opt.fwsc` and compare the result with the entry for that file. [Release files and evidence](https://github.com/pietrobolcato/tono/releases/latest)
 2. In **FM-SWITCH**, make a whole-flash backup, keep a separate copy and export recordings you want to keep. Check your recovery route first. A stock M-VAVE bootloader can require a **USB_KEY** if the application fails to start. [FM-SWITCH](https://fm-1.drewr.dev/fm-switch/) · [Install and recover](docs/tono/INSTALL.md)
 3. Import the **.fwsc**. To keep songs and settings, leave **Start the new firmware fresh** unchecked. Confirm product **FM-1_967** and application writes within **0x04000–0x92FFF**. Stop if the product, flash ID or write range differs from the values above.
 4. Keep power and USB connected until verification finishes. After restart, check the version on the startup screen, play at low volume and recall a saved song.
