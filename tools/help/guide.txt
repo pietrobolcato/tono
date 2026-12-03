@@ -66,7 +66,7 @@ Shortest gap between breaks in the selected unit. Equal limits give a fixed gap.
 Longest gap. Choose up to 512 bars, 128 minutes or 128 hours. Each gap is picked between the limits.
 How long the calm recipe plays before returning. Choose 4 to 512 bars or 1 to 128 minutes or hours. Manual layer patterns keep playing.
 [modal]
-Choose HANDOFF and LENGTH. REC queues the next bar. Try Piece A to B by layer over 8 bars. Gradual recalls change harmony midway. HOME cancels before the start.
+Choose HANDOFF and LENGTH. REC queues the next bar. Try Solar A to Solar B by layer over 8 bars. Gradual recalls change harmony midway. HOME cancels before the start.
 Save a snapshot of the current song in a user slot. During play the snapshot writes when playback stops.
 The slot already has a save. Confirm to replace it, or cancel to keep its contents.
 Restore this layer's sound, mix and pattern from the last loaded piece. Other layers keep playing.

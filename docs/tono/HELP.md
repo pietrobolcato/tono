@@ -34,7 +34,7 @@ The first page explains the screen. Other pages explain the assigned controls, t
 | Chord, Role and Sound proposals | Confirm what changes in the harmony, layer role or patch and when it takes effect |
 | Layer evolution and restore | Apply the Travel rules to a selected layer or restore its settings from the last loaded song |
 
-**Playing the paired pieces.** On HOME, browse PRESETS to Piece A - First Light and press REC. Press PLAY. Turn PRESETS one click right to Piece B - Choir Crest. Choose By layer and 8 bars, then press REC to hear the brass and strings give way to lower and upper choir. One click left from B previews A again.
+**Playing the paired pieces.** On HOME, browse PRESETS to Solar A and press REC. Press PLAY. Turn PRESETS one click right to Solar B. Choose By layer and 8 bars, then press REC to hear the brass and strings give way to lower and upper choir. One click left from B previews A again.
 
 On a Bass or Lead that shows GLIDE, HOME K3 and SOUND → Play → Glide edit the same slide time. Layer SPACE sets the room and echo sends.
 

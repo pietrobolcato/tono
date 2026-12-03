@@ -204,8 +204,8 @@ static const char *const AMB_SCENE[] = {
     AMB_SONG("Night Wire","An eight-note acid pulse","under slow Berlin strings"),
     AMB_SONG("Blue Hour Acid","Electric piano and brushed drums","answer a wandering acid bass"),
     AMB_SONG("Kiln Echoes","Hollow knocks drift out of step","above a dark, quiet drone"),
-    AMB_SONG("Piece A - First Light","Round sub and slow brass","beneath rising strings"),
-    AMB_SONG("Piece B - Choir Crest","Two choirs over the same bass","and a dark sustained pad")
+    AMB_SONG("Solar A","Round sub and slow brass","beneath rising strings"),
+    AMB_SONG("Solar B","Two choirs over the same bass","and a dark sustained pad")
 };
 #undef AMB_SONG
 #undef AMB_ARCHIVED
