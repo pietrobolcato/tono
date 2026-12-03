@@ -156,6 +156,10 @@ def main(src, dst):
         names.update(cold_ui)
         for file in ("amb_live_plots.h", "amb_panel_help.h", "amb_zen.h", "gfx.c"):
             names.update(set(definitions((SRC / file).read_text())) - isr)
+        # Keep the scenery passes separate on the FM-1. Inlining them into the
+        # train renderer enlarges its frame and the resulting target code.
+        out.update(n for n in names - isr if n.startswith("zen_")
+                   and body.get(n, "").count("\n") >= 75)
         out.update(n for n in names - isr if refs.get(n, 0) >= 2
                    and body.get(n, "").count("\n") >= 4
                    and n.startswith(("amb_", "cv_", "ed_", "proj_", "ui_", "str_")))

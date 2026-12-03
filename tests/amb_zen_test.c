@@ -61,11 +61,10 @@ static void check_tunnel(void)
         for(int y=150;y<200;y++)
             assert(swap16(host_screen[y*240+jamb])!=daylight);
     }
-    unsigned kinds=0;
-    for(seed=0;seed<32;seed++){
+    unsigned galleries=0;
+    for(seed=0;seed<128;seed++){
         h=amb_hash(seed);start=512+(h&2047);
-        int gallery=((h>>24)&3)==0;
-        kinds|=1u<<gallery;
+        int gallery=0;
         for(unsigned advance=0;advance<120;advance+=19){
             unsigned pos=240+advance;
             cv_begin(240,120,daylight);
@@ -73,11 +72,13 @@ static void check_tunnel(void)
             cv_blit_cells(0,0);
             /* Follow the same arch as it passes the window. */
             unsigned x=96+35-advance;
-            assert((swap16(host_screen[104*240+x])==daylight)==gallery);
+            int open=swap16(host_screen[104*240+x])==daylight;
+            if(!advance){gallery=open;galleries+=open;}
+            else assert(open==gallery);
             assert(swap16(host_screen[59*240+x])!=daylight);
         }
     }
-    assert(kinds==3);
+    assert(galleries>=100 && galleries<=122);
 
 }
 
@@ -101,6 +102,90 @@ static void check_cloud_motion(void)
         for(int y=0;y<120;y++)for(int x=0;x<239;x++)
             assert((cv_px[y*240+x]!=swap16(sky))==mask[y*240+x+1]);
     }
+}
+
+/* Members of a flock can overlap as they bank. Measure the sky coverage
+ * instead, including both edges of a four-bar encounter. */
+static unsigned bird_pixels(unsigned time,unsigned seed,zen_stop_t stop)
+{
+    cv_begin(240,120,0);
+    zen_birds(time,seed,stop,0xffff);
+    unsigned pixels=0;
+    for(int i=0;i<240*120;i++)pixels+=cv_px[i]!=0;
+    return pixels;
+}
+
+static void check_birds(void)
+{
+    unsigned solo=0,flocks=0;
+    for(unsigned route=0;route<128;route++){
+        unsigned seed=amb_hash(route);
+        for(unsigned cell=0;cell<64;cell++){
+            unsigned start=cell<<10;
+            unsigned h=amb_hash((seed^0xb17du)+cell);
+            unsigned entry=start+((h>>8)&511);
+            zen_stop_t stops[4];
+            zen_stops(stops,start/2,seed);
+            zen_stop_t stop=stops[cell&3];
+            unsigned pixels=bird_pixels(entry+215,seed,stop);
+            if(zen_sin(zen_orbit(start)+256)<0 || stop.lift>51)assert(!pixels);
+            if(!pixels)continue;
+            assert(!bird_pixels(entry,seed,stop));
+            assert(!bird_pixels(entry+509,seed,stop));
+            if((h&31)==0 && stop.biome!=Z_DUNES && stop.biome!=Z_ALPS){
+                assert(pixels>95);
+                flocks++;
+            }else{
+                assert(pixels>=6 && pixels<=20);
+                solo++;
+            }
+        }
+    }
+    assert(flocks && solo>flocks*5 && solo+flocks<128*64/4);
+    printf("Train birds: %u solo crossings and %u flocks in %u four-bar stretches.\n",
+           solo,flocks,128*64);
+}
+
+/* A woodland murmuration changes shape as it travels. Compare two phases
+ * when the whole flock is on screen, measuring the height of the occupied
+ * sky and the centreline relative to the birds' bounding box. */
+static void check_murmuration(void)
+{
+    unsigned seed=56472,h=amb_hash(seed^0xb17du);
+    zen_stop_t woods={Z_WOODS,0};
+    int shape[2][6];
+    for(int frame=0;frame<2;frame++){
+        unsigned time=((h>>8)&511)+205+frame*60;
+        unsigned pixels=bird_pixels(time,seed,woods);
+        assert(pixels>420);
+        uint32_t frozen=st_crc32(cv_px,240*120*sizeof(*cv_px));
+        assert(bird_pixels(time,seed,woods)==pixels &&
+               st_crc32(cv_px,240*120*sizeof(*cv_px))==frozen);
+        int left=240,right=0,top=120,bottom=0;
+        for(int y=0;y<120;y++)for(int x=0;x<240;x++){
+            if(!cv_px[y*240+x])continue;
+            if(x<left)left=x;
+            if(x>right)right=x;
+            if(y<top)top=y;
+            if(y>bottom)bottom=y;
+        }
+        assert(left>0 && right<239 && right-left>75);
+        assert(top>0 && bottom<119 && bottom-top>20);
+        int counts[6]={0},sums[6]={0};
+        for(int x=left;x<=right;x++)for(int y=top;y<=bottom;y++)
+            if(cv_px[y*240+x]){
+                int band=(x-left)*6/(right-left+1);
+                counts[band]++;sums[band]+=y;
+            }
+        for(int b=0;b<6;b++){
+            assert(counts[b]);
+            shape[frame][b]=sums[b]/counts[b];
+        }
+    }
+    int bend=0;
+    for(int b=1;b<6;b++)bend+=zen_abs((shape[0][b]-shape[0][0])-
+                                        (shape[1][b]-shape[1][0]));
+    assert(bend>20);
 }
 
 int main(void)
@@ -194,6 +279,16 @@ int main(void)
     check_route();
     check_tunnel();
     memset(amb_nor,255,sizeof amb_nor);ui_power_on();amb_init();
+    check_birds();
+    check_murmuration();
+    int last=zen_sin(zen_orbit(0)+256);
+    assert(last>120);
+    for(unsigned t=16;t<=4096;t+=16){
+        int height=zen_sin(zen_orbit(t)+256);
+        assert(height<=last && last-height<=2);
+        last=height;
+    }
+    assert(last<0 && zen_orbit(64*256)%1024==zen_orbit(0));
     unsigned garden_seed=amb.policy.seed;
     /* The near hill at this mixed dunes/woodland boundary must keep
      * one material under the dunes and trees; only the pole crosses it. */
@@ -251,7 +346,15 @@ int main(void)
         ambr.step=boundary*64;ambr.phase=FS*60u/(amb.global[G_BPM]*4u)-1;
         amb_draw_zen();memcpy(previous,host_screen,sizeof previous);
         ambr.step++;ambr.phase=0;amb_draw_zen();
-        unsigned changed=0;for(unsigned i=0;i<240*240;i++)changed+=previous[i]!=host_screen[i];
+        /* Dusk can shift a whole RGB565 colour plane by one shade.
+         * Count moving edges and larger jumps independently of that fade. */
+        unsigned changed=0;
+        for(unsigned i=0;i<240*240;i++){
+            int a=swap16(previous[i]),b=swap16(host_screen[i]);
+            changed+=zen_abs((a>>11)-(b>>11))>1 ||
+                     zen_abs(((a>>5)&63)-((b>>5)&63))>1 ||
+                     zen_abs((a&31)-(b&31))>1;
+        }
         assert(changed<240*240/4);
     }
     press(B_HOME);assert(!ambr.zen && !ambr.view);

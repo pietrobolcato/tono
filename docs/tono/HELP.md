@@ -9,7 +9,7 @@ The first page explains the screen. Other pages explain the assigned controls, t
 | HOME / Master | Mix, live travel and shared HOME shortcuts. The second bank offers Low EQ, Echo, Mid EQ and Tempo |
 | HOME / Layer | Layer shortcuts for mute, solo, sound lock, LFO linking, evolution and HOME + REC to stop or restart the selected layer. The second bank depends on the selected role |
 | Ensemble | Layer gains, generator and effects CPU use, shared FX and REC to stop or restart the selected layer |
-| Zen | Train Ride is the default Zen view. SCL toggles Contour. Saved songs recall their chosen view. The first PLAY after power-up gives each session a fresh route through the song’s landscape, tempo sets the pace, Travel shapes the light and cloud cover; clouds cross the sun before rain, heavy showers can show distant lightning, some mountain stretches bring snow, and sunset gives way to a moon phase chosen for the night. Dune faces, treelines, buildings, shoreline and bridge spans mark the passage between regions. Tunnels can be enclosed or lined with open arches. SCL changes the view and HOME exits |
+| Zen | Train Ride is the default Zen view. SCL toggles Contour. Saved songs recall their chosen view. The first PLAY after power-up gives each session a fresh route through the song’s landscape, tempo sets the pace, the sun starts high and follows a 64-bar day/night cycle, Travel shapes the atmosphere and cloud cover; clouds cross the sun before rain, heavy showers can show distant lightning, some mountain stretches bring snow, and sunset gives way to a moon phase chosen for the night. Cacti dot the desert. Gulls sometimes cross in a loose V. Occasional inland starling flocks fold, stretch and wheel across the sky. Dune faces, treelines, buildings, shoreline and bridge spans mark the passage between regions. Most tunnels have arched windows. About one in eight is enclosed. SCL changes the view and HOME exits |
 | EDIT / Mode | Layer roles, sound editing, source replacement and layer macros |
 | EDIT / Sound | Factory sounds, patch previews, texture family members and voicings for the selected sound |
 | EDIT / Sample | Source, Playback, Character and USB capture |
@@ -17,6 +17,7 @@ The first page explains the screen. Other pages explain the assigned controls, t
 | EDIT / Envelope | Attack, decay, sustain and release, with separate explanations for drum hits and sample one-shots |
 | EDIT / LFO | Waveform, speed, depth and modulation destination |
 | EDIT / LFO Rate | Fixed or random timing, rate limits and beat-synced durations |
+| EDIT / Pattern / Arp | Play the current song chord or use Held or Latch. The pitch display follows the source. Choose note order and octave range on the main page. Press ARP for source, timing and gate |
 | EDIT / Pattern | Automatic generation and manual steps, with pitched, drum, texture and mono editing behavior |
 | EDIT / FX | Drive, chorus and pan, delay send, reverb send, spatial controls and granular processing |
 | EDIT / Layer EQ | Low, middle and high bands and output trim for the selected layer |

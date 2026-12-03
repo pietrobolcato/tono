@@ -15,27 +15,58 @@ def _len_bytes(n):
     return out
 
 
-def compress(src: bytes) -> bytes:
+def compress(src: bytes, *, thorough=False) -> bytes:
     n, out, table = len(src), bytearray(), {}
     anchor, i = 0, 0
     limit = n - 12                                  # matches must start before this
+    if thorough:
+        # Boot images contain many instructions with identical prefixes. Index
+        # skipped match interiors too, and choose the longest recent match.
+        previous = [-1] * n
+        for pos in range(limit):
+            key = src[pos:pos + 4]
+            previous[pos] = table.get(key, -1)
+            table[key] = pos
+
+    def best_match(pos):
+        length, offset = 3, 0
+        cand = previous[pos]
+        for _ in range(64):
+            if cand < 0 or pos - cand > 65535:
+                break
+            end = 4
+            while pos + end < n - 5 and src[cand + end] == src[pos + end]:
+                end += 1
+            if end > length:
+                length, offset = end, pos - cand
+                if pos + end == n - 5:
+                    break
+            cand = previous[cand]
+        return length, offset
+
     while i < limit:
-        key = src[i:i + 4]
-        cand = table.get(key)
-        table[key] = i
-        if cand is None or i - cand > 65535:
-            i += 1
-            continue
-        mlen = 4                                    # extend; leave the last 5 bytes as literals
-        while i + mlen < n - 5 and src[cand + mlen] == src[i + mlen]:
-            mlen += 1
+        if thorough:
+            mlen, off = best_match(i)
+            if mlen < 4 or (i + 1 < limit and best_match(i + 1)[0] > mlen + 1):
+                i += 1
+                continue
+        else:
+            key = src[i:i + 4]
+            cand = table.get(key)
+            table[key] = i
+            if cand is None or i - cand > 65535:
+                i += 1
+                continue
+            off = i - cand
+            mlen = 4
+            while i + mlen < n - 5 and src[cand + mlen] == src[i + mlen]:
+                mlen += 1
         lit = src[anchor:i]
         tok = (min(len(lit), 15) << 4) | min(mlen - 4, 15)
         out.append(tok)
         if len(lit) >= 15:
             out += _len_bytes(len(lit) - 15)
         out += lit
-        off = i - cand
         out += bytes((off & 0xFF, off >> 8))
         if mlen - 4 >= 15:
             out += _len_bytes(mlen - 4 - 15)

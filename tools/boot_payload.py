@@ -10,7 +10,7 @@ import lz4blk
 def pack_payload(code, data):
     # The two destinations are disjoint. Their LZ4 blocks share one literal
     # alphabet; the startup code borrows the as-yet uninitialized pool to unpack it.
-    blocks = [lz4blk.compress(section) for section in (code, data)]
+    blocks = [lz4blk.compress(section, thorough=True) for section in (code, data)]
     for block, section in zip(blocks, (code, data)):
         if lz4blk.decompress(block) != section:
             raise ValueError("RAM initialization block failed round-trip")

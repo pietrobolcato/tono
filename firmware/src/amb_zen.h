@@ -94,9 +94,9 @@ static void zen_tunnel(unsigned time,unsigned seed)
     zen_portal(240-position,-1,wall,rib,sill);
     zen_portal(240-position+length,1,wall,rib,sill);
     if(left>=right)return;
-    /* One bit per route cell selects the architecture for its entire tunnel.
+    /* One seeded choice per route cell selects the architecture for its entire tunnel.
      * In a gallery only masonry is painted: the openings retain the live scene. */
-    int gallery=((h>>24)&3)==0;
+    int gallery=((h>>24)&7)!=7; /* Seven open galleries per enclosed bore on average. */
     if(gallery){
         for(int x=left;x<right;){
             unsigned phase=(unsigned)(x+position-240)%96;
@@ -203,8 +203,7 @@ static void zen_stratus(unsigned distance,unsigned seed,int weather16,uint16_t s
         }
     }
 }
-/* Latch at dusk. The daylight threshold leaves a margin around twilight
- * so small Travel movements cannot reroll the phase behind the ridge. */
+/* Latch one lunar phase per night as the sun crosses below the ridge. */
 static void zen_update_moon(int colour,unsigned seed)
 {
     if(colour>=0)ambr.train_moon_up=0;
@@ -314,6 +313,11 @@ static const zen_band_t zen_flats[]={
 static const zen_band_t zen_scrub[]={
     {-3,4,-3,-1,-6,2,0},{-5,5,1,2,-2,5,1}
 };
+/* A columnar cactus with two elbows at different heights. */
+static const zen_band_t zen_cactus[]={
+    {-19,20,-1,0,-1,1,0},{-13,6,-5,-4,-5,-4,0},
+    {-8,2,-5,0,-4,0,0},{-16,7,4,5,4,5,0},{-10,2,0,5,0,4,0}
+};
 static const zen_band_t zen_boat[]={
     {-3,4,-11,11,-7,7,0},{-19,16,0,0,0,0,0},{-18,13,-1,-1,-8,-1,2},
     {-14,10,1,1,1,7,1}
@@ -341,6 +345,78 @@ static int zen_weather16(const zen_stop_t stops[4],unsigned distance,unsigned ti
      * Keep the approach continuous, including sub-pixel cloud-front travel. */
     return clamp((pressure-54*16)*11/4,0,140*16);
 }
+static unsigned zen_orbit(unsigned time){return time/16+16;}
+/* Project a twisting sheet of distant starlings. Each bird keeps its place
+ * in the sheet. A travelling turn folds the centreline and banks the sheet
+ * almost edge-on, forming dark knots that open out again. */
+static void zen_murmuration(int age,unsigned seed,uint16_t ink)
+{
+    int members=14+((seed>>17)&7),head=275-age+age/8;
+    int height=55+((seed>>21)&7);
+    unsigned pulse=seed+age*(4u+((seed>>26)&1u)),curl=6u+((seed>>28)&3u);
+    int tilt=zen_sin(pulse+256);
+    /* Neighbours share local curvature. Evaluate the three sine lookups
+     * once per cross-section regardless of how many birds it contains. */
+    for(unsigned along=0;along<128;along+=2){
+        unsigned turn=pulse+along*curl;
+        int bend=zen_sin(turn),bank=zen_sin(turn+256);
+        int column=head+(int)along+bank/4;
+        if(column < -12 || column>251)continue;
+        int centre=height+bend/7+zen_sin(seed-age+along*4u)/12+
+                   ((tilt*((int)along-64))>>9);
+        int taper=150-zen_abs(2*(int)along-127);
+        unsigned bird=amb_hash(seed+along);
+        for(int i=0;i<members;i++){
+            bird=1664525u*bird+1013904223u;
+            int depth=(int)((bird>>8)&31)+(int)((bird>>13)&31)-31;
+            depth=depth*taper/160;
+            int x=column+(depth*bend>>9)+(int)((bird>>20)&3)-1;
+            if(seed&128u)x=239-x;
+            int y=centre+(depth*bank>>7)+(int)((bird>>24)&7)-3;
+            cv_pset(x,y,ink);
+        }
+    }
+}
+/* Choose once per four-bar stretch, using its starting biome and weather.
+ * The group enters and leaves the window before the next choice. */
+static void zen_birds(unsigned time,unsigned seed,zen_stop_t stop,uint16_t ink)
+{
+    unsigned cell=time>>10,h=amb_hash((seed^0xb17du)+cell);
+    if(cv_oy || (h&3)!=0)return; /* All wings fit in the upper LCD strip. */
+    if(zen_sin(zen_orbit(time&~1023u)+256)<0 || stop.lift>51)return;
+    int age=(int)(time&1023)-(int)((h>>8)&511);
+    if(age<0 || age>=510)return;
+    int coastal=stop.biome==Z_SEA || stop.biome==Z_QUAY;
+    int soaring=stop.biome==Z_DUNES || stop.biome==Z_ALPS;
+    int flock=!soaring && ((h>>2)&7)==0;
+    if(flock && !coastal){zen_murmuration(age,h,ink);return;}
+    int count=flock?17+(int)((h>>17)&7):1;
+    int head=253-age+(flock?age/8:0);
+    int height=flock?54+(int)((h>>21)&15):31+(int)((h>>21)&31);
+    for(int i=0;i<count;i++){
+        int x=head,y=height;
+        unsigned phase=(unsigned)age*(coastal?4:soaring?2:10)+i*127u+h;
+        if(flock){
+            /* Gulls turn in sequence along the two arms of the V. */
+            int rank=(i+1)/2;
+            unsigned turn=age*4u-rank*37u+h;
+            int spread=7+zen_sin(turn)/40;
+            x+=rank*11+(i&1)*2;
+            y+=((i&1)?1:-1)*rank*spread/4;
+            y+=zen_sin(turn)/10;
+        }
+        if(h&128)x=239-x;
+        if(x < -8 || x>247)continue;
+        y+=zen_sin(phase/8)/32;
+        int wing=soaring?1:zen_sin(phase)/46;
+        int width=soaring?7:coastal?(flock?4:6):3;
+        for(int side=-1;side<=1;side+=2){
+            int elbow=x+side*(width/2),shoulder=y-(coastal?2:0);
+            cv_line(x,y+1,elbow,shoulder,ink);
+            cv_line(elbow,shoulder,x+side*width,y-wing,ink);
+        }
+    }
+}
 static void zen_train(unsigned time,int open,zen_colour_t p)
 {
     unsigned distance=time/2,seed=amb.policy.seed^ambr.train_session_seed;
@@ -355,8 +431,11 @@ static void zen_train(unsigned time,int open,zen_colour_t p)
     sky=ux_mix(sky,RGB(69,84,96),clamp(cover-45,0,55));
     int veil=clamp((cover-48)*2,0,94);
     sky=ux_mix(sky,RGB(154,168,178),veil);
-    int night=clamp((-travel.colour-18)*2,0,94);
-    sky=ux_mix(sky,RGB(14,23,43),night);
+    /* A 64-bar orbit, beginning just after high noon. Both LCD strips
+     * sample the same transport clock, including while playback is paused. */
+    unsigned orbit=zen_orbit(time);
+    int altitude=zen_sin(orbit+256);
+    int night=clamp(14-altitude,0,94);
     /* Stable material colours: weather moves through the sky, while terrain
      * follows only the longer daylight transition. */
     p.far=ux_mix(ux_mix(p.far,RGB(113,134,132),72),RGB(38,56,73),night);
@@ -372,24 +451,19 @@ static void zen_train(unsigned time,int open,zen_colour_t p)
         cv_rect(0,y,240,6,ux_mix(sky,horizon,clamp(y*100/142,0,100)));
     for(unsigned i=0;cover<65 && i<32;i++){
         unsigned h=amb_hash(seed+i);
-        if(dark>(int)(h&127))cv_pset((h>>8)&255,5+((h>>18)&127),ux_mix(sky,p.light,dark));
+        if(night>(int)(h&127))cv_pset((h>>8)&255,5+((h>>18)&127),ux_mix(sky,p.light,night));
     }
-    /* Both arcs start below the ridge at their own longitude. Travel
-     * retraces the same arcs on the way back through dawn. */
-    int colour=travel.colour;
-    zen_update_moon(colour,seed);
-    int moon=colour<-24;
-    int arc=moon?clamp(-24-colour,0,46):clamp(colour+22,0,60);
-    int span=moon?46:60;
-    int sx=moon?48+arc/2:177-arc/2;
-    int high=moon?47:70;
-    int sy=high+(202-high)*(span-arc)*(span-arc)/(span*span);
-    if(arc && cover<98){
+    zen_update_moon(altitude,seed);
+    int moon=altitude<0;
+    int east=zen_sin(orbit);
+    int sx=120+(moon?-east:east)*3/4;
+    int sy=183-zen_abs(altitude)*9/8;
+    if(cover<98){
         if(moon){
             zen_moon(sx,sy,ambr.train_moon_phase,ux_mix(RGB(211,226,240),sky,cover/2));
         }else{
             uint16_t glow=ux_mix(sky,horizon,clamp(sy*100/142,0,100));
-            uint16_t sunlight=ux_mix(RGB(247,156,102),RGB(255,224,163),arc*100/span);
+            uint16_t sunlight=ux_mix(RGB(247,156,102),RGB(255,224,163),altitude*100/128);
             sunlight=ux_mix(sunlight,horizon,clamp(cover-18,0,78));
             for(int ring=3;ring>0;ring--)
                 tono_disc(sx,sy,10+ring*3,ux_mix(glow,sunlight,23-ring*6));
@@ -402,6 +476,7 @@ static void zen_train(unsigned time,int open,zen_colour_t p)
     int cold=weather>87?zen_snow_weight(stops,distance,seed):0;
     int flash=zen_lightning(time,seed,rain,cold);
     if(flash)zen_strike(time,seed,flash,sky);
+    zen_birds(time,seed,stops[(time>>10)&3],silhouette);
     uint16_t surf=ux_mix(RGB(107,147,153),RGB(42,59,72),night);
     uint16_t glint=ux_mix(surf,haze,48);
     uint16_t sand=ux_mix(RGB(210,170,110),land,22+night/2);
@@ -409,6 +484,7 @@ static void zen_train(unsigned time,int open,zen_colour_t p)
     uint16_t inks[3]={silhouette,ux_mix(land,haze,42),ux_mix(haze,p.light,38)};
     for(int j=0;j<3;j++){
         unsigned scroll=distance*2/(4-j);
+        uint16_t dune=ux_mix(sand,j==0?haze:land,j==0?48:j==1?36:5);
         uint16_t colour=j==0?haze:j==1?bench:land;
         for(int x=0;x<240;x+=2){
             unsigned world=scroll+x,route=world*(4-j)/2;
@@ -418,10 +494,14 @@ static void zen_train(unsigned time,int open,zen_colour_t p)
              * the shape and extent of features in world space. */
             cv_rect(x,y,2,240-y,colour);
             int dunes=r.weight[Z_DUNES];
-            if(j && dunes){
+            if(dunes){
                 int crest=(int)((world+j*53u)&127);
                 int face=4+(crest<96?crest/4:(128-crest)*3/4);
-                cv_rect(x,y,2,face*dunes/256,j==2?sand:haze);
+                /* A sand body reaches the foot of its ridge inland and
+                 * pinches out to a shallow lens at the desert edge. */
+                int thickness=(240-y)*dunes*dunes/(255*255);
+                cv_rect(x,y,2,thickness,dune);
+                cv_rect(x,y,2,face*dunes/256,sand);
             }
             if(!j && y<117){
                 int tongue=(117-y)*(10+zen_sin(world*11)/16)/32;
@@ -486,7 +566,9 @@ static void zen_train(unsigned time,int open,zen_colour_t p)
             if(j!=2)continue;
             if(woods && woods<220 && (h&255)<(unsigned)(woods+48))
                 zen_landmark(x,y,zen_scrub,NELEM(zen_scrub),inks,scale);
-            if(r.weight[Z_DUNES]>64 && (h&3)==1){
+            if(r.weight[Z_DUNES]>156 && (h&7)==0)
+                zen_landmark(x,y,zen_cactus,NELEM(zen_cactus),inks,scale);
+            else if(r.weight[Z_DUNES]>64 && (h&3)==1){
                 cv_line(x-3,y-6,x,y,silhouette);
                 cv_line(x-4,y-2,x,y,silhouette);
             }

@@ -75,7 +75,9 @@ static __attribute__((noinline)) void amb_footer(const amb_layer_t *l)
         case 3:control=B_EDIT;verb=ambr.bank?"Exit rate":"Rate";lit=!!ambr.bank;
             if(!ambr.bank){secondary=NC_SELECT;action="Group";}break;
         case 4:
-            if(amb_melody_editor()){
+            if(amb_arp_active(l)){
+                control=B_ARP;verb=ambr.bank?"Back":"Settings";secondary=B_SEQ;action="Manual";
+            }else if(amb_melody_editor()){
                 control=B_EDIT;verb="Back";secondary=B_REC;action="Keep phrase";
             }else{
                 control=NC_SELECT;verb=l->role==4?"Lane":"Step";
