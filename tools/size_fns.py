@@ -154,7 +154,7 @@ def main(src, dst):
                 refs[callee] = refs.get(callee, 0) + 1
         cold_ui = {n for n in body if n.startswith(("amb_", "cv_", "ed_", "ui_", "proj_"))} - isr
         names.update(cold_ui)
-        for file in ("amb_live_plots.h", "amb_panel_help.h", "gfx.c"):
+        for file in ("amb_live_plots.h", "amb_panel_help.h", "amb_zen.h", "gfx.c"):
             names.update(set(definitions((SRC / file).read_text())) - isr)
         out.update(n for n in names - isr if refs.get(n, 0) >= 2
                    and body.get(n, "").count("\n") >= 4

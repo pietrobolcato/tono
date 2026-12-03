@@ -183,6 +183,14 @@ int main(void)
     }
     assert(clear_sky>observations/2 && overcast>0 && wet>0);
     printf("Neutral Travel: %u cloudless, %u fully overcast (including rain), %u total samples.\n",clear_sky,overcast,observations);
+    unsigned strikes=0;
+    for(unsigned t=0;t<32768;t++){
+        int flash=zen_lightning(t,29,24,0);
+        assert(!zen_lightning(t,29,0,0));
+        assert(!zen_lightning(t,29,24,255));
+        if(flash)strikes++;
+    }
+    assert(strikes>0 && strikes<800);
     check_route();
     check_tunnel();
     memset(amb_nor,255,sizeof amb_nor);ui_power_on();amb_init();
