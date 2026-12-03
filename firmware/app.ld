@@ -49,6 +49,10 @@ SECTIONS
         _hot_end = .;
     } > RAMTEXT
     _hot_load = LOADADDR(.hot_text);
+    /* Tono expands its control curves at boot into spare on-chip SRAM.
+     * Preserve the same 2 KiB headroom as the executable RAM budget. */
+    .tone_curves (NOLOAD) : { *(.tone_curves) } > RAMTEXT
+    ASSERT(SIZEOF(.tone_curves) == 0 || ADDR(.tone_curves) + SIZEOF(.tone_curves) + 2048 <= ORIGIN(RAMTEXT) + LENGTH(RAMTEXT), "control curves exceed RAM headroom")
     .data : AT(LOADADDR(.hot_text) + SIZEOF(.hot_text)) { . = ALIGN(4); _data_start = .; *(.data*) *(.sdata*) . = ALIGN(4); _data_end = .; } > RAM
     _data_load = LOADADDR(.data);
     .bss (NOLOAD) : { _bss_start = .; *(.bss*) *(.sbss*) *(COMMON) . = ALIGN(4); _bss_end = .; } > RAM

@@ -587,13 +587,13 @@ Choose how quickly the filter fades beyond FREQ. At 6 dB/oct more harmonics come
 3-band adjusts LOW, MID and HIGH in half-decibel steps from -24 to +18 dB. Isolator silences a band at its lowest setting.
 
 [evolve_melody]
-Orange notes mark new pitches. Grey marks show where they started. New ending varies the tail. Answer changes the reply. Drift carries edits forward. Off restores. REC keeps.
+Orange notes mark new pitches. Grey marks show where they started. New ending varies the tail. Answer changes the reply. Drift carries edits forward. Arp plays the written notes in a new order or adds chord replies. Off restores. REC keeps a variation.
 Choose how many local loops pass between variations. Rests and step velocities stay in place.
 Set the number of sounding notes changed per event in New ending or Drift, up to the length of your phrase.
 [arpeggiator]
 Play chord tones one at a time. Watch the lit pitch as the part moves. ARP opens settings. SEQ switches to Manual.
 [arp_settings]
-Choose notes, timing, gate and order. Play Held or Latch chords here or on its Arp page. ARP returns.
+Turn any Arp control then press HOME + LFO to assign it. Raise depth to hear it. Play Held or Latch chords here or on its Arp page. ARP returns.
 [arp_order]
 Play up, down, up then down, down then up, in key-press order, or at random.
 [arp_range]
@@ -604,3 +604,9 @@ Song follows the current chord. Held uses the keys under your fingers. Latch rem
 Steady uses the layer speed. Layer follows its generated rhythm, advancing one pitch on each hit.
 [arp_gate]
 Short gates leave space between attacks. Longer gates let each note ring for more of the interval.
+
+[manual_arp]
+Phrase uses your pitches and rhythm. Chord starts each written note and adds replies from the live chord. Grey is written, colour is played. EDIT returns.
+Choose Phrase or Chord. Rests and velocities follow your steps. Off plays the written melody.
+[manual_hits]
+Choose two to four notes inside each written step, including the original attack.

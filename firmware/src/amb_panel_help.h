@@ -101,7 +101,13 @@ static unsigned amb_knob_card(const amb_layer_t *l,unsigned knob)
     if(ambr.page==4){
         if(amb_arp_active(l)){
             static const uint16_t cards[]={H_note_selection_pattern,H_layer_step_interval,H_arp_order,H_arp_range,H_arp_source,H_arp_timing,H_arp_gate,H_arp_order};
+            if(!ambr.bank && knob==1 && amb_controls.arp[ambr.edit_layer].layer_time)return H_arp_timing;
             return cards[(ambr.bank?4:0)+knob];
+        }
+        if(amb_melody_editor() && amb_controls.manual_arp[ambr.edit_layer].enabled){
+            if(knob==2)return H_arp_order;
+            if(knob==3)return amb_controls.manual_arp[ambr.edit_layer].style?H_manual_hits:H_arp_range;
+            return H_manual_arp+knob;
         }
         if(amb_melody_editor())return (knob<2 || (knob==2 && (amb_controls.melody[ambr.edit_layer]&1)))?H_evolve_melody+knob:0;
         unsigned id=amb_pattern_param(l,knob);

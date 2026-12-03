@@ -78,7 +78,8 @@ static __attribute__((noinline)) void amb_footer(const amb_layer_t *l)
             if(amb_arp_active(l)){
                 control=B_ARP;verb=ambr.bank?"Back":"Settings";secondary=B_SEQ;action="Manual";
             }else if(amb_melody_editor()){
-                control=B_EDIT;verb="Back";secondary=B_REC;action="Keep phrase";
+                control=B_EDIT;verb="Back";
+                if(!amb_controls.manual_arp[ambr.edit_layer].enabled){secondary=B_REC;action="Keep phrase";}
             }else{
                 control=NC_SELECT;verb=l->role==4?"Lane":"Step";
                 secondary=ambr.recording?B_REC:B_EDIT;
