@@ -174,6 +174,15 @@ int main(void)
         assert(y==underside[x+3]);
     }
     cv_oy=0;
+    unsigned clear_sky=0,overcast=0,wet=0,observations=0;
+    for(unsigned seed=0;seed<32;seed++)for(unsigned t=0;t<65536;t+=32){
+        zen_stop_t stops[4];
+        zen_stops(stops,t/2,seed);
+        int w=zen_weather16(stops,t/2,t,0);
+        clear_sky+=!w;overcast+=w>=100*16;wet+=w>104*16;observations++;
+    }
+    assert(clear_sky>observations/2 && overcast>0 && wet>0);
+    printf("Neutral Travel: %u cloudless, %u fully overcast (including rain), %u total samples.\n",clear_sky,overcast,observations);
     check_route();
     check_tunnel();
     memset(amb_nor,255,sizeof amb_nor);ui_power_on();amb_init();
@@ -190,12 +199,17 @@ int main(void)
     ui_power_on();amb_init();
     fm1_in.buttons|=1u<<panel.btn[B_HOME];frame();press(B_ARP);
     fm1_in.buttons&=~(1u<<panel.btn[B_HOME]);frame();
-    assert(ambr.zen && !ambr.view);
+    assert(ambr.zen && ambr.zen_train && !ambr.view);
+    ambr.dirty=1;amb_draw();
+    uint64_t sent=ui_sent_px;
+    ambr.dirty=1;amb_draw();
+    assert(ui_sent_px==sent);
     song.playing=1;fm1_in.notes=1;amb_leds();
     for(unsigned i=0;i<FM1_NCOL;i++)
         assert(!(fm1_led[i] | fm1_led_dim[i] | fm1_led_breath[i] | fm1_led_mid[i] | fm1_led_hi[i]));
     song.playing=0;fm1_in.notes=0;
     turn(EN_ALGO,4);assert(travel.wanted==4);
+    press(B_SCL);assert(!ambr.zen_train && ambr.zen);
     press(B_SCL);assert(ambr.zen_train && ambr.zen);
     amb_prepare();trk[0].engine=trk[0].eng_req;trk[0].xf_on=0;
     trk_note_on(&trk[0],60,88);

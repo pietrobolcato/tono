@@ -72,7 +72,8 @@ typedef struct {
     uint8_t melody[4]; /* Low two bits mode, next two bits loop interval, top nibble strength minus one. */
 } amb_song_controls_t;
 static const amb_song_controls_t amb_factory_controls={
-    .tag='T',.schema=1,.walk={1,16,32,4,0,2}
+    .tag='T',.schema=1,.flags=1, /* Train Ride */
+    .walk={1,16,32,4,0,2}
 };
 static amb_song_controls_t amb_controls;
 static struct amb_melody_pass {
@@ -4131,7 +4132,8 @@ static void amb_draw(void)
     if(fm1_ms-travel.turned_ms>=1200u)travel.indicator=0;
     static uint8_t was_zen;
     unsigned zen_layout=amb_zen_fullscreen();
-    if(zen_layout!=was_zen){dc_frame(1);was_zen=(uint8_t)zen_layout;}
+    if(zen_layout || was_zen)dc_frame(zen_layout!=was_zen);
+    was_zen=(uint8_t)zen_layout;
     if(zen_layout){amb_draw_zen();return;}
     /* Both drawing strips leave the final three canvas rows untouched. */
     _Static_assert(240*147*sizeof(*cv_px)+2*HELP_TEXT_CAP<=sizeof cv_px,"Help text scratch");

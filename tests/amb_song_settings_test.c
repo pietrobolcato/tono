@@ -87,7 +87,7 @@ static void recall_factory(unsigned scene)
 static void check_defaults(void)
 {
     assert(!memcmp(&amb_controls,&amb_factory_controls,sizeof amb_controls));
-    assert(!amb_monitor_requested && !ambr.zen_train);
+    assert(!amb_monitor_requested && ambr.zen_train);
     for(unsigned i=0;i<4;i++)assert(!amb_bar_octave[i] && !amb_octave_delta(i+1));
 }
 static void check_manual_density(void)

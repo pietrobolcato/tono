@@ -258,16 +258,23 @@ static void zen_precipitation(unsigned time,unsigned seed,int count,int snow,uin
         }
     }
 }
+static int zen_weather16(const zen_stop_t stops[4],unsigned distance,unsigned time,int open)
+{
+    unsigned cell=distance>>9;
+    int lift=stops[cell&3].lift,next=stops[(cell+1)&3].lift;
+    int pressure=clamp((50+2*(lift-32-open))*16+
+        (next-lift)*(int)(distance&511)/16+zen_sin(time/32)*2,0,140*16);
+    /* Fair stretches last until the wetter side of the route distribution.
+     * Keep the approach continuous, including sub-pixel cloud-front travel. */
+    return clamp((pressure-54*16)*11/4,0,140*16);
+}
 static void zen_train(unsigned time,int open,zen_colour_t p)
 {
     unsigned distance=time/2,seed=amb.policy.seed^ambr.train_session_seed;
     zen_stop_t stops[4];zen_stops(stops,distance,seed);
     /* Keep fractional route elevation for the front: integer weather steps
      * otherwise move every leading edge a dozen pixels in a single frame. */
-    unsigned cell=distance>>9;
-    int lift=stops[cell&3].lift,next=stops[(cell+1)&3].lift;
-    int weather16=clamp((50+2*(lift-32-open))*16+
-        (next-lift)*(int)(distance&511)/16+zen_sin(time/32)*2,0,140*16);
+    int weather16=zen_weather16(stops,distance,time,open);
     int weather=weather16/16;
     int cover=clamp(weather,0,100),rain=clamp(weather-104,0,30);
     int dark=clamp(42-open*2,0,90);
@@ -277,9 +284,11 @@ static void zen_train(unsigned time,int open,zen_colour_t p)
     sky=ux_mix(sky,RGB(154,168,178),veil);
     int night=clamp((-travel.colour-18)*2,0,94);
     sky=ux_mix(sky,RGB(14,23,43),night);
-    p.far=ux_mix(ux_mix(p.far,sky,veil/2),RGB(38,56,73),night);
+    /* Stable material colours: weather moves through the sky, while terrain
+     * follows only the longer daylight transition. */
+    p.far=ux_mix(ux_mix(p.far,RGB(119,148,158),48),RGB(38,56,73),night);
     land=ux_mix(land,RGB(24,38,48),night);
-    uint16_t haze=ux_mix(p.far,sky,44),water=ux_mix(land,sky,66),silhouette=ux_mix(TONO_INK,land,22);
+    uint16_t haze=ux_mix(p.far,ux_mix(RGB(153,165,174),RGB(51,61,82),night),48),water=ux_mix(land,sky,66),silhouette=ux_mix(TONO_INK,land,22);
     /* Daylight scattered near the horizon warms the clear gap below a front. */
     uint16_t daylight=ux_mix(RGB(92,147,164),RGB(37,54,72),dark);
     sky=ux_mix(daylight,sky,clamp(dark/2+veil,0,100));
