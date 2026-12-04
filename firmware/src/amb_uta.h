@@ -4,6 +4,12 @@
 enum { UTA_CAP = 32 };
 typedef char uta_line_t[UTA_CAP];
 static const char uta_default[] = "hi ga shizumu tsuki ga noboru";
+static const char *const uta_phrases[] = {
+    uta_default, "hoshi no uta", "kaze ga fuku", "ame no oto",
+    "umi wa shizuka", "yoru ga akeru"
+};
+static uint8_t uta_phrase __attribute__((section(".pool")));
+static uint8_t uta_phrase_count __attribute__((section(".pool")));
 static uta_line_t uta_live[4] __attribute__((section(".pool")));
 static uta_line_t uta_pending[4] __attribute__((section(".pool")));
 static uta_line_t uta_reset[4] __attribute__((section(".pool")));
@@ -41,14 +47,30 @@ static int uta_wire(amb_layer_t *l, uta_line_t line, int write)
     return line[UTA_CAP - 1] == 0;
 }
 
-static void uta_open(unsigned k)
+static void uta_load_draft(const char *line)
 {
-    const char *line = uta_line(k);
     unsigned n = str_len(line);
     memset(uta_draft, ' ', UTA_CAP - 1);
     memcpy(uta_draft, line, n);
     uta_draft[UTA_CAP - 1] = 0;
     uta_cursor = 0;
+}
+
+static void uta_choose_phrase(unsigned k, int delta)
+{
+    uta_phrase = (uint8_t)amb_wrap((int)uta_phrase + delta, uta_phrase_count);
+    uta_load_draft(uta_phrase < NELEM(uta_phrases) ? uta_phrases[uta_phrase] : uta_line(k));
+}
+
+static void uta_open(unsigned k)
+{
+    const char *line = uta_line(k);
+    for (uta_phrase = 0; uta_phrase < NELEM(uta_phrases); uta_phrase++) {
+        unsigned n = str_len(uta_phrases[uta_phrase]);
+        if (str_len(line) == n && !memcmp(line, uta_phrases[uta_phrase], n)) break;
+    }
+    uta_phrase_count = NELEM(uta_phrases) + (uta_phrase == NELEM(uta_phrases));
+    uta_load_draft(line);
     uta_edit = (uint8_t)(k + 1);
     ambr.notice[0] = 0;
     ambr.dirty = 1;

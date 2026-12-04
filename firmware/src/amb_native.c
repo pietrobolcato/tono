@@ -3204,9 +3204,6 @@ static void amb_rec(void)
         }else amb_recall(p-AMB_SCENE_COUNT);
         ambr.piece_preview=255;return;
     }
-    if(amb_sound_picker() && amb_uta(&amb.layer[ambr.edit_layer]) && ambr.proposal==255 && !amb_pending_ready){
-        uta_open(ambr.edit_layer);return;
-    }
     if(amb_mic_page() && ambr.proposal==255 && !amb_pending_ready){
         if(amb_capture_page){amb_end_capture();return;}
         if(amb_current_take()->length && !amb_replace_take){
@@ -3338,8 +3335,11 @@ static void amb_input(void)
         unsigned layer=uta_edit-1;
         if(!amb_uta(&amb.layer[layer]) || (!home && home0 && !ambr.home_used)){
             uta_edit=0;ambr.home_used=1;
+        }else if(pressed&(1u<<panel.btn[B_EDIT])){
+            uta_edit=0;ambr.bank=1;ambr.detail=0;
         }else if(pressed&(1u<<panel.btn[B_REC]))uta_accept(layer);
         else{
+            if(pre)uta_choose_phrase(layer,pre);
             uta_cursor=(uint8_t)clamp((int)uta_cursor+sel+deltas[1],0,UTA_CAP-2);
             if(deltas[0])uta_letter(deltas[0]);
             if(pressed&(1u<<panel.btn[B_OCTDN])){
@@ -3456,7 +3456,11 @@ static void amb_input(void)
         } else if(b==B_EDIT) {
             if(ambr.view==2 && ambr.page>=6){ambr.page=ambr.page==6?7:6;timing_tab=0;}
             else if(ambr.view==1 && ambr.page==0){ambr.reset_pending=0;ambr.proposal=255;ambr.page=1;ambr.bank=0;ambr.detail=0;}
-            else if(ambr.view==1 && ambr.page==1){ambr.proposal=255;ambr.bank=!ambr.bank;ambr.detail=0;}
+            else if(ambr.view==1 && ambr.page==1){
+                ambr.proposal=255;ambr.detail=0;
+                if(!ambr.bank && amb_uta(&amb.layer[ambr.edit_layer]))uta_open(ambr.edit_layer);
+                else ambr.bank=!ambr.bank;
+            }
             else if(ambr.view==1 && ambr.page==3){ambr.local_preset=0;ambr.bank=!ambr.bank;}
             else if(ambr.view==1 && ambr.page==4 && amb_melody_layer(&amb.layer[ambr.edit_layer])){
                 ambr.bank=!ambr.bank;ambr.recording=0;
@@ -3584,7 +3588,7 @@ static void amb_input(void)
 }
 static int amb_rec_action(void)
 {
-    if(amb_sound_picker() && amb_uta(&amb.layer[ambr.edit_layer]))return 1;
+    if(uta_edit)return 1;
     if(ambr.evolve_open || ambr.local_preset || ambr.reset_pending || amb_mic_page())return 1;
     if(ambr.view==2 && ambr.page==2)return 0;
     return amb_pending_ready || ambr.proposal!=255 || ambr.chord_q!=255 || ambr.piece_preview!=255 || ambr.view==3 || (ambr.view==1 && ambr.page==4);
@@ -4571,7 +4575,8 @@ static void amb_draw(void)
                 left+=width;
             }
             int x=amb_nav_item(131,8,"OCT-","Delete",0,amb_nav_active(B_OCTDN));
-            amb_nav_item(131,x,"OCT+","Insert",0,amb_nav_active(B_OCTUP));
+            x=amb_nav_item(131,x,"OCT+","Insert",0,amb_nav_active(B_OCTUP));
+            amb_nav_item(131,x,"EDIT","Engine",0,amb_nav_active(B_EDIT));
         }else if(ambr.view==1 && ambr.page==0) {
             cv_rect(12,97,83,1,ALINE);if(ambr.proposal!=255)cv_rect(130,97,83,2,TONO_ORANGE);
             amb_text(12,58,ambr.handoff[ambr.edit_layer]?"NEXT":"CURRENT",ADIM,12);amb_text(130,58,"PROPOSED",ADIM,12);

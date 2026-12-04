@@ -54,7 +54,7 @@ static __attribute__((noinline)) void amb_footer(const amb_layer_t *l)
             counter[end]='/';fmt_int(counter+end+1,count);
             control=NC_SELECT;verb=counter;secondary=B_HOME;action="Close";}
     }
-    else if(uta_edit){control=NC_SELECT;verb="Position";secondary=B_REC;action="Apply";cancel=1;}
+    else if(uta_edit){control=NC_PRESETS;verb="Phrase";secondary=B_REC;action="Apply";cancel=1;}
     else if(ambr.reset_pending || ambr.view==3 || (amb_generate_page() && ambr.local_preset>AMB_ALL_GENERATE)){
         if(ambr.reset_pending || ambr.overwrite){control=B_REC;verb=ambr.reset_pending?"Restore":"Replace";secondary=B_HOME;action="Cancel";}
         else{control=NC_SELECT;verb="Slot";secondary=B_REC;action="Save";cancel=1;}
@@ -71,7 +71,7 @@ static __attribute__((noinline)) void amb_footer(const amb_layer_t *l)
         case 1:
             control=B_EDIT;verb=ambr.bank?"Exit":"Details";lit=!!ambr.bank;
             if(ambr.bank){page=l->role==6?(ambr.bank==1?"1/2":"2/2"):(const char*[]){"1/3","2/3","3/3"}[ambr.detail];}
-            else if(amb_uta(l)){secondary=B_REC;action="Lyrics";}
+            else if(amb_uta(l)){verb="Lyrics";secondary=NC_ALGO;action="Browse";}
             else if(amb_mic_page()){secondary=B_REC;action=amb_capture_page?"Finish":amb_replace_take?"Confirm":amb_current_take()->length?"Replace":"Record";}
             else{secondary=NC_ALGO;action="Browse";}break;
         case 3:control=B_EDIT;verb=ambr.bank?"Exit rate":"Rate";lit=!!ambr.bank;
