@@ -223,8 +223,10 @@ static void pris_synthesize(const int16_t *p,voice_t *v,int32_t *out,int32_t *sp
      * four blocks (under 3 ms), and hold their last levels on key-up. */
     unsigned group=(unsigned)v->s[4]&3u;
     unsigned trim=(unsigned)v->s[4]>>2;
-    if(!v->s[7] && model->count>32){
-        if(ambo_thin_mix){if(trim<128)trim+=8; if(trim>128)trim=128;}
+    if(v->gate && !v->s[7] && model->count>32){
+        /* Make room within one DMA half, before the voice governor starts
+         * fading held notes. Restore the high partials over about 90 ms. */
+        if(ambo_thin_mix)trim=trim<64?trim+64:128;
         else if(trim)trim--;
     }
     int cold=!elapsed;
