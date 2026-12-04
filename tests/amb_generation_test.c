@@ -37,11 +37,14 @@ static void catalog(void)
         amb_fixture_scene(scene);
         unsigned events[4]={0},distinct=0,early=0;
         uint8_t phrases[32][32]={{0}};
+        /* The Songbook includes hand-written melodies and drum lanes. */
+        static const uint8_t manual_parts[]={9,9,1,8,8,0};
+        unsigned manual=scene>=AMB_SCENE_BLUE_PLATFORM?manual_parts[scene-AMB_SCENE_BLUE_PLATFORM]:0;
         for(unsigned k=0;k<4;k++){
-            assert(amb.layer[k].generated);
+            assert(amb.layer[k].generated==!(manual & (1u<<k)));
             trk[k].engine=amb.layer[k].engine;
         }
-        if(amb.policy.active[0]==8 || amb.policy.active[1]>=AMB_LOCKED || amb.layer[2].reserved==AMB_PIANO_PHRASING){timed_catalog(scene);continue;}
+        if(manual || amb.policy.active[0]==8 || amb.policy.active[1]>=AMB_LOCKED || amb.layer[2].reserved==AMB_PIANO_PHRASING){timed_catalog(scene);continue;}
         /* The actual sequencer writes its emitted pitched notes to PATTERN. */
         for(unsigned step=0;step<1024;step++){
             amb_participation_t parts[4];amb_participation(parts,step);
