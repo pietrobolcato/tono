@@ -70,6 +70,7 @@ static __attribute__((noinline)) void amb_footer(const amb_layer_t *l)
         case 1:
             control=B_EDIT;verb=ambr.bank?"Exit":"Details";lit=!!ambr.bank;
             if(ambr.bank){page=l->role==6?(ambr.bank==1?"1/2":"2/2"):(const char*[]){"1/3","2/3","3/3"}[ambr.detail];}
+            else if(amb_uta(l)){secondary=B_REC;action="Lyrics";}
             else if(amb_mic_page()){secondary=B_REC;action=amb_capture_page?"Finish":amb_replace_take?"Confirm":amb_current_take()->length?"Replace":"Record";}
             else{secondary=NC_ALGO;action="Browse";}break;
         case 3:control=B_EDIT;verb=ambr.bank?"Exit rate":"Rate";lit=!!ambr.bank;

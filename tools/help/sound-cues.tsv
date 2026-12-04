@@ -87,6 +87,8 @@
 0	29	1	Upper Choir	Slow bloom	A slow swell into the high voices
 0	30	0	AMBO PRIS	Original	Octaves glint over a bass pedal
 0	30	1	AMBO PRIS	Octave halo	A brighter octave above the original
+0	31	0	Uta Choir	Original	Japanese syllables follow your notes
+0	31	1	Uta Choir	Close mic	A shorter, more intimate sung line
 1	0	0	Deep Current	Original	Deep, dark rumbling sub drone
 1	0	1	Deep Current	Open brass	Bright, open midrange
 1	1	0	Hollow Earth	Original	Warm, hollow mid-low resonant drone

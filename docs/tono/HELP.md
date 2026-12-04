@@ -71,3 +71,7 @@ Lower Choir and Upper Choir are original synthesized ensembles. Choose them from
 ## Saving and computer backups
 
 SAVE writes a song to a user slot. To back up the Tono slots together, make a whole-flash backup in FM-SWITCH. Over USB, Tono 0.93-opt supports device identification, preferences and the legacy JIANT archive. Edit steps and change layer sounds on Tono’s panel.
+
+### Uta Choir
+
+Choose **Pad → Sound → Uta Choir** and press REC. Press REC again on the current sound to write a Japanese lyric in romaji. Turn SELECT to move and K1 to choose a letter or space. OCT+ inserts a space and OCT− deletes the current character. A hyphen on its own sustains the previous syllable. REC applies the line and HOME cancels editing. Each layer holds up to 31 characters. Save the song to recall its lyrics. Each new note onset advances the phrase, which repeats at the end. The first Home macro changes vocal buzz.

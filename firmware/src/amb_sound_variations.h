@@ -108,6 +108,8 @@ static const uint8_t *amb_variation_menu(const amb_layer_t *l)
         amb_drum_voicings,amb_texture_voicings,amb_sample_voicings,amb_lead_voicings
     };
     static const amb_voicing_menu_t ambo={V_HALO};
+    static const amb_voicing_menu_t singer={V_CLOSE};
+    if(amb_uta(l))return singer;
     if(l->engine==ENGI_AMBO)return ambo;
     return menus[l->role][l->role==6?l->base[P_E0]:l->patch];
 }

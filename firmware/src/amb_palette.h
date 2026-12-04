@@ -103,6 +103,8 @@ static const amb_recipe_t amb_texture_patches[] = {
   AR("True Rain",11,0,30,88,102,37,0,124)
 };
 static const amb_recipe_t amb_pris_patch=AR("AMBO PRIS",ENGI_AMBO,AMBO_PRIS,47,124,91,24,0,106);
+enum { AMB_UTA_SLOT = NELEM(amb_pad_patches) + AMBO_PRIS_SLOT + 1 };
+static const amb_recipe_t amb_uta_patch=AR("Uta Choir",ENGI_VOICE,10,18,64,94,35,22,94);
 #undef A22
 #undef AR
 static const struct { const amb_recipe_t *patches; unsigned count; } amb_bank[] = {
@@ -116,19 +118,21 @@ static const struct { const amb_recipe_t *patches; unsigned count; } amb_bank[] 
 static unsigned amb_patch_count(unsigned role)
 {
     /* SAMPLE historically stores a recipe index, its source lives in E0. */
-    if(role<2)return amb_bank[role].count + AMBO_PRIS_SLOT + 1;
+    if(role<2)return amb_bank[role].count + AMBO_PRIS_SLOT + 1 + (role==0);
     if(role==7)return NELEM(amb_lead_patches);
     return role<NELEM(amb_bank)?amb_bank[role].count:8;
 }
 /* The picker is contiguous. Saved songs retain the historical PRIS slot. */
 static unsigned amb_playable_patch_count(unsigned role)
-{return role<2?amb_bank[role].count+1:amb_patch_count(role);}
+{return role<2?amb_bank[role].count+1+(role==0):amb_patch_count(role);}
 static unsigned amb_playable_patch(unsigned role,unsigned index)
-{return role<2 && index==amb_bank[role].count?index+AMBO_PRIS_SLOT:index;}
+{return role<2 && index>=amb_bank[role].count?index+AMBO_PRIS_SLOT:index;}
 static unsigned amb_playable_position(unsigned role,unsigned patch)
-{return role<2 && patch>=amb_bank[role].count?amb_bank[role].count:patch;}
+{if(!role && patch==AMB_UTA_SLOT)return amb_bank[0].count+1;
+ return role<2 && patch>=amb_bank[role].count?amb_bank[role].count:patch;}
 static const amb_recipe_t *amb_recipe(unsigned role,unsigned patch)
 {
+    if(!role && patch==AMB_UTA_SLOT)return &amb_uta_patch;
     if(role<2 && patch>=amb_bank[role].count)return &amb_pris_patch;
     if(role==7)return &amb_lead_patches[patch];
     return &amb_bank[role<6?role:5].patches[patch];

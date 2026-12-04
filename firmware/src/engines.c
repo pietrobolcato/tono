@@ -70,7 +70,11 @@ static const engine_t *const ENGINES[NENGINES] = {
     &ENG_NOISE,                  /* 11 */
     &ENG_FM6,                    /* 12 (ENGI_FM6) */
     &ENG_GONE,                   /* 13: reserved (SLICE, retired in JIANT) */
-    &ENG_ANIMAL,                 /* 14 (ENGI_ANIMAL, JIANT 0.8.3) */
+#if AMBPLUS
+    &ENG_GONE,                   /* 14 stays reserved for older projects */
+#else
+    &ENG_ANIMAL,
+#endif
 #if AMBPLUS
     &ENG_AMB_SAMPLE,             /* 15: bounded read-only PCM */
     &ENG_SINEFM,                 /* 16 */
@@ -91,7 +95,9 @@ static inline uint32_t eng_idx(uint32_t e) { return e < NENGINES ? e : 0u; }
 static const uint8_t ENGINE_ORDER[NENG_SHOWN] = {
     ENGI_DRUM,                   /* DRUM (DRUM-X) */
     ENGI_VOICE,                  /* VOICE */
-    ENGI_ANIMAL,                 /* ANIMAL */
+#if !AMBPLUS
+    ENGI_ANIMAL,
+#endif
     ENGI_LOFI,                   /* LOFI */
     ENGI_ANALOG,                 /* ANALOG */
     ENGI_FM6,                    /* FM6 */
@@ -176,7 +182,7 @@ static const struct {
  * power_sound_of: no DIST CHOR DLY REV send, the effects are the player's to add) */
 #define TRK_PR_VOICE 9u          /* SINGER EN (eng_formant.c FORMANT_PRESETS) */
 #define TRK_PR_ANALOG 14u        /* FAT BASS (eng_analog.c) */
-static const uint8_t TRK_DEF[NPART][3] = {{ENGI_DRUM, 0, 0}, {ENGI_VOICE, TRK_PR_VOICE, 0}, {ENGI_ANIMAL, 0, 0},
+static const uint8_t TRK_DEF[NPART][3] = {{ENGI_DRUM, 0, 0}, {ENGI_VOICE, TRK_PR_VOICE, 0}, {AMBPLUS ? ENGI_ANALOG : ENGI_ANIMAL, 0, 0},
                                           {ENGI_LOFI, 0, 0}, {ENGI_ANALOG, TRK_PR_ANALOG, 0}, {ENGI_FM6, 0, 0}};
 /* DRUM-X (DRUM's first, the factory kit), SINGER EN, CMOS BIRD, BYTEBEAT, FAT BASS, TINE EP */
 /* the parts at power-on through 0.9.8 (the same columns): what an old project's tracks it had no room for load as

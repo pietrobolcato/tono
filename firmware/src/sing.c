@@ -37,6 +37,14 @@ _Static_assert(PH_COUNT == 46, "sing.c PHON[]: one row a phoneme, in gen_lyrics.
 
 #define LYR_LEN 64u              /* a track's lyric: 63 characters and the 0 */
 enum { LG_OFF, LG_ES, LG_EN, LG_JA, LG_N };
+static unsigned sing_language(int value)
+{
+#if AMBPLUS
+    return value == LG_JA ? LG_JA : LG_OFF;
+#else
+    return (unsigned)clamp(value, 0, LG_N - 1);
+#endif
+}
 static const char *const N_LANG[] = {"OFF", "ES", "EN", "JA"};
 #define LYR_NW 16u               /* W1..W16: words */
 #define LYR_NS 8u                /* S1..S8: scat */
@@ -380,6 +388,9 @@ static uint32_t sy_en_find(const char *key, uint32_t kn, uint8_t *out)
 /* word w (lower case letters, n) in lang -> out (SW_MAX), its phonemes; *ns its syllables (0: none, a word to skip) */
 static uint32_t sy_word(uint32_t lang, const char *w, uint32_t n, uint8_t *out, uint32_t *ns)
 {
+#if AMBPLUS
+    lang = LG_JA;
+#endif
     uint8_t tc[SW_MAX], tk[SW_MAX];
     uint32_t m;
     *ns = 0;
@@ -490,13 +501,18 @@ static const char *ly_word(const ly_bank_t *b, uint32_t j, char *out)
 #endif
 }
 static const ly_bank_t LY_BANK[3] = {
+#if !AMBPLUS
     {LY_ES_TXT, LY_ES_OFF, LY_ES_META, LY_ES_GRP},
     {LY_EN_TXT, LY_EN_OFF, LY_EN_META, LY_EN_GRP},
-    {LY_JA_TXT, LY_JA_OFF, LY_JA_META, LY_JA_GRP},
+#endif
+    [2] = {LY_JA_TXT, LY_JA_OFF, LY_JA_META, LY_JA_GRP},
 };
 /* a word of category cat in the theme with at most maxs syllables (exact: just that many): its index, -1 none */
 static int32_t ly_pick(uint32_t lang, uint32_t theme, uint32_t cat, uint32_t maxs, int exact, uint32_t *r)
 {
+#if AMBPLUS
+    lang = LG_JA;
+#endif
     const ly_bank_t *b = &LY_BANK[(lang - 1u) % 3u];
 #ifdef LY_BANK_OFFSETS
     const uint16_t *bounds = b->grp + theme * 6u + cat;
@@ -633,6 +649,7 @@ static uint32_t sy_entry(const char *txt, uint32_t len, uint8_t *e, uint32_t max
 /* (the main loop, at boot) the generator's English words */
 static void sing_init(void)
 {
+#if !AMBPLUS
     uint32_t k, o = 0;
     lyb_ok = 0;
     for (k = 0; k < LYB_N; k++) {
@@ -644,6 +661,7 @@ static void sing_init(void)
     }
     RING_PUBLISH();
     lyb_ok = 1;
+#endif
 }
 /* the next TEXT token at or after p in txt: its start (*a, *b its end, *mel "-"), 0 = none at or after p */
 static __attribute__((noinline)) int sy_tok(const char *txt, uint32_t p, uint32_t *a, uint32_t *b, uint32_t *mel)
@@ -700,6 +718,9 @@ static __attribute__((noinline)) uint32_t sy_take_entry(const uint8_t *e, uint8_
  * LYB_NONE */
 static uint32_t sy_gen_word(const track_t *t, sing_t *s, uint32_t lang, uint32_t lyr)
 {
+#if AMBPLUS
+    lang = LG_JA;
+#endif
     uint32_t theme = (uint32_t)clamp(t->p[P_E1], 0, 127) >> 4, f = (uint32_t)clamp(t->p[P_E1], 0, 127) & 15u, tries,
              pcat = 0;
     int32_t j = -1;
@@ -792,6 +813,9 @@ static uint32_t sy_gen_word(const track_t *t, sing_t *s, uint32_t lang, uint32_t
 /* the next word (or "-") of the lyric into s: its text, its syllables; 0 = none */
 static int sy_word_next(const track_t *t, sing_t *s, uint32_t lang, uint32_t lyr)
 {
+#if AMBPLUS
+    lang = LG_JA;
+#endif
     uint32_t ns = 0, n = 0, tries, ti = (uint32_t)(t - trk) % NTRK;
     char nw[24];
     const char *txt = lyr_txt[ti];
@@ -800,7 +824,10 @@ static int sy_word_next(const track_t *t, sing_t *s, uint32_t lang, uint32_t lyr
     sw->wok = 0;
     for (tries = 0; tries < 48u; tries++) {
         const uint8_t *e = 0;
-        uint32_t seq = *(const volatile uint32_t *)&c->seq, p = 0, q = 0, mel = 0;
+        uint32_t seq = 0, p = 0, q = 0, mel = 0;
+#if !AMBPLUS
+        seq = *(const volatile uint32_t *)&c->seq;
+#endif
         RING_PUBLISH();
         s->mel = 0;
         if (!lyr && txt[0]) {                            /* TEXT: its next token */
@@ -1134,7 +1161,7 @@ static __attribute__((noinline)) void sy_tick(const track_t *t, sing_t *s, uint3
 /* the engine's block hook (eng_formant.c formant_block): the lyric, the syllable, the articulation */
 static void sing_block(track_t *t)
 {
-    uint32_t ti = (uint32_t)(t - trk) % NTRK, lang = (uint32_t)clamp(t->p[P_VLANG], 0, LG_N - 1), i, gated = 0;
+    uint32_t ti = (uint32_t)(t - trk) % NTRK, lang = sing_language(t->p[P_VLANG]), i, gated = 0;
     uint32_t lyr = (uint32_t)clamp(t->p[P_VLYR], 0, LYR_N - 1);
     int32_t pos = clamp(t->p[P_E0], 0, 127);
     sing_t *s = &sing[ti];
@@ -1206,13 +1233,18 @@ static void lyr_set(uint32_t k, const char *s)
     for (; i < LYR_LEN; i++)
         b[i] = 0;
     k %= NTRK;
-    lyc[k].seq++;                                        /* (odd: the audio does not read the cache meanwhile) */
+#if !AMBPLUS
+    lyc[k].seq++;
+#endif
     RING_PUBLISH();
     for (i = 0; i < LYR_LEN; i++)
         lyr_txt[k][i] = b[i];
+#if !AMBPLUS
     lyc_build(k);                                        /* (0.9.0) its English words resolved */
     RING_PUBLISH();
     lyc[k].seq++;
+#endif
+    RING_PUBLISH();
     lyr_gen[k]++;
 }
 static const char *lyr_get(uint32_t k) { return lyr_txt[k % NTRK]; }

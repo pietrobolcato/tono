@@ -5,7 +5,7 @@
 static void check_browser(unsigned role)
 {
     unsigned first=amb_bank[role].count;
-    assert(amb_sound_count(role)==first+1);
+    assert(amb_sound_count(role)==first+1+(role==0));
     for(unsigned pos=0;pos<amb_sound_count(role);pos++){
         unsigned patch=amb_sound_from_browser(role,pos);
         assert(amb_playable_position(role,patch)==pos);

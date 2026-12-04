@@ -121,7 +121,7 @@ static void fres_coef(fres_t *r, uint32_t f16, uint32_t bw16)
 
 static void formant_note_on(track_t *t, voice_t *v)
 {
-    if (t->p[P_VLANG]) {                                /* WORDS: the next syllable (sing_block); a fresh voice from */
+    if (sing_language(t->p[P_VLANG])) {                                /* WORDS: the next syllable (sing_block); a fresh voice from */
         sing_note(t);                                   /* rest (s[7] unused) */
         if (!v->env && !v->env_out) {
             v->ph[0] = v->ph[1] = v->ph[2] = 0;
@@ -282,7 +282,7 @@ static void formant_block(track_t *t) { sing_block(t); }   /* (LANG OFF: nothing
 static int32_t formant_amp(track_t *t, voice_t *v, int32_t adsr)
 {
     const sing_t *s;
-    if (!t->p[P_VLANG])
+    if (!sing_language(t->p[P_VLANG]))
         return adsr;
     if (v->gate) {
         v->s[7] = adsr;
@@ -303,7 +303,7 @@ static const param_desc_t FMT_WDESC[8] = {
 static const param_desc_t *formant_desc(const track_t *t, uint32_t k)
 {
     const param_desc_t *d = &FMT_WDESC[k & 7u];
-    return t->p[P_VLANG] && d->label ? d : 0;
+    return sing_language(t->p[P_VLANG]) && d->label ? d : 0;
 }
 
 static void formant_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const vmod_t *m)
@@ -316,7 +316,7 @@ static void formant_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, con
     int32_t y1 = v->s[0], y2 = v->s[1], y3 = v->s[2], y4 = v->s[3], y5 = v->s[4], y6 = v->s[5];
     int32_t y7 = (int32_t)v->ph[1], y8 = (int32_t)v->ph[2], lp = v->s[6], nst = formant_nz;
 
-    if (p[P_VLANG]) {                                   /* (0.8.5) WORDS */
+    if (sing_language(p[P_VLANG])) {                                   /* (0.8.5) WORDS */
         formant_word_render(t, v, out, n, m);
         return;
     }

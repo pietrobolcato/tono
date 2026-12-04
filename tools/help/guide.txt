@@ -9,7 +9,7 @@ Train Ride is the default. First PLAY seeds the ride. Tempo sets speed. 64 bars 
 [mode]
 Preview a role with ALGO and confirm with REC. A new role starts its own pattern at the same layer level.
 [sound]
-ALGO picks a sound. PRESETS browses its voicings. Texture families list members first, then voicings of the current member. REC applies. HOME cancels.
+ALGO picks a sound. PRESETS browses its voicings. Texture families list members first. REC applies. On Uta Choir, press REC again to edit your romaji. SELECT moves, K1 changes letters. OCT inserts or deletes. REC applies, HOME cancels.
 Shape oscillators before the filter and FX. Pad and Drone can play AMBO PRIS. Its moving harmonics carry across chord changes. Choir ensembles also appear in Pad and Sample.
 The live spectrum shows the synth sound from low to high. The curve shows how the filter shapes frequencies around cutoff.
 Set how this layer plays its notes and where it sits in stereo.
@@ -620,3 +620,9 @@ Set the level of the lower partials.
 Set the level of the middle partials.
 Set the level of the highest partials.
 Set the speed of the swells and pitch movement.
+[uta_position]
+At zero, each onset advances one syllable. Raise POS to pick a syllable.
+[uta_articulation]
+Raise articulation to make sung consonants clearer, or lower it for a softer line.
+[uta_loop]
+FREE continues through the words. Choose a loop interval to restart the line with the pattern.

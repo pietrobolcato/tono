@@ -303,6 +303,7 @@ static int amb_home_glide(const amb_layer_t *l,unsigned knob)
 {return ambr.view==0 && knob==2 && amb_mono_role(l) && !amb_acid(l);}
 static int amb_acid_phrase(const amb_piece_t *score,const amb_layer_t *l){return score->policy.active[1]>=AMB_ACID_PHRASE && amb_mono_role(l);}
 static const char *const acid_macro[]={"CUTOFF","RES","ENV MOD","DECAY"};
+#include "amb_uta.h"
 static void amb_fill_patch(amb_layer_t *l,unsigned key,unsigned k,unsigned role,unsigned patch)
 {
     unsigned i;patch%=amb_patch_count(role);
@@ -408,6 +409,11 @@ static void amb_fill_patch(amb_layer_t *l,unsigned key,unsigned k,unsigned role,
         l->base[P_LD_FLT]=l->lfo_depth=0;
         l->base[P_FRES]=l->base[P_CHOR]=l->base[P_GLIDE]=0;
     }
+    if(amb_uta(l)){
+        l->base[P_VLANG]=LG_JA;l->base[P_VLYR]=0;
+        l->base[P_E0]=l->base[P_E7]=0;
+        l->base[P_ATK]=18;l->base[P_SUS]=112;l->base[P_REL]=64;l->base[P_FCUT]=119;
+    }
     for(i=0;i<4;i++)l->macro[i]=64;
 }
 /* Keep existing v1-v4 saved PHASE texture edits literal; only fresh factory
@@ -508,7 +514,7 @@ static __attribute__((noinline)) int amb_move_release(unsigned k)
     }else if(from->engine==ENGI_DRUM){
         memcpy(drum_kit[dst],drum_kit[k],sizeof drum_kit[k]);
     }else if(from->engine==ENGI_VOICE){
-        sing[dst]=sing[k];sing_x[dst]=sing_x[k];sing_w[dst]=sing_w[k];lyc[dst]=lyc[k];
+        sing[dst]=sing[k];sing_x[dst]=sing_x[k];sing_w[dst]=sing_w[k];
         memcpy(lyr_txt[dst],lyr_txt[k],sizeof lyr_txt[k]);lyr_gen[dst]=lyr_gen[k];
     }
     tf_ic1[dst]=tf_ic1[k];tf_ic2[dst]=tf_ic2[k];tf_on[dst]=tf_on[k];tf_ft[dst]=tf_ft[k];
@@ -543,6 +549,7 @@ static void amb_apply_patch(unsigned k)
     load_begin(t,LOAD_SOUND);t->eng_req=l->engine;
     t->preset=(uint8_t)amb_patch_preset(l);
     memcpy(t->p,l->base,sizeof t->p);fm6_track_loaded(t);
+    if(amb_uta(l))lyr_set(k,uta_line(k));
     panic_req|=(uint8_t)(1u<<k);load_end(t);ambr.handoff[k]=0;amb_filter_previous[k]=0;memset(&amb_synth_edge[k],0,sizeof amb_synth_edge[k]);memset(amb_bell_state[k],0,sizeof amb_bell_state[k]);memset(amb_filter_state[k],0,sizeof amb_filter_state[k]);
     amb_trem_dip[k][0]=amb_trem_dip[k][1]=0;
     amb_grain[k].mix=amb_grain[k].valid=amb_grain[k].phase=0;
@@ -944,6 +951,9 @@ static void amb_install(const amb_piece_t *p)
     calm.active=calm.remaining=calm.last=0;
     memset(ambr.gen_edit,0,sizeof ambr.gen_edit);
     ambr.evolve_open=ambr.evolve_queued=0;memset(&travel,0,sizeof travel);amb_auto_reset();amb_reset_lanes();amb_paused_rhythm_bar=0;
+    uta_edit=0;
+    memcpy(uta_live,uta_pending,sizeof uta_live);
+    memcpy(uta_reset,uta_pending,sizeof uta_reset);
     amb=*p;
     memcpy(amb_reset_piece.layer,p->layer,sizeof amb_reset_piece.layer);
     memcpy(amb_reset_piece.layer_eq,p->layer_eq,sizeof amb_reset_piece.layer_eq);
@@ -966,6 +976,7 @@ static void amb_install(const amb_piece_t *p)
  * The same staged control record is used for immediate and bar-boundary recalls. */
 static void amb_stage_factory(unsigned scene)
 {
+    memset(uta_pending,0,sizeof uta_pending);
     amb_load_take=0;amb_load_controls=1;
     amb_make_scene(&amb_pending,scene);
     amb_pending_song.compact=amb_factory_controls;
@@ -1299,7 +1310,8 @@ static __attribute__((noinline)) void amb_prepare(void)
         if(other->depth && other->dest==2)t->p[P_PAN]=clamp(t->p[P_PAN]+amb_second[k].val*other->depth/65536,-64,63);
         t->p[P_REL]=(int16_t)amb_macro_span(l->base[P_REL],bloom,127);
         t->p[P_REV]=(int16_t)amb_macro_span(clamp(l->base[P_REV],0,120),space,127);
-        if(l->engine==ENGI_VOICE)t->p[P_E0]=(int16_t)clamp(l->base[P_E0]+warm,0,127);
+        if(amb_uta(l))t->p[P_E4]=clamp(l->base[P_E4]+warm,0,127);
+        else if(l->engine==ENGI_VOICE)t->p[P_E0]=(int16_t)clamp(l->base[P_E0]+warm,0,127);
         if(l->role==5 && !amb_legacy_texture(l))t->p[P_E6]=(int16_t)clamp(l->base[P_E6]+bloom,0,l->engine==ENGI_AMB_SAMPLE?100:127);
         t->p[P_DLY]=(int16_t)amb_macro_span(clamp(l->base[P_DLY],0,104),space,104);
         t->p[P_CHOR]=(int16_t)clamp(l->base[P_CHOR]+motion/2,0,100);
@@ -1829,6 +1841,8 @@ static void amb_recall_layer(void)
     }
     unsigned k=best,bit=1u<<k;
     amb_sound_change(k);
+    if(uta_edit==k+1)uta_edit=0;
+    memcpy(uta_live[k],uta_pending[k],UTA_CAP);
     amb_copy_layer(k,&amb_pending.layer[k],amb_pending.layer_eq[k],amb_pending.grain[k]);
     amb_copy_layer_controls(k,c);
     memset(&amb_second[k],0,sizeof amb_second[k]);
@@ -2266,6 +2280,10 @@ static unsigned amb_trailer_index(unsigned used)
 static int amb_read_slot(unsigned slot)
 {
     int n=st_load(amb_object(slot),&amb_pending_song,sizeof amb_pending_song);
+    memset(uta_pending,0,sizeof uta_pending);
+    if(n>=(int)sizeof amb_pending && amb_pending.magic==AMB_MAGIC && amb_pending.version==AMB_VERSION)
+        for(unsigned k=0;k<4;k++)
+            if(amb_uta(&amb_pending.layer[k]) && !uta_wire(&amb_pending.layer[k],uta_pending[k],0))return -1;
     /* Migrate the old trial bank only in the loaded copy. PRIS retains its
      * saved patch ID and the other experimental timbres fall back to PRIS. */
     if(n>=1400 && amb_pending.magic==AMB_MAGIC)for(unsigned k=0;k<4;k++){
@@ -2374,6 +2392,8 @@ static void amb_save(void)
 #if FELUCCA_FLASH
     uint32_t flags=irq_save();
 #endif
+    uta_line_t lines[4];
+    memcpy(lines,uta_live,sizeof lines);
     amb_snapshot=amb;
     if(calm.active){memcpy(amb_snapshot.policy.active,calm.home,3);amb_snapshot.policy.variation=calm.home[3];}
     amb_song_controls_t *saved_controls=&amb_saved_song.compact;
@@ -2395,6 +2415,10 @@ static void amb_save(void)
     irq_restore(flags);
 #endif
     if(!amb_valid(&amb_snapshot)){amb_say("INVALID STATE - SAVE REFUSED");return;}
+    for(unsigned k=0;k<4;k++)
+        if(amb_uta(&amb_snapshot.layer[k]) && !uta_wire(&amb_snapshot.layer[k],lines[k],1)){
+            amb_say("LYRIC SAVE FAILED");return;
+        }
     ambr.overwrite=0;amb_save_slot=ambr.slot+1;
     if(song.playing)amb_say("CAPTURED - WRITES ON STOP");
     else amb_commit_snapshot();
@@ -2464,6 +2488,7 @@ static const param_desc_t *amb_param_desc(const amb_layer_t *l,unsigned id)
         if(id>=P_ATK && id<=P_REL)return &env[id-P_ATK];
     }
     if(id>=P_E0){
+        if(amb_uta(l) && FMT_WDESC[id-P_E0].label)return &FMT_WDESC[id-P_E0];
         if(l->engine==3)d=lofi_param_desc(l->base,id-P_E0);
         if(l->engine==11)d=noise_param_desc(l->base,id-P_E0);
     }
@@ -2493,6 +2518,10 @@ static unsigned amb_sound_id(const amb_layer_t *l,unsigned bank,unsigned knob)
         return bank?mix[knob]:P_E1+knob;
     }
     if(l->engine==0)return analog[bank%2][knob];
+    if(amb_uta(l)){
+        static const uint8_t words[2][4]={{P_E2,P_E4,P_E5,P_E3},{P_E0,P_E7,P_E6,P_CHOR}};
+        return words[bank%2][knob];
+    }
     if(l->engine==ENGI_VOICE){
         static const uint8_t voice[2][4]={{P_E0,P_E4,P_E5,P_E3},{P_E1,P_E2,P_E6,P_E7}};
         return voice[bank%2][knob];
@@ -2608,7 +2637,7 @@ static const char *amb_route_name(const amb_layer_t *l,unsigned route)
         }
         return d->min<d->max?d->label:0;
     }
-    if(route<ROUTE_EQ)return amb_acid(l)?acid_macro[route-ROUTE_MACRO]:l->engine==ENGI_VOICE && route==ROUTE_MACRO?"VOWEL MACRO":AMB_MACRO[l->role][route-ROUTE_MACRO];
+    if(route<ROUTE_EQ)return amb_acid(l)?acid_macro[route-ROUTE_MACRO]:amb_uta(l) && route==ROUTE_MACRO?"BUZZ MACRO":l->engine==ENGI_VOICE && route==ROUTE_MACRO?"VOWEL MACRO":AMB_MACRO[l->role][route-ROUTE_MACRO];
     if(route>=ROUTE_ARP_SOURCE){
         static const char *const names[]={"ARP SOURCE","ARP TIMING","ARP GATE","ARP ORDER","ARP RANGE","MELODY MODE","ARP STYLE","ARP HITS"};
         if(!amb_pitched(l) || route>=ROUTE_COUNT)return 0;
@@ -3122,6 +3151,7 @@ static void amb_rec(void)
         unsigned k=ambr.edit_layer;
         ambr.last_edit_route[k]=0;amb_next_link[k]=0;
         ambr.loading=1;amb_begin_change(k);
+        memcpy(uta_live[k],uta_reset[k],UTA_CAP);
         amb_copy_layer(k,&amb_reset_piece.layer[k],amb_reset_piece.layer_eq[k],amb_reset_piece.grain[k]);
         if(k==2)amb.layer[k].reserved=amb_reset_piece.layer[k].reserved;
         amb_copy_layer_controls(k,&amb_reset_controls);
@@ -3165,6 +3195,9 @@ static void amb_rec(void)
             else amb_start_factory(p);
         }else amb_recall(p-AMB_SCENE_COUNT);
         ambr.piece_preview=255;return;
+    }
+    if(amb_sound_picker() && amb_uta(&amb.layer[ambr.edit_layer]) && ambr.proposal==255 && !amb_pending_ready){
+        uta_open(ambr.edit_layer);return;
     }
     if(amb_mic_page() && ambr.proposal==255 && !amb_pending_ready){
         if(amb_capture_page){amb_end_capture();return;}
@@ -3283,6 +3316,25 @@ static void amb_input(void)
         if(!song.playing && !ambr.train_session_seed)
             ambr.train_session_seed=fm1_ticks()|1u;
         ambr.panic=0;transport_req=song.playing?2:1;ambr.dirty=1;
+    }
+    if(uta_edit){
+        unsigned layer=uta_edit-1;
+        if(!amb_uta(&amb.layer[layer]) || (pressed&(1u<<panel.btn[B_HOME]))){
+            uta_edit=0;ambr.home_used=1;
+        }else if(pressed&(1u<<panel.btn[B_REC]))uta_accept(layer);
+        else{
+            uta_cursor=(uint8_t)clamp((int)uta_cursor+sel,0,UTA_CAP-2);
+            if(deltas[0])uta_letter(deltas[0]);
+            if(pressed&(1u<<panel.btn[B_OCTDN])){
+                for(unsigned i=uta_cursor;i<UTA_CAP-2;i++)uta_draft[i]=uta_draft[i+1];
+                uta_draft[UTA_CAP-2]=' ';
+            }
+            if(pressed&(1u<<panel.btn[B_OCTUP])){
+                for(unsigned i=UTA_CAP-2;i>uta_cursor;i--)uta_draft[i]=uta_draft[i-1];
+                uta_draft[uta_cursor]=' ';
+            }
+        }
+        ambr.dirty=1;home0=(uint8_t)home;play0=(uint8_t)play;return;
     }
     /* Help remembers its underlying page. Consume encoder events while
      * reading it, including the frame that closes the overlay. */
@@ -3524,6 +3576,7 @@ static void amb_input(void)
 }
 static int amb_rec_action(void)
 {
+    if(amb_sound_picker() && amb_uta(&amb.layer[ambr.edit_layer]))return 1;
     if(ambr.evolve_open || ambr.local_preset || ambr.reset_pending || amb_mic_page())return 1;
     if(ambr.view==2 && ambr.page==2)return 0;
     return amb_pending_ready || ambr.proposal!=255 || ambr.chord_q!=255 || ambr.piece_preview!=255 || ambr.view==3 || (ambr.view==1 && ambr.page==4);
@@ -3654,7 +3707,7 @@ static const param_desc_t *amb_knob_value(unsigned knob,char *label,char *value)
             if(amb_home_glide(l,knob)){
                 d=&TP[P_GLIDE];v=l->base[P_GLIDE];
             }else{
-                str_cpy(label,amb_acid(l)?acid_macro[knob]:l->engine==ENGI_VOICE && knob==0?"VOWEL":AMB_MACRO[l->role][knob],16);v=l->macro[knob]*100/127;
+                str_cpy(label,amb_acid(l)?acid_macro[knob]:amb_uta(l) && knob==0?"BUZZ":l->engine==ENGI_VOICE && knob==0?"VOWEL":AMB_MACRO[l->role][knob],16);v=l->macro[knob]*100/127;
             }
         }
         amb_home_meter=d?v*100/127:v;
@@ -4361,6 +4414,23 @@ static void amb_draw(void)
     if(zen_layout || was_zen)dc_frame(zen_layout!=was_zen);
     was_zen=(uint8_t)zen_layout;
     if(zen_layout){amb_draw_zen();return;}
+    if(uta_edit){
+        cv_begin(240,147,ABG);
+        tono_logo(8,6,3,ABG,AINK);amb_text(60,8,"JAPANESE LYRICS",ADIM,16);
+        cv_rect(8,25,224,1,ALINE);
+        amb_text(12,40,"ROMAJI",ADIM,8);
+        for(unsigned i=0;i<UTA_CAP-1;i++){
+            char letter[2]={uta_draft[i],0};
+            int x=15+(i%16)*13,y=63+(i/16)*31;
+            cv_text(x,y,&AF_M,letter,i==uta_cursor?AQUEUE:AINK);
+            if(i==uta_cursor)cv_rect(x,y+17,10,2,AQUEUE);
+        }
+        cv_blit_cells(0,0);cv_begin(240,93,ABG);
+        amb_text(12,6,"SELECT position   K1 letter",AINK,36);
+        amb_text(12,24,"OCT- delete   OCT+ insert",ADIM,36);
+        amb_text(12,48,"REC apply   HOME cancel",AINK,32);
+        cv_blit_cells(0,147);return;
+    }
     /* Both drawing strips leave the final three canvas rows untouched. */
     _Static_assert(240*147*sizeof(*cv_px)+2*HELP_TEXT_CAP<=sizeof cv_px,"Help text scratch");
     char *overview=(char *)(cv_px+240*147),*hint=overview+HELP_TEXT_CAP;
@@ -4502,6 +4572,7 @@ static void amb_draw(void)
                 }
                 cv_text(12,76,&AF_M,title,AINK);
                 if(subtitle)amb_text(12,94,subtitle,ADIM,30);
+                if(amb_uta(l))amb_text(12,120,uta_line(ambr.edit_layer),AINK,UTA_CAP-1);
                 if(amb_mic_page()){
                     const amb_take_t *t=amb_current_take();
                     amb_text(12,subtitle?109:103,amb_capture_page?(take_rec.frames?"Recording":"Waiting for USB audio"):t->length?"Recorded take":"No recording",AINK,32);
