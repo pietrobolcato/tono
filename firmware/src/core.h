@@ -10,6 +10,10 @@
 #ifndef AMBPLUS
 #define AMBPLUS 0
 #endif
+#ifndef TONO_USB_MAINTENANCE
+#define TONO_USB_MAINTENANCE AMBPLUS
+#endif
+#define AMB_MAGIC 0x50424d41u /* Tono song payload signature in shared storage */
 #if AMBPLUS
 enum { CUE_OFF, CUE_PLAYING, CUE_TAIL };
 static volatile uint8_t acid_bloom_state;

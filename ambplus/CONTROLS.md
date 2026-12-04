@@ -229,3 +229,7 @@ Select a pitched layer, open SEQ, switch to Manual and enter your phrase in the 
 **Manual Arp** plays a recorded melody in either of two ways. Turn STYLE to **Phrase** to cycle through its distinct pitches on the written rhythm. ORDER sets the direction and RANGE spans one to three octaves. Choose **Chord** to start on each written pitch and fit two to four HITS inside its step, using the current song chord for the replies. Rests and step velocities follow the recording in both styles. The grid shows the written notes in grey and the arp in the layer colour. Turn MODE to Off to hear the original. EDIT returns to the step editor.
 
 Turn an Arp knob and press **HOME + LFO** to assign it. In Auto this works for Mode, Speed (Steady timing), Order, Range, Source, Timing and Gate. In Manual it works for Mode, Style, Order, Range and Hits. Assignments alternate between the layer’s two LFOs. Raise DEPTH above Off and adjust RATE to hear the movement. The knob shows the saved centre value. Press LFO on its page to switch slots, or set a slot’s DEPTH to Off to bypass it.
+
+## Saving and computer backups
+
+SAVE writes a song to a user slot. To back up the Tono slots together, make a whole-flash backup in FM-SWITCH. Over USB, Tono 0.93-opt supports device identification, preferences and the legacy JIANT archive. Edit steps and change layer sounds on Tono’s panel.

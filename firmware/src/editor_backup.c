@@ -41,6 +41,15 @@ static void ed_bk_pack(const uint8_t *p, uint32_t n)
         p += k; n -= k;
     }
 }
+#if TONO_USB_MAINTENANCE && FELUCCA_FLASH
+/* st_current leaves the CRC-checked payload in st_buf. Legacy archives and
+ * Tono songs share A/B sectors, but have independent payload formats. */
+static int ed_bk_is_tono_song(uint32_t len)
+{
+    const uint32_t signature = AMB_MAGIC;
+    return len >= sizeof signature && !memcmp(st_buf, &signature, sizeof signature);
+}
+#endif
 static const uint8_t *ed_bk_object(uint32_t id, uint32_t *len)
 {
     *len = 0;
@@ -74,8 +83,12 @@ static const uint8_t *ed_bk_object(uint32_t id, uint32_t *len)
 #if FELUCCA_FLASH
         {
             st_hdr_t h;
-            if (st_current(ed_bk_song_obj(s, k), &h) >= 0 && proj_store_len(h.len))
-                *len = h.len;                       /* (its body in st_buf until the next flash access) */
+            if (st_current(ed_bk_song_obj(s, k), &h) >= 0 && proj_store_len(h.len)) {
+#if TONO_USB_MAINTENANCE
+                if (ed_bk_is_tono_song(h.len)) return st_buf;
+#endif
+                *len = h.len;
+            }
         }
         return st_buf;
 #else
@@ -171,7 +184,15 @@ static uint32_t ed_bk_commit(void)
         obj = ed_bk_song_obj(s, k);
     } else return 1;
 #if FELUCCA_FLASH
-    if (!flash_ok || st_save(obj, raw, ed_bk_len)) return 4;
+    if (!flash_ok) return 4;
+#if TONO_USB_MAINTENANCE
+    if ((ed_bk_id >= 2u && ed_bk_id <= 5u) || ed_bk_id >= ED_BK_SONG) {
+        st_hdr_t current;
+        if (st_current(obj, &current) >= 0 && ed_bk_is_tono_song(current.len))
+            return ed_bk_len ? 2u : 0u; /* no legacy section here to clear */
+    }
+#endif
+    if (st_save(obj, raw, ed_bk_len)) return 4;
 #else
     (void)obj;
 #endif

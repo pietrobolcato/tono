@@ -67,7 +67,7 @@ Longest gap. Choose up to 512 bars, 128 minutes or 128 hours. Each gap is picked
 How long the calm recipe plays before returning. Choose 4 to 512 bars or 1 to 128 minutes or hours. Manual layer patterns keep playing.
 [modal]
 Choose HANDOFF and LENGTH. REC queues the next bar. Try Solar A to Solar B by layer over 8 bars. Gradual recalls change harmony midway. HOME cancels before the start.
-Save a snapshot of the current song in a user slot. During play the snapshot writes when playback stops.
+Save the song to a user slot. During play it writes at STOP. A whole-flash backup in FM-SWITCH includes these slots.
 The slot already has a save. Confirm to replace it, or cancel to keep its contents.
 Restore this layer's sound, mix and pattern from the last loaded piece. Other layers keep playing.
 Keep the role to change its sound, or replace the role and start an automatic pattern. During play the change lands next bar.

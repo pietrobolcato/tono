@@ -437,6 +437,30 @@ int main(void)
         b.nslot = 3;
         bad += check("a bank with the wrong slot count is refused", put_all(7, &b, sizeof b, st_crc32(&b, sizeof b)) == 2u);
     }
+#if TONO_USB_MAINTENANCE
+    /* Tono and JIANT share A/B sectors. An empty legacy entry must not
+     * erase a Tono record and a conflicting nonempty import must fail. */
+    reset();
+    static const uint8_t tono_record[] = {'A','M','B','P',5,0,0,0,17,61,73,100};
+    static project_store_t legacy;
+    project_capture(&proj_scratch);
+    proj_pack(&legacy, &proj_scratch);
+    for (unsigned slot = 0; slot < 8; slot++) {
+        uint32_t obj = ed_bk_song_obj(slot / 4, slot % 4);
+        uint8_t readback[sizeof tono_record];
+        bad += check("save Tono fixture", !st_save(obj, tono_record, sizeof tono_record));
+        uint32_t first = erases;
+        for (unsigned alias = 0; alias < (slot < 4 ? 2u : 1u); alias++) {
+            unsigned id = alias ? 2 + slot : ED_BK_SONG + slot;
+            bad += check("empty alias accepted, occupied alias refuses replacement",
+                         put_all(id, 0, 0, 0) == 0 &&
+                         put_all(id, &legacy, sizeof legacy, st_crc32(&legacy, sizeof legacy)) != 0);
+        }
+        bad += check("no flash erases and Tono slot remains byte-exact",
+                     erases == first && st_load(obj, readback, sizeof readback) == sizeof readback &&
+                     !memcmp(readback, tono_record, sizeof readback));
+    }
+#endif
     printf("backup test %s\n", bad ? "FAILED" : "passed");
     return bad != 0;
 }

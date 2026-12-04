@@ -5,7 +5,6 @@
 #include "amb_policy.h"
 #include "amb_harmony.h"
 #include "amb_music.h"
-#define AMB_MAGIC 0x50424d41u
 #define AMB_VERSION 5u
 #define AMB_LAYERS 4u
 #define AMB_CHANT 5u

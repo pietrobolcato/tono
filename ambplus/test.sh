@@ -6,6 +6,10 @@ AMB_PROJECT=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
 cd "$AMB_PROJECT"
 mkdir -p build/host build/amb-ui
 "${PYTHON:-python3}" tests/tono_boot_payload_test.py build
+cc -O1 -w -Ibuild/gen -Ifirmware/src tests/tono_editor_test.c -lm -o build/host/tono_editor_test
+build/host/tono_editor_test
+cc -O1 -w -DTONO_USB_MAINTENANCE -Ibuild/gen -Ifirmware/src tests/backup_test.c -lm -o build/host/tono_backup_test
+build/host/tono_backup_test
 for AMB_TEST in amb_pcm_octets_test amb_controls_test amb_policy_test amb_music_test; do
     cc -std=c11 -O2 -Wall -Wextra -Werror "tests/$AMB_TEST.c" -o "build/host/$AMB_TEST"
     "build/host/$AMB_TEST"

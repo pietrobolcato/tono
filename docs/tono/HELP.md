@@ -57,3 +57,7 @@ Select a pitched layer, open SEQ, switch to Manual and enter your phrase in the 
 Turn an Arp knob and press **HOME + LFO** to assign it. In Auto this works for Mode, Speed (Steady timing), Order, Range, Source, Timing and Gate. In Manual it works for Mode, Style, Order, Range and Hits. Assignments alternate between the layer’s two LFOs. Raise DEPTH above Off and adjust RATE to hear the movement. The knob shows the saved centre value. Press LFO on its page to switch slots, or set a slot’s DEPTH to Off to bypass it.
 
 Lower Choir and Upper Choir are original synthesized ensembles. Choose them from Pad for sustained notes or Sample to change the loop and trim.
+
+## Saving and computer backups
+
+SAVE writes a song to a user slot. To back up the Tono slots together, make a whole-flash backup in FM-SWITCH. Over USB, Tono 0.93-opt supports device identification, preferences and the legacy JIANT archive. Edit steps and change layer sounds on Tono’s panel.

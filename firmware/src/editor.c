@@ -9,6 +9,9 @@
  * Every request gets a reply with the same cmd; 23/24/26 are also pushed
  * while watched. Frames arrive through sx_frame (usb.c), replies leave
  * through ota_wire_send(). */
+#if TONO_USB_MAINTENANCE
+#include "tono_version.h"
+#endif
 #define ED_HDR0 0x7D
 #define ED_HDR1 0x46
 #define ED_HDR2 0x4C
@@ -332,8 +335,15 @@ static int ed_lm_ok(const uint8_t *a)                  /* (0.8.5) eight lane mod
 static int ed_args_ok(uint32_t cmd, const uint8_t *a, uint32_t n)
 {
     switch (cmd) {
-    case ED_INFO: case ED_DUMP: case ED_PING:
+    case ED_INFO: case ED_PING:
     case ED_UI_STATE: case ED_UI_PALETTES:
+        return !n;
+    case ED_MENU_DESC:
+        return n == 1u;
+    case ED_MENU_SET:
+        return n == 3u;
+#if !TONO_USB_MAINTENANCE
+    case ED_DUMP:
         return !n;
     case ED_GET: case ED_DESC: case ED_PRESET: case ED_PROJECT: case ED_UP_LIST:
     case ED_TRACK_PARAM:
@@ -343,10 +353,8 @@ static int ed_args_ok(uint32_t cmd, const uint8_t *a, uint32_t n)
     case ED_STEP_GET:
         return n == 1u || (n == 2u && a[1] == 1u);         /* (0.8.5: 1, the lanes' modes too) */
     case ED_NAMES:
-    case ED_UP_GET: case ED_UP_LOAD: case ED_UP_ERASE: case ED_WATCH: case ED_TRACK_DUMP: case ED_MENU_DESC:
+    case ED_UP_GET: case ED_UP_LOAD: case ED_UP_ERASE: case ED_WATCH: case ED_TRACK_DUMP:
         return n == 1u;
-    case ED_MENU_SET:
-        return n == 3u;
     case ED_STEP_SET:
         return n == 9u || n == 12u || (n == 13u && a[12] <= 100u) ||               /* notes only, or the complete grid extension, */
                (n == 14u && a[12] <= 100u && a[13] >= 1u && a[13] <= 4u) ||     /* its chance, its ratchet, */
@@ -365,6 +373,7 @@ static int ed_args_ok(uint32_t cmd, const uint8_t *a, uint32_t n)
                a[0] < NTRK;
     case ED_SONG:
         return n && (a[0] == 1u || n == 1u);
+#endif
     default:
         return 1;                                  /* variable payloads validate in their handler */
     }
@@ -386,9 +395,12 @@ static void ed_handle(const uint8_t *f, uint32_t n)   /* f: the bytes between F0
     ed_begin(cmd);
     if (ed_ui_handle(cmd, a, na)) { ed_send(); return; }
     if (ed_backup_handle(cmd, a, na)) { ed_send(); return; }
+#if !TONO_USB_MAINTENANCE
     if (ed_fm6_handle(cmd, a, na)) { ed_send(); return; }
+#endif
     if (ed_menu_handle(cmd, a, na)) { ed_send(); return; }
     switch (cmd) {
+#if !TONO_USB_MAINTENANCE
     case ED_MOTION: {
         track_t *t = &trk[a[0]]; uint32_t rc = 0;
         if (na > 1u && a[1] == 7u) {
@@ -407,8 +419,13 @@ static void ed_handle(const uint8_t *f, uint32_t n)   /* f: the bytes between F0
         ed_motion_reply(a[0], rc, na > 1u && a[1] >= 5u);
         break;
     }
+#endif
     case ED_INFO:
-        ed_str(AMBPLUS ? "TONO " FELUCCA_VERSION : "JIANT " FELUCCA_VERSION, 24);   /* (0.7.0: was "FELUCCA v..": the web tools take both) */
+#if TONO_USB_MAINTENANCE
+        ed_str("TONO " TONO_RELEASE_VERSION, 24);
+#else
+        ed_str("JIANT " FELUCCA_VERSION, 24);
+#endif
         ed_b(NENGINES);
         ed_b(P_COUNT);
         ed_b(G_COUNT);
@@ -419,6 +436,11 @@ static void ed_handle(const uint8_t *f, uint32_t n)   /* f: the bytes between F0
         ed_b(NTRK);                                       /* v3 */
         ed_b(CHAIN_ROWS);                                  /* v6 */
         ed_b(0x55); ed_b(1); ed_b(ed_ui_caps());             /* tagged preferences v1: commands 34..38 */
+#if TONO_USB_MAINTENANCE
+        ed_b(0x42); ed_b(1); ed_b(3);                /* archive read and restore */
+        ed_b(0x4E); ed_b(1); ed_b(ED_MENU_N);        /* device settings */
+        ed_b(0x4A); ed_b(1); ed_b(1);                /* JIANT-family transport */
+#else
         ed_b(0x4d); ed_b(1); ed_b(MOTION_MAX); ed_b(1); /* motion + chance v1 */
         ed_b(0x42); ed_b(1); ed_b(3); /* bounded full-backup read + restore */
         ed_b(0x46); ed_b(1); ed_b(FM6_NFACTORY); ed_b(0);   /* FM6 patches: cmds 68..71 (no bank since 1.0.3) */
@@ -432,7 +454,12 @@ static void ed_handle(const uint8_t *f, uint32_t n)   /* f: the bytes between F0
         ed_b(0x4A); ed_b(1); ed_b(1);   /* (JIANT 0.6.62) 'J': this is JIANT (the web installer writes over it, web/index_pkg.html) */
         ed_b(0x4F); ed_b(1); ed_b(LM_N);   /* (0.8.5) 'O': the DRUM-X octaves, a step's lane modes 0..6 after its ratchet */
         ed_b(0x59); ed_b(1); ed_b(LYR_LEN - 1u);   /* (JIANT 0.8.5) 'Y': LYRIC (cmd 39), a track's lyric, at most 63 bytes */
+#endif
         break;
+    case ED_PING:
+        ed_b(0);
+        break;
+#if !TONO_USB_MAINTENANCE
     case ED_GET:
     case ED_SET:
         if (na < 2u || !(d = ed_desc(a[0], a[1], &vp)))
@@ -660,9 +687,6 @@ static void ed_handle(const uint8_t *f, uint32_t n)   /* f: the bytes between F0
         ed_b(ed_w.on | ed_w.v4 << 1);
         break;
     }
-    case ED_PING:
-        ed_b(0);
-        break;
     case ED_TRACK:                                         /* [track] -> selected, NTRK, per track: engine, preset, level, mute, armed */
         if (na >= 1u && a[0] < NTRK && a[0] != song.sel) {
             track_select(a[0]);
@@ -785,6 +809,7 @@ static void ed_handle(const uint8_t *f, uint32_t n)   /* f: the bytes between F0
         }
         break;
     }
+#endif
     default:
         return;
     }
@@ -796,10 +821,14 @@ static void ed_service(void)
 {
     const uint8_t *p;
     uint32_t n;
+#if !TONO_USB_MAINTENANCE
     ed_sync();                                             /* v2 pushes (while watched) */
+#endif
     if (!ota_frame_get(&p, &n) || n < 4u || p[0] != ED_HDR0 || p[1] != ED_HDR1 || p[2] != ED_HDR2)
         return;
+#if !TONO_USB_MAINTENANCE
     ed_w.last_ms = fm1_ms;                                 /* any request keeps WATCH alive */
+#endif
     if (p[3] >= ED_UP_LIST) {                              /* large frames: handled in place, then freed */
         ed_handle(p, n);
         ota_frame_done();
