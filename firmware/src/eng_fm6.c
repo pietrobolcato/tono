@@ -62,14 +62,8 @@ static int32_t fm6_lfo_v[NTRK], fm6_lfo_d[NTRK]; /* this block's LFO value and d
  * FM6 operators, A22 voices, and decoded acoustic blocks have disjoint lifetimes. */
 #if AMBPLUS
 #include "a22/a22_dsp.h"
-typedef struct { uint32_t phase; int16_t mid,side; } ambo_control_t;
-typedef union {
-    ambo_control_t partial[12];
-#if TONO_PRIS_STUDY
-    /* PRIS updates its slow motion curves in groups. Cache the nine-bit
-     * level of each partial in the existing per-voice scratch space. */
+typedef struct {
     struct { uint8_t lo[64], hi[8], rows[2][8]; uint16_t frame; } pris;
-#endif
 } ambo_voice_controls_t;
 /* AMBO uses A22's existing stereo output. Its slower oscillator controls
  * fit wholly before the output in the same per-track working memory. */

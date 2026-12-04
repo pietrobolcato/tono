@@ -349,15 +349,8 @@ static void amb_fill_patch(amb_layer_t *l,unsigned key,unsigned k,unsigned role,
     }
     if(l->engine==ENGI_SINEFM){l->base[P_CHOR]=0;l->base[P_DRIFT]=127;}
     if(l->engine==ENGI_AMBO){
-        /* Each captured spectrum already includes its filter colour.
-         * Leave the layer filter open until the performer edits it. */
-        l->base[P_REL]=r->release;
-#if TONO_PRIS_STUDY
-        if(r->preset==AMBO_PRIS){
-            l->base[P_ATK]=2;l->base[P_SUS]=127;l->base[P_REL]=127;
-            l->base[P_CHOR]=0;l->base[P_REV]=8;l->base[P_FCUT]=127;
-        }
-#endif
+        l->base[P_ATK]=2;l->base[P_SUS]=127;l->base[P_REL]=127;
+        l->base[P_CHOR]=0;l->base[P_REV]=8;l->base[P_FCUT]=127;
         l->base[P_FRES]=l->base[P_LD_FLT]=0;
     }
     if(l->engine==ENGI_SOFTPULSE){l->base[P_DIST]=l->base[P_CHOR]=0;}
@@ -2273,6 +2266,16 @@ static unsigned amb_trailer_index(unsigned used)
 static int amb_read_slot(unsigned slot)
 {
     int n=st_load(amb_object(slot),&amb_pending_song,sizeof amb_pending_song);
+    /* Migrate the old trial bank only in the loaded copy. PRIS retains its
+     * saved patch ID and the other experimental timbres fall back to PRIS. */
+    if(n>=1400 && amb_pending.magic==AMB_MAGIC)for(unsigned k=0;k<4;k++){
+        amb_layer_t *l=&amb_pending.layer[k];
+        if(l->role<2 && l->engine==ENGI_AMBO){
+            unsigned first=amb_bank[l->role].count;
+            if(l->patch>=first && l->patch<first+AMBO_OLD_SLOTS)
+                l->patch=(uint8_t)(first+AMBO_PRIS_SLOT);
+        }
+    }
     int with_take=n>=(int)sizeof(amb_take_song_t);
     int bytes=n-(int)(with_take?sizeof(amb_take_song_t):sizeof(amb_piece_t));
     amb_load_controls=0;amb_load_take=0;
@@ -4397,7 +4400,7 @@ static void amb_draw(void)
             if(family>1 && index<family){patch=amb_texture_member(patch,index);index=0;}
             else index+=1-family;
         }else patch=ambr.proposal==amb_sound_count(l->role)?amb_auto_sound:amb_sound_from_browser(l->role,ambr.proposal);
-        unsigned entry=cue_roles[l->role]+patch;
+        unsigned entry=cue_roles[l->role]+amb_playable_position(l->role,patch);
         unsigned card=HELP_GUIDE_COUNT+3*entry+cue_patch_delta[entry]+index;
         static unsigned previous;
         static char cached[HELP_TEXT_CAP];

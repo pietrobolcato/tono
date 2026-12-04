@@ -526,7 +526,7 @@ static volatile uint8_t gov_cap = 16u, gov_lite;
 static uint32_t trk_nvoice(const track_t *t)
 {
     uint32_t c = ENGINES[t->engine]->poly;
-#if TONO_PRIS_STUDY && FELUCCA_DUAL_CORE
+#if AMBPLUS && FELUCCA_DUAL_CORE
     /* A full spectral voice and up to three lighter chord tones. */
     if(t->engine==ENGI_AMBO && t->preset==AMBO_PRIS)return 4;
 #endif
@@ -587,7 +587,7 @@ static uint32_t voices_busy(void)                       /* sounding voices of al
     return n;
 }
 
-#if TONO_PRIS_STUDY && FELUCCA_DUAL_CORE
+#if AMBPLUS && FELUCCA_DUAL_CORE
 static __attribute__((noinline)) int pris_budget_voices(const track_t *t)
 {
     if(t->engine!=ENGI_AMBO || t->preset!=AMBO_PRIS)return 0;
@@ -633,7 +633,7 @@ static uint32_t voice_victim(const track_t *self, int soft, track_t **pp)
 #if AMBPLUS
         if(amb_tail_releasing(p) || (self!=t && amb_fading_in((unsigned)(self-trk))))continue; /* finish a user-requested sound release */
 #endif
-#if TONO_PRIS_STUDY && FELUCCA_DUAL_CORE
+#if AMBPLUS && FELUCCA_DUAL_CORE
         /* An independently scheduled PRIS pair occupies one budget slot.
          * Taking one of its two voices would not release that slot. */
         if (self != t && mc_two() && !LOAD_EFF() && pris_budget_voices(t)==2) continue;
@@ -881,7 +881,7 @@ static void voice_start(track_t *t, voice_t *v, uint32_t note, uint32_t vel, int
         v->env = 0;
         v->env_out = 0;
     }                                                   /* sounding: the attack starts from the current level */
-#if TONO_PRIS_STUDY
+#if AMBPLUS
     /* Retuning a live pad reuses its phase, moving spectrum and bloom. A
      * freshly allocated voice still begins with the original slow attack. */
     if (sounding && e == &ENG_AMBO && t->preset == AMBO_PRIS && v->s[3] == AMBO_PRIS)
@@ -1320,7 +1320,7 @@ static uint32_t track_render(track_t *t, int32_t *out, uint32_t n)
     bend = midi_bend_q8[ti];
     bend16 = bend >= 0 ? bend / 16 : -((-bend + 15) / 16);
     bend_fine = (bend - bend16 * 16) * 2367 / 2560;
-#if TONO_PRIS_STUDY && FELUCCA_DUAL_CORE
+#if AMBPLUS && FELUCCA_DUAL_CORE
     voice_t *worker_voice=0;
 #endif
     uint32_t nr = 0, fade = t->xf_on && t->xf, snap = fade && xf_snap_t == ti;
@@ -1355,7 +1355,7 @@ static uint32_t track_render(track_t *t, int32_t *out, uint32_t n)
     int replace_native=(amb_synth_slope[ti]&1u) && native_type<=FT_HP && (e==&ENG_ANALOG || e==&ENG_LOFI);
     if(replace_native)t->p[P_FTYPE]=FT_BELL; /* the engine yields its unfiltered voices */
 #endif
-#if TONO_PRIS_STUDY && FELUCCA_DUAL_CORE
+#if AMBPLUS && FELUCCA_DUAL_CORE
     /* Dispatch the most expensive voice first so the cores can overlap. */
     for(unsigned slot=0;slot<NVOICE;slot++){
         i=slot;
@@ -1447,7 +1447,7 @@ static uint32_t track_render(track_t *t, int32_t *out, uint32_t n)
         m.shape = (64 << 8) + ((lfo * p[P_LD_SHP]) >> 7) + ((m.envq15 * p[P_ED_SHP]) >> 7);
         if (MOD.on)                                     /* the modulation matrix (mod.c) */
             mod_voice(t, v, &m, fsum);
-#if TONO_PRIS_STUDY && FELUCCA_DUAL_CORE
+#if AMBPLUS && FELUCCA_DUAL_CORE
         if(t==pris_split_track && !worker_voice && v->s[3]==AMBO_PRIS)
             worker_voice=pris_dispatch(t,v,&m,n);
         if(worker_voice!=v)
@@ -1455,7 +1455,7 @@ static uint32_t track_render(track_t *t, int32_t *out, uint32_t n)
             e->render(t, v, out, n, &m);
         nr++;
     }
-#if TONO_PRIS_STUDY && FELUCCA_DUAL_CORE
+#if AMBPLUS && FELUCCA_DUAL_CORE
     if(worker_voice)pris_join(t,worker_voice,out,n);
 #endif
 #if AMBPLUS

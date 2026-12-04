@@ -85,66 +85,8 @@
 0	28	1	Lower Choir	Dub send	Lower register with trailing echoes
 0	29	0	Upper Choir	Original	An open high choir over the harmony
 0	29	1	Upper Choir	Slow bloom	A slow swell into the high voices
-0	30	0	AMBO ZERO	Original	Low octaves and a ringing fifth
-0	30	1	AMBO ZERO	Octave halo	A brighter octave above the original
-0	31	0	AMBO PLNT	Original	High ringing tones over a low floor
-0	31	1	AMBO PLNT	Octave halo	A brighter octave above the original
-0	32	0	AMBO PRIS	Original	Octaves glint over a bass pedal
-0	32	1	AMBO PRIS	Octave halo	A brighter octave above the original
-0	33	0	AMBO RAIN	Original	Close pitches pulse against each other
-0	33	1	AMBO RAIN	Octave halo	A brighter octave above the original
-0	34	0	AMBO DEEP	Original	Low core and a clear upper octave
-0	34	1	AMBO DEEP	Octave halo	A brighter octave above the original
-0	35	0	AMBO LAMP	Original	Open fifth above a steady centre
-0	35	1	AMBO LAMP	Octave halo	A brighter octave above the original
-0	36	0	AMBO DAWN	Original	Low bed with a soft upper fifth
-0	36	1	AMBO DAWN	Octave halo	A brighter octave above the original
-0	37	0	AMBO EASE	Original	A soft cluster with several bass tones
-0	37	1	AMBO EASE	Octave halo	A brighter octave above the original
-0	38	0	AMBO DAY6	Original	A muted attack opens to glass
-0	38	1	AMBO DAY6	Octave halo	A brighter octave above the original
-0	39	0	AMBO WILD	Original	Bright, restless upper tones
-0	39	1	AMBO WILD	Octave halo	A brighter octave above the original
-0	40	0	AMBO PEAC	Original	A soft steady fundamental
-0	40	1	AMBO PEAC	Octave halo	A brighter octave above the original
-0	41	0	AMBO TERR	Original	Ringing wire above hollow mids
-0	41	1	AMBO TERR	Octave halo	A brighter octave above the original
-0	42	0	AMBO MOON	Original	Two close voices and an upper reply
-0	42	1	AMBO MOON	Octave halo	A brighter octave above the original
-0	43	0	AMBO ALIN	Original	A hollow vowel rolls over a reed
-0	43	1	AMBO ALIN	Octave halo	A brighter octave above the original
-0	44	0	AMBO VRTX	Original	Fast-moving reed with a vocal crest
-0	44	1	AMBO VRTX	Octave halo	A brighter octave above the original
-0	45	0	AMBO URBN	Original	Low hollow pulse with a woody edge
-0	45	1	AMBO URBN	Octave halo	A brighter octave above the original
-0	46	0	AMBO KODA	Original	High sustained tones and a low anchor
-0	46	1	AMBO KODA	Octave halo	A brighter octave above the original
-0	47	0	AMBO WAVE	Original	Low rolling bed with a distant high tone
-0	47	1	AMBO WAVE	Octave halo	A brighter octave above the original
-0	48	0	AMBO LEFT	Original	Wide-spaced tones above an open octave
-0	48	1	AMBO LEFT	Octave halo	A brighter octave above the original
-0	49	0	AMBO SURV	Original	Low drone with a clear upper fifth
-0	49	1	AMBO SURV	Octave halo	A brighter octave above the original
-0	50	0	AMBO A432	Original	Fifth and ringing upper partials
-0	50	1	AMBO A432	Octave halo	A brighter octave above the original
-0	51	0	AMBO H174	Original	Low bed under a high, ringing tone
-0	51	1	AMBO H174	Octave halo	A brighter octave above the original
-0	52	0	AMBO H639	Original	A clear held tone with two companions
-0	52	1	AMBO H639	Octave halo	A brighter octave above the original
-0	53	0	AMBO H741	Original	An octave and a higher ringing cluster
-0	53	1	AMBO H741	Octave halo	A brighter octave above the original
-0	54	0	AMBO H963	Original	Dense, closely spaced high tones
-0	54	1	AMBO H963	Octave halo	A brighter octave above the original
-0	55	0	AMBO OMNS	Original	Upper harmonics ring over a bass pedal
-0	55	1	AMBO OMNS	Octave halo	A brighter octave above the original
-0	56	0	AMBO VIDE	Original	Open fifths and a high overtone
-0	56	1	AMBO VIDE	Octave halo	A brighter octave above the original
-0	57	0	AMBO JAHO	Original	Several close tones with quick movement
-0	57	1	AMBO JAHO	Octave halo	A brighter octave above the original
-0	58	0	AMBO KAZE	Original	A wide cluster of sustained tones
-0	58	1	AMBO KAZE	Octave halo	A brighter octave above the original
-0	59	0	AMBO A.DUB	Original	Low bed and diffuse, airy upper tones
-0	59	1	AMBO A.DUB	Octave halo	A brighter octave above the original
+0	30	0	AMBO PRIS	Original	Octaves glint over a bass pedal
+0	30	1	AMBO PRIS	Octave halo	A brighter octave above the original
 1	0	0	Deep Current	Original	Deep, dark rumbling sub drone
 1	0	1	Deep Current	Open brass	Bright, open midrange
 1	1	0	Hollow Earth	Original	Warm, hollow mid-low resonant drone
@@ -182,66 +124,8 @@
 1	12	1	Skylight	Lantern pulse	Held notes pulse through the envelope
 1	13	0	Bowed Cello	Original	Rich bowed cello drone, clear grit
 1	13	1	Bowed Cello	Octave halo	Upper octave with a long room tail
-1	14	0	AMBO ZERO	Original	Low octaves and a ringing fifth
-1	14	1	AMBO ZERO	Octave halo	A brighter octave above the original
-1	15	0	AMBO PLNT	Original	High ringing tones over a low floor
-1	15	1	AMBO PLNT	Octave halo	A brighter octave above the original
-1	16	0	AMBO PRIS	Original	Octaves glint over a bass pedal
-1	16	1	AMBO PRIS	Octave halo	A brighter octave above the original
-1	17	0	AMBO RAIN	Original	Close pitches pulse against each other
-1	17	1	AMBO RAIN	Octave halo	A brighter octave above the original
-1	18	0	AMBO DEEP	Original	Low core and a clear upper octave
-1	18	1	AMBO DEEP	Octave halo	A brighter octave above the original
-1	19	0	AMBO LAMP	Original	Open fifth above a steady centre
-1	19	1	AMBO LAMP	Octave halo	A brighter octave above the original
-1	20	0	AMBO DAWN	Original	Low bed with a soft upper fifth
-1	20	1	AMBO DAWN	Octave halo	A brighter octave above the original
-1	21	0	AMBO EASE	Original	A soft cluster with several bass tones
-1	21	1	AMBO EASE	Octave halo	A brighter octave above the original
-1	22	0	AMBO DAY6	Original	A muted attack opens to glass
-1	22	1	AMBO DAY6	Octave halo	A brighter octave above the original
-1	23	0	AMBO WILD	Original	Bright, restless upper tones
-1	23	1	AMBO WILD	Octave halo	A brighter octave above the original
-1	24	0	AMBO PEAC	Original	A soft steady fundamental
-1	24	1	AMBO PEAC	Octave halo	A brighter octave above the original
-1	25	0	AMBO TERR	Original	Ringing wire above hollow mids
-1	25	1	AMBO TERR	Octave halo	A brighter octave above the original
-1	26	0	AMBO MOON	Original	Two close voices and an upper reply
-1	26	1	AMBO MOON	Octave halo	A brighter octave above the original
-1	27	0	AMBO ALIN	Original	A hollow vowel rolls over a reed
-1	27	1	AMBO ALIN	Octave halo	A brighter octave above the original
-1	28	0	AMBO VRTX	Original	Fast-moving reed with a vocal crest
-1	28	1	AMBO VRTX	Octave halo	A brighter octave above the original
-1	29	0	AMBO URBN	Original	Low hollow pulse with a woody edge
-1	29	1	AMBO URBN	Octave halo	A brighter octave above the original
-1	30	0	AMBO KODA	Original	High sustained tones and a low anchor
-1	30	1	AMBO KODA	Octave halo	A brighter octave above the original
-1	31	0	AMBO WAVE	Original	Low rolling bed with a distant high tone
-1	31	1	AMBO WAVE	Octave halo	A brighter octave above the original
-1	32	0	AMBO LEFT	Original	Wide-spaced tones above an open octave
-1	32	1	AMBO LEFT	Octave halo	A brighter octave above the original
-1	33	0	AMBO SURV	Original	Low drone with a clear upper fifth
-1	33	1	AMBO SURV	Octave halo	A brighter octave above the original
-1	34	0	AMBO A432	Original	Fifth and ringing upper partials
-1	34	1	AMBO A432	Octave halo	A brighter octave above the original
-1	35	0	AMBO H174	Original	Low bed under a high, ringing tone
-1	35	1	AMBO H174	Octave halo	A brighter octave above the original
-1	36	0	AMBO H639	Original	A clear held tone with two companions
-1	36	1	AMBO H639	Octave halo	A brighter octave above the original
-1	37	0	AMBO H741	Original	An octave and a higher ringing cluster
-1	37	1	AMBO H741	Octave halo	A brighter octave above the original
-1	38	0	AMBO H963	Original	Dense, closely spaced high tones
-1	38	1	AMBO H963	Octave halo	A brighter octave above the original
-1	39	0	AMBO OMNS	Original	Upper harmonics ring over a bass pedal
-1	39	1	AMBO OMNS	Octave halo	A brighter octave above the original
-1	40	0	AMBO VIDE	Original	Open fifths and a high overtone
-1	40	1	AMBO VIDE	Octave halo	A brighter octave above the original
-1	41	0	AMBO JAHO	Original	Several close tones with quick movement
-1	41	1	AMBO JAHO	Octave halo	A brighter octave above the original
-1	42	0	AMBO KAZE	Original	A wide cluster of sustained tones
-1	42	1	AMBO KAZE	Octave halo	A brighter octave above the original
-1	43	0	AMBO A.DUB	Original	Low bed and diffuse, airy upper tones
-1	43	1	AMBO A.DUB	Octave halo	A brighter octave above the original
+1	14	0	AMBO PRIS	Original	Octaves glint over a bass pedal
+1	14	1	AMBO PRIS	Octave halo	A brighter octave above the original
 2	0	0	Felt Glass	Original	Warm glassy bell, balanced decay
 2	0	1	Felt Glass	Felt	Muted attack and a short tail
 2	0	2	Felt Glass	Silver tine	Bright strike with a ringing upper tone

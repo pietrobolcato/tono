@@ -1,14 +1,13 @@
 # Tono control card
 
-## AMBO pads and drones
+## AMBO PRIS
 
-On either a Pad or Drone layer, open **EDIT → SOUND**, turn ALGORITHM to an **AMBO** sound and press REC. The 23 choices follow the selected listening-page sounds. Each has its own set of tuned partials, movement and filtered air. COLOR tilts the spectrum, MOTION sets the depth of the swells, DETUNE sets pitch movement and AIR adjusts the noise. EDIT opens LOW, MID, HIGH and RATE. Notes transpose together when you play up the keyboard. Each layer can choose its own patch and sends to the song’s shared effects.
+On a Pad or Drone layer, open **EDIT → SOUND**, turn ALGORITHM to **AMBO PRIS** and press REC. Hold a key to hear the harmonics change. COLOR tilts the spectrum, MOTION sets the depth of the swells, DETUNE changes the beating and AIR adds noise. EDIT opens LOW, MID, HIGH and RATE.
 
-In the PRIS listening build, play up to four notes on a Pad or Drone. A fresh note uses the full spectrum. Extra notes use its strongest moving harmonics, and a reused voice carries its bloom into the next note. Tono still decides the notes and rests in Auto.
+PRIS can play up to four notes within the shared voice budget. The first note uses the full spectrum. Extra notes use its strongest moving harmonics. A reused voice carries its bloom into the next chord. Auto keeps the composition’s rhythm and rests.
 
-Hold a single key on PRIS, WAVE or DAWN to hear individual harmonics rise and recede. Raise MOTION for deeper swells or turn RATE down for a slower change.
+When you recall an earlier AMBO trial song, its retired AMBO patches play PRIS. The stored song changes only when you save it.
 
-A three-note AMBO pad and a single-note AMBO drone can sustain together. Four AMBO layers can each hold their own note. Chords, other instruments and release tails draw on Tono's shared voice budget.
 
 
 The playable instrument is the real `.fwsc` package in Joakim Eriksson's FM1 hardware emulator. The handoff HTML is a visual specification. Use one sounding instance at low volume; preserve unsaved emulator work before switching packages.

@@ -2804,7 +2804,7 @@ static __attribute__((noinline)) void mix_block(int32_t *out, uint32_t n)   /* (
         return;
     }
 #endif
-#if TONO_PRIS_STUDY && FELUCCA_DUAL_CORE
+#if AMBPLUS && FELUCCA_DUAL_CORE
     /* Normally whole parts are distributed. Two PRIS notes can saturate
      * one part, so reserve the worker for a voice within that part. */
     pris_split_track=(!mc_off && mc_live())?pris_find_pair():0;
@@ -2822,18 +2822,18 @@ static __attribute__((noinline)) void mix_block(int32_t *out, uint32_t n)   /* (
     t1 = MC_TICKS();
     prf_blk[PRF_SEQ] = t1 - t0;                          /* (0.9.14) PROFILE: the sequencer and the block's set-up */
     if (!c1j
-#if TONO_PRIS_STUDY && FELUCCA_DUAL_CORE
+#if AMBPLUS && FELUCCA_DUAL_CORE
         && !pris_split_track
 #endif
     )
         fx_run0(n);                                     /* (0.6.75) the buses here: one core */
-#if TONO_PRIS_STUDY && FELUCCA_DUAL_CORE
+#if AMBPLUS && FELUCCA_DUAL_CORE
     track_t *paired = pris_split_track;
 #endif
     for (i = 0; i < NPART; i++) {
         if (!((c1m >> i) & 1u))
             mix_part_m0(&trk[i], n);
-#if TONO_PRIS_STUDY && FELUCCA_DUAL_CORE
+#if AMBPLUS && FELUCCA_DUAL_CORE
         /* After the second PRIS note has joined, the worker is free again.
          * Render a following active part while the main core mixes its peers.
          * Drum parts share a kit, so leave them together on the main core. */
@@ -2846,7 +2846,7 @@ static __attribute__((noinline)) void mix_block(int32_t *out, uint32_t n)   /* (
         }
 #endif
     }
-#if TONO_PRIS_STUDY && FELUCCA_DUAL_CORE
+#if AMBPLUS && FELUCCA_DUAL_CORE
     /* A note may have ended in env_tick before a worker could be started. */
     if(pris_split_track)fx_run0(n);
 #endif

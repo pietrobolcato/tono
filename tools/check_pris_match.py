@@ -31,7 +31,7 @@ def main():
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as temp:
         binary, render = Path(temp) / "audition", Path(temp) / "PRIS.wav"
-        subprocess.run([os.environ.get("CC", "cc"), "-O2", "-w", "-DTONO_PRIS_STUDY=1",
+        subprocess.run([os.environ.get("CC", "cc"), "-O2", "-w",
                         "-Ibuild/gen", "-Ifirmware/src", "tools/audition_ambo.c",
                         "-lm", "-o", str(binary)], cwd=ROOT, check=True)
         for note, approved in APPROVED_PCM.items():

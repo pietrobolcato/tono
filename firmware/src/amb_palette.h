@@ -102,13 +102,7 @@ static const amb_recipe_t amb_texture_patches[] = {
   AR("Abstract Rain",11,0,32,92,100,70,3,117),
   AR("True Rain",11,0,30,88,102,37,0,124)
 };
-/* Same playable bank on both roles; keep existing role-local patch numbers stable. */
-#define AMBO(id,name,rate,atk,rel,chor,rev) \
-    AR("AMBO " #name,ENGI_AMBO,AMBO_##id,atk,rel,91,rev,0,106),
-static const amb_recipe_t amb_ambo_patches[] = {
-#include "amb_ambo_bank.def"
-};
-#undef AMBO
+static const amb_recipe_t amb_pris_patch=AR("AMBO PRIS",ENGI_AMBO,AMBO_PRIS,47,124,91,24,0,106);
 #undef A22
 #undef AR
 static const struct { const amb_recipe_t *patches; unsigned count; } amb_bank[] = {
@@ -122,31 +116,20 @@ static const struct { const amb_recipe_t *patches; unsigned count; } amb_bank[] 
 static unsigned amb_patch_count(unsigned role)
 {
     /* SAMPLE historically stores a recipe index, its source lives in E0. */
-    if(role<2)return amb_bank[role].count + AMBO_COUNT;
+    if(role<2)return amb_bank[role].count + AMBO_PRIS_SLOT + 1;
     if(role==7)return NELEM(amb_lead_patches);
     return role<NELEM(amb_bank)?amb_bank[role].count:8;
 }
-/* Leave seven old research slots addressable by saved songs. In the picker
- * and random role changes, show the player's shortlist in its listening order. */
+/* The picker is contiguous. Saved songs retain the historical PRIS slot. */
 static unsigned amb_playable_patch_count(unsigned role)
-{return amb_patch_count(role)-(role<2?7:0);}
+{return role<2?amb_bank[role].count+1:amb_patch_count(role);}
 static unsigned amb_playable_patch(unsigned role,unsigned index)
-{
-    if(role<2 && index>=amb_bank[role].count+8){
-        unsigned n=index-amb_bank[role].count;
-        return amb_bank[role].count+(n==8?AMBO_MOON:n+7);
-    }
-    return index;
-}
+{return role<2 && index==amb_bank[role].count?index+AMBO_PRIS_SLOT:index;}
 static unsigned amb_playable_position(unsigned role,unsigned patch)
-{
-    if(role>=2 || patch<amb_bank[role].count+8)return patch;
-    unsigned n=patch-amb_bank[role].count;
-    return amb_bank[role].count+(n<16?8:n-7);
-}
+{return role<2 && patch>=amb_bank[role].count?amb_bank[role].count:patch;}
 static const amb_recipe_t *amb_recipe(unsigned role,unsigned patch)
 {
-    if(role<2 && patch>=amb_bank[role].count)return &amb_ambo_patches[patch-amb_bank[role].count];
+    if(role<2 && patch>=amb_bank[role].count)return &amb_pris_patch;
     if(role==7)return &amb_lead_patches[patch];
     return &amb_bank[role<6?role:5].patches[patch];
 }

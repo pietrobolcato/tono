@@ -27,10 +27,10 @@ static void place(unsigned k, unsigned role, unsigned patch, unsigned level)
 static void fixture(FILE *f, int four)
 {
     static const uint8_t bass[16]={36,0,0,43,0,36,0,46,36,0,43,0,39,0,0,43};
-    place(0,0,amb_bank[0].count+AMBO_PRIS,88);
-    place(1,1,amb_bank[1].count+AMBO_DAWN,77);
-    place(2,four?0:3,four?amb_bank[0].count+AMBO_OMNS:19,65);
-    place(3,four?1:4,four?amb_bank[1].count+AMBO_H963:0,60);
+    place(0,0,amb_bank[0].count+AMBO_PRIS_SLOT,88);
+    place(1,1,four?amb_bank[1].count+AMBO_PRIS_SLOT:0,77);
+    place(2,four?0:3,four?amb_bank[0].count+AMBO_PRIS_SLOT:19,65);
+    place(3,four?1:4,four?amb_bank[1].count+AMBO_PRIS_SLOT:0,60);
     for(unsigned k=0;k<4;k++){
         amb_layer_t *l=&amb.layer[k];
         l->generated=1;
@@ -85,12 +85,12 @@ static void comparison_slot(FILE *f, const unsigned patches[4])
 
 int main(int argc,char **argv)
 {
-    unsigned patches[4]={AMBO_PRIS,AMBO_H639,AMBO_ADUB,AMBO_KAZE};
+    unsigned patches[4]={AMBO_PRIS_SLOT,AMBO_PRIS_SLOT,AMBO_PRIS_SLOT,AMBO_PRIS_SLOT};
     int is_compare=(argc==3 || argc==7) && !strcmp(argv[1],"compare");
     if(is_compare && argc==7)for(unsigned k=0;k<4;k++){
         char *end;
         unsigned long value=strtoul(argv[2+k],&end,10);
-        if(!argv[2+k][0] || *end || value>=AMBO_COUNT)return 2;
+        if(!argv[2+k][0] || *end || value!=AMBO_PRIS_SLOT)return 2;
         patches[k]=(unsigned)value;
     }
     int is_chord=argc==4 && !strcmp(argv[1],"chord");
@@ -98,7 +98,7 @@ int main(int argc,char **argv)
     int is_note=is_held || (argc==5 && !strcmp(argv[1],"note"));
     if(!is_note && !is_chord && !is_compare && (argc!=3 || (strcmp(argv[1],"mix") && strcmp(argv[1],"four"))))return 2;
     unsigned id=(is_chord || is_note)?(unsigned)atoi(argv[2]):0;
-    if(id>=AMBO_COUNT)return 2;
+    if((is_chord || is_note) && id!=AMBO_PRIS_SLOT)return 2;
     memset(amb_nor,255,sizeof amb_nor); ui_power_on(); amb_init(); amb_fixture_scene(AMB_SCENE_GARDEN);
     setup_space();
     FILE *f=fopen(argv[argc-1],"wb");if(!f)return 1;

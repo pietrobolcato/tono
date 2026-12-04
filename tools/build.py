@@ -209,16 +209,9 @@ def build_loader():
 HOT_FNS = ("mix_block", "mix_part_m0", "fx_run0", "perf_begin", "perf_pre", "perf_block", "perf_master", "slicer_bus")
 
 if os.environ.get("AMBPLUS") == "1":
-    # The two-core Tono workload spends its render budget in the synth parts,
-    # performance controls and shared plate. Keep the one-core FX fallback in XIP.
-    HOT_FNS = ("mix_block", "mix_part_m0", "events_block", "sf_render", "amb_output",
-               "pl_render", "amb_prepare", "dx_run", "amb_eq_channel")
-
-
-if os.environ.get("TONO_PRIS_STUDY") == "1":
-    # The polyphonic study needs hot RAM for the voice scheduling path.
-    # The layer EQ can execute from the ordinary read-only program region.
-    HOT_FNS = tuple(name for name in HOT_FNS if name not in ("amb_eq_channel", "sf_render")) + ("pris_carrier",)
+    # Keep the two-core Tono mixer and PRIS oscillator in hot RAM.
+    HOT_FNS = ("mix_block", "mix_part_m0", "events_block",
+               "amb_output", "pl_render", "amb_prepare", "dx_run", "pris_carrier")
 
 
 def hot_sections(ir):
@@ -264,7 +257,7 @@ def audio_sections(ir, reach):
 
 def build_app():
     flags = [*CFLAGS, "-Ifirmware/hal", "-Ifirmware/src", "-Ibuild/gen"]
-    for flag in ("TONO_PRIS_STUDY", "AMBPLUS", "FELUCCA_FLASH", "FELUCCA_OTA", "FELUCCA_OTA_DRYRUN", "FELUCCA_OTA_RAMONLY", "FELUCCA_CDC",
+    for flag in ("AMBPLUS", "FELUCCA_FLASH", "FELUCCA_OTA", "FELUCCA_OTA_DRYRUN", "FELUCCA_OTA_RAMONLY", "FELUCCA_CDC",
                  "FELUCCA_UART", "FELUCCA_UAC", "FELUCCA_UAC_TONE", "FELUCCA_UAC_48K", "FELUCCA_ICONS", "FELUCCA_SLICE", "FELUCCA_FM4",
                  "FELUCCA_CDC_DEFAULT"):
         v = os.environ.get(flag)    # unset: the default in firmware/src/felucca.c
