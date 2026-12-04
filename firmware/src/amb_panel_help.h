@@ -15,6 +15,7 @@ static unsigned amb_param_hint(const amb_layer_t *l,unsigned id)
         if(d==&LOFI_VAR)return H_vary_the_formula;
         if(d==&LOFI_FALGO || d==&LOFI_ALGO)return H_choose_a_sound_formula;
     }
+    if(l->engine==ENGI_AMBO && id>=P_E0)return H_ambo_color+id-P_E0;
     if(l->engine==ENGI_AMB_A22 && id>=P_E0){
 
         return id>=P_E1 && id<=P_E4?(l->base[P_E0]>=8?H_oscillator_shape:H_strength_of_the_attack)+id-P_E1:0;

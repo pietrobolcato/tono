@@ -62,7 +62,25 @@ static int32_t fm6_lfo_v[NTRK], fm6_lfo_d[NTRK]; /* this block's LFO value and d
  * FM6 operators, A22 voices, and decoded acoustic blocks have disjoint lifetimes. */
 #if AMBPLUS
 #include "a22/a22_dsp.h"
-static union { fm6_note_t fm[FM6_POLY]; A22Part a22; uint8_t acoustic[4][256]; } voice_bank[NTRK];
+typedef struct { uint32_t phase; int16_t mid,side; } ambo_control_t;
+typedef union {
+    ambo_control_t partial[12];
+#if TONO_PRIS_STUDY
+    /* PRIS updates its slow motion curves in groups. Cache the nine-bit
+     * level of each partial in the existing per-voice scratch space. */
+    struct { uint8_t lo[64], hi[8], rows[2][8]; uint16_t frame; } pris;
+#endif
+} ambo_voice_controls_t;
+/* AMBO uses A22's existing stereo output. Its slower oscillator controls
+ * fit wholly before the output in the same per-track working memory. */
+_Static_assert(sizeof(ambo_voice_controls_t)*NVOICE <= __builtin_offsetof(A22Part,side),
+               "AMBO controls overlap the stereo bus");
+static union {
+    fm6_note_t fm[FM6_POLY];
+    A22Part a22;
+    ambo_voice_controls_t ambo[NVOICE];
+    uint8_t acoustic[4][256];
+} voice_bank[NTRK];
 _Static_assert(sizeof(voice_bank[0].acoustic) <= sizeof(fm6_note_t)*FM6_POLY, "acoustic cache exceeds the existing voice bank");
 _Static_assert(sizeof(A22Part) <= sizeof(fm6_note_t)*FM6_POLY, "A22 exceeds the existing voice bank");
 #define FM6_NOTES(track_index) voice_bank[(track_index)].fm

@@ -215,6 +215,12 @@ if os.environ.get("AMBPLUS") == "1":
                "pl_render", "amb_prepare", "dx_run", "amb_eq_channel")
 
 
+if os.environ.get("TONO_PRIS_STUDY") == "1":
+    # The polyphonic study needs hot RAM for the voice scheduling path.
+    # The layer EQ can execute from the ordinary read-only program region.
+    HOT_FNS = tuple(name for name in HOT_FNS if name not in ("amb_eq_channel", "sf_render")) + ("pris_carrier",)
+
+
 def hot_sections(ir):
     """HOT_FNS' definitions in the optimised IR given section ".hot_text.<name>"; (the IR, how many found)"""
     found = 0
@@ -258,7 +264,7 @@ def audio_sections(ir, reach):
 
 def build_app():
     flags = [*CFLAGS, "-Ifirmware/hal", "-Ifirmware/src", "-Ibuild/gen"]
-    for flag in ("AMBPLUS", "FELUCCA_FLASH", "FELUCCA_OTA", "FELUCCA_OTA_DRYRUN", "FELUCCA_OTA_RAMONLY", "FELUCCA_CDC",
+    for flag in ("TONO_PRIS_STUDY", "AMBPLUS", "FELUCCA_FLASH", "FELUCCA_OTA", "FELUCCA_OTA_DRYRUN", "FELUCCA_OTA_RAMONLY", "FELUCCA_CDC",
                  "FELUCCA_UART", "FELUCCA_UAC", "FELUCCA_UAC_TONE", "FELUCCA_UAC_48K", "FELUCCA_ICONS", "FELUCCA_SLICE", "FELUCCA_FM4",
                  "FELUCCA_CDC_DEFAULT"):
         v = os.environ.get(flag)    # unset: the default in firmware/src/felucca.c

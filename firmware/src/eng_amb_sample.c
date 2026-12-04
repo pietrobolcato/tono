@@ -108,7 +108,7 @@ static void amb_field_decode(unsigned bank,const uint8_t *src,unsigned id,int16_
     previous=(previous&0x3333u)+((previous>>2)&0x3333u);
     previous=(previous+(previous>>4))&0x0f0fu;
     unsigned count=(previous+(previous>>8))&31u;
-    unsigned full=(mask>>within)&1u,wide=bank==1?2:3;
+    unsigned full=(mask>>within)&1u,wide=2;
     unsigned bits=full?wide:1, magnitude=(1u<<(bits-1))-1u;
     const uint8_t *block=src+offsets[bank][group]+within*4+(wide*8-2)*count;
     int value=(int8_t)block[0]*256,old=value,step=field_scale[block[1]&63];

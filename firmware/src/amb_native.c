@@ -348,6 +348,18 @@ static void amb_fill_patch(amb_layer_t *l,unsigned key,unsigned k,unsigned role,
         l->base[P_FRES]=63;l->base[P_ED_FLT]=58;l->base[P_GLIDE]=42;
     }
     if(l->engine==ENGI_SINEFM){l->base[P_CHOR]=0;l->base[P_DRIFT]=127;}
+    if(l->engine==ENGI_AMBO){
+        /* Each captured spectrum already includes its filter colour.
+         * Leave the layer filter open until the performer edits it. */
+        l->base[P_REL]=r->release;
+#if TONO_PRIS_STUDY
+        if(r->preset==AMBO_PRIS){
+            l->base[P_ATK]=2;l->base[P_SUS]=127;l->base[P_REL]=127;
+            l->base[P_CHOR]=0;l->base[P_REV]=8;l->base[P_FCUT]=127;
+        }
+#endif
+        l->base[P_FRES]=l->base[P_LD_FLT]=0;
+    }
     if(l->engine==ENGI_SOFTPULSE){l->base[P_DIST]=l->base[P_CHOR]=0;}
     else if(role==4){l->base[P_E2]=r->color;l->base[P_E3]=38+patch*4;l->base[P_E7]=0;}
     l->lfo_dest=0;l->lfo_depth=0;
@@ -495,7 +507,7 @@ static __attribute__((noinline)) int amb_move_release(unsigned k)
         fm6_slot[dst]=fm6_slot[k];fm6_trim[dst]=fm6_trim[k];fm6_tgen[dst]=fm6_tgen[k];
     }else if(from->engine==ENGI_AMB_SAMPLE){
         amb_pcm_invalidate(dst);
-    }else if(from->engine==ENGI_AMB_A22){
+    }else if(amb_stereo_engine(from->engine)){
         voice_bank[dst].a22=voice_bank[k].a22;
         memcpy(tf_side[dst],tf_side[k],sizeof tf_side[k]);
     }else if(from->engine==7){
@@ -1384,7 +1396,7 @@ static int amb_keep_pad(unsigned k,const uint8_t *notes,unsigned n,unsigned gate
     }
     ambr.held_n[k]=(uint8_t)kept;for(i=0;i<kept;i++)ambr.held[k][i]=keep[i];
     for(i=0;i<n;i++)if(!present[i]){
-        if(ambr.held_n[k] && voices_busy()>=voice_cap())continue;
+        if(ambr.held_n[k] && voice_budget_used(t)>=voice_cap())continue;
         amb_note(k,notes[i],i?55:65,gate);
     }
     ambr.off[k]=gate;return ambr.held_n[k]!=0;
@@ -2181,7 +2193,7 @@ static __attribute__((noinline)) void amb_layer_process(unsigned k,int32_t *b,ui
     /* Drum IMAGE and per-lane sends are corrected after the mono mix. Shape
      * those private side buses too, with independent histories and one gain
      * update, so their correction cannot bypass a layer's EQ. */
-    unsigned a22=trk[k].engine==ENGI_AMB_A22;
+    unsigned a22=amb_stereo_engine(trk[k].engine);
     for(c=0;c<(a22?2u:trk[k].engine==ENGI_DRUM && dx_xon?6u:1u);c++){
         int32_t *buf=c==0?b:a22?voice_bank[k].a22.side:c==1?dx_sl:c==2?dx_sr:dx_sb[c-3];
         amb_eq_channel(buf,n,&low[k][c],&high[k][c],g[k]);
@@ -3064,7 +3076,7 @@ static void amb_knob(unsigned knob,int delta)
 /* Keep the displayed recommendation stable until REC. */
 static uint8_t amb_auto_sound;
 static unsigned amb_sound_count(unsigned role)
-{return role==5?NELEM(amb_texture_starts)-1:role==6?NELEM(N_AS_SOURCE):amb_patch_count(role);}
+{return role==5?NELEM(amb_texture_starts)-1:role==6?NELEM(N_AS_SOURCE):amb_playable_patch_count(role);}
 
 static unsigned amb_pick_auto_sound(unsigned k,unsigned current)
 {
@@ -3182,7 +3194,7 @@ static void amb_browse_proposal(int delta)
         const amb_layer_t *l=&amb.layer[ambr.edit_layer];
         unsigned current=l->role==6?(l->base[P_E0]):l->patch;
         unsigned count=amb_sound_count(l->role);
-        unsigned position=l->role==5?amb_texture_family(current):current;
+        unsigned position=l->role==5?amb_texture_family(current):amb_playable_position(l->role,current);
         unsigned next=amb_wrap((ambr.proposal==255?position:ambr.proposal)+delta,count+1);
         if(next==count)amb_auto_sound=amb_pick_auto_sound(ambr.edit_layer,current);
         ambr.proposal=(next==position)?255:(uint8_t)next;
@@ -4314,7 +4326,7 @@ static const char *amb_saved_voicing(const amb_layer_t *l,unsigned choice)
         unsigned sound=l->role==6?l->base[P_E0]:l->patch;
         /* Legacy menus predate the two appended Pad and Sample choir entries. */
         static const uint8_t old_roles[]={0,28,42,63,83,92,124,143};
-        if((l->role==0 && sound>=AMB_PAD_LOWER_CHOIR) || (l->role==6 && sound>=AMB_LOWER_CHOIR_SOURCE))return 0;
+        if(l->engine==ENGI_AMBO || (l->role==0 && sound>=AMB_PAD_LOWER_CHOIR) || (l->role==6 && sound>=AMB_LOWER_CHOIR_SOURCE))return 0;
         id=(amb_old_sound_menus[old_roles[l->role]+sound]>>(slot*5))&31;
     }
     return id && id<NELEM(amb_voicing)?amb_voicing[id].name:0;

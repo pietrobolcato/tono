@@ -66,7 +66,7 @@ def main(path):
     sine = [round(32767 * math.sin(2 * math.pi * i / 1024)) for i in range(1025)]
     quarter = sine[:257]
     assert sine == quarter + quarter[-2::-1] + [-x for x in quarter[1:]] + [-x for x in quarter[-2::-1]]
-    L += ["#if AMBPLUS", 'static int16_t SINE[1025];']
+    L += ["#if AMBPLUS", '#if TONO_PRIS_STUDY', 'static int16_t SINE[1280];', '#else', 'static int16_t SINE[1025];', '#endif']
     slopes = [b-a for a,b in zip(quarter, quarter[1:])]
     bends = [b-a for a,b in zip(slopes, slopes[1:])] + [0]
     assert min(bends) >= -8 and max(bends) < 8
@@ -88,7 +88,7 @@ def main(path):
     second = [b-a for a,b in zip(first,first[1:])]
     third = [b-a for a,b in zip(second,second[1:])]
     assert all(-128 <= d <= 127 for d in third)
-    L += ["#if AMBPLUS", 'static uint32_t PITCH_OCT[192];']
+    L += ["#if AMBPLUS", '#if TONO_PRIS_STUDY', 'static uint32_t PITCH_OCT[192] __attribute__((section(".tone_curves")));', '#else', 'static uint32_t PITCH_OCT[192];', '#endif']
     L += arr("PITCH_DIFF", "int8_t", third)
     L += ["static void tono_init_pitch(void) {",
           f"    uint32_t pitch={oct_[0]}, step={first[0]}, curve={second[0]};",
@@ -179,7 +179,7 @@ def fm6_tables():
           "    for(unsigned i=0;i<=256;i++){",
           "        SINE[i]=SINE[512-i]=sine; SINE[512+i]=SINE[1024-i]=-sine;",
           "        if(i<256){sine+=increment;increment+=((SINE_BENDS[i/2]>>(4*(i&1)))&15)-8;}",
-          "    }",
+          "    }", "#if TONO_PRIS_STUDY", "    for(unsigned i=1;i<256;i++)SINE[i+1024]=SINE[i];", "#endif",
           f"    int32_t value=0, slope={first[0]}, curve={second[0]};",
           "    for(unsigned i=0;i<1025;i++){",
           "        FM6_EXP2[i]=value;",

@@ -26,7 +26,7 @@ static void amb_filter_process(unsigned k,int32_t *b,unsigned n,unsigned setting
     unsigned pos=amb_scope_fill;
     int capture=amb_scope_target==k+1 && amb_scope_page==5 && pos<AMB_SCOPE_N;
     if(mode){
-        int a22=trk[k].engine==ENGI_AMB_A22;
+        int a22=amb_stereo_engine(trk[k].engine);
         unsigned channels=a22?2:trk[k].engine==ENGI_DRUM && dx_xon?6:1;
         int a=coefficient[setting&15];
         static const uint8_t pitch[]={20,29,38,48,57,66,71,75,80,85,89,94,99,108,117,127};

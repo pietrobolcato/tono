@@ -209,7 +209,7 @@ static __attribute__((noinline)) void amb_knee_block(track_t *t,int32_t *b,unsig
     /* Match a 4096-unit reference rather than letting drive act as volume. */
     int makeup=(4096<<14)/amb_monitor_curve(16*gain);
     int tone=t->p[P_DTONE];
-    int32_t *side=t->engine==ENGI_AMB_A22?voice_bank[t-trk].a22.side:0;
+    int32_t *side=amb_stereo_engine(t->engine)?voice_bank[t-trk].a22.side:0;
     int drum_image=t->engine==ENGI_DRUM && (dx_xon&1u);
     int32_t low_l=t->dist_lp1,low_r=t->dist_lp2;
     for(unsigned i=0;i<n;i++){
@@ -2260,7 +2260,7 @@ static inline __attribute__((always_inline)) void mix_part(track_t *t, uint32_t 
             lq = duck_ramp(l0 >> 8, mp_lvl[ti] >> 8, &dl);
 #if AMBPLUS
         if(amb_monitor_active && !(mix_skip & (1u<<ti)) && !(pf.mute & (1u<<ti)))
-            amb_monitor_part(c1,b,t->engine==ENGI_AMB_A22?voice_bank[ti].a22.side:0,n,l0,(mp_lvl[ti]-l0)>>CTL_LOG2,t->p[P_PAN]);
+            amb_monitor_part(c1,b,amb_stereo_engine(t->engine)?voice_bank[ti].a22.side:0,n,l0,(mp_lvl[ti]-l0)>>CTL_LOG2,t->p[P_PAN]);
 #endif
 #if AMBPLUS
         uint32_t fx_start=gen_start?PRF_T():0;
@@ -2293,7 +2293,7 @@ static inline __attribute__((always_inline)) void mix_part(track_t *t, uint32_t 
             amb_trem_mix(ti,n,&level,&dlevel,&left,&dleft,&right,&dright);
             lq=level;dl=dlevel;gl=left;dgl=dleft;gr=right;dgr=dright;
         }
-        if(t->engine==ENGI_AMB_A22)
+        if(amb_stereo_engine(t->engine))
             amb_a22_stereo(voice_bank[ti].a22.side,ol,or_,n,lq,dl,gl,dgl,gr,dgr,pm0,pm1);
 #endif
         int32_t lq0=lq, gl0=gl, gr0=gr;       /* uin_mix shares the final ramps. */
@@ -2804,6 +2804,12 @@ static __attribute__((noinline)) void mix_block(int32_t *out, uint32_t n)   /* (
         return;
     }
 #endif
+#if TONO_PRIS_STUDY && FELUCCA_DUAL_CORE
+    /* Normally whole parts are distributed. Two PRIS notes can saturate
+     * one part, so reserve the worker for a voice within that part. */
+    pris_split_track=(!mc_off && mc_live())?pris_find_pair():0;
+    if(!pris_split_track)
+#endif
     if (!mc_off && mc_live()) {                         /* (0.6.71) core 1 at its parts meanwhile; (0.6.75) and the buses */
         c1m = mc_split(mc_fx_tk + 4u * MC_VW);
         if ((c1m || prf.rest_ph < 6u) &&               /* (0.9.16: no parts for it and the buses at rest: no job, the
@@ -2815,11 +2821,35 @@ static __attribute__((noinline)) void mix_block(int32_t *out, uint32_t n)   /* (
     }
     t1 = MC_TICKS();
     prf_blk[PRF_SEQ] = t1 - t0;                          /* (0.9.14) PROFILE: the sequencer and the block's set-up */
-    if (!c1j)
+    if (!c1j
+#if TONO_PRIS_STUDY && FELUCCA_DUAL_CORE
+        && !pris_split_track
+#endif
+    )
         fx_run0(n);                                     /* (0.6.75) the buses here: one core */
-    for (i = 0; i < NPART; i++)
+#if TONO_PRIS_STUDY && FELUCCA_DUAL_CORE
+    track_t *paired = pris_split_track;
+#endif
+    for (i = 0; i < NPART; i++) {
         if (!((c1m >> i) & 1u))
             mix_part_m0(&trk[i], n);
+#if TONO_PRIS_STUDY && FELUCCA_DUAL_CORE
+        /* After the second PRIS note has joined, the worker is free again.
+         * Render a following active part while the main core mixes its peers.
+         * Drum parts share a kit, so leave them together on the main core. */
+        if (paired == &trk[i] && !pris_split_track) {
+            for (unsigned k = i + 1; k < trk_live; k++) {
+                if (!trk[k].v[0].active || trk[k].engine == ENGI_DRUM) continue;
+                if (mc_run(mc_job, (1u << k) | n << 8)) { c1j = 1; c1m = 1u << k; }
+                break;
+            }
+        }
+#endif
+    }
+#if TONO_PRIS_STUDY && FELUCCA_DUAL_CORE
+    /* A note may have ended in env_tick before a worker could be started. */
+    if(pris_split_track)fx_run0(n);
+#endif
     if (c1j) {
         t0 = MC_TICKS();
         i = (uint32_t)mc_wait();

@@ -107,6 +107,8 @@ static const uint8_t *amb_variation_menu(const amb_layer_t *l)
         amb_pad_voicings,amb_drone_voicings,amb_bell_voicings,amb_bass_voicings,
         amb_drum_voicings,amb_texture_voicings,amb_sample_voicings,amb_lead_voicings
     };
+    static const amb_voicing_menu_t ambo={V_HALO};
+    if(l->engine==ENGI_AMBO)return ambo;
     return menus[l->role][l->role==6?l->base[P_E0]:l->patch];
 }
 static unsigned amb_variation_count(const amb_layer_t *l)

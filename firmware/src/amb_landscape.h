@@ -265,7 +265,7 @@ static int amb_role_proposal(unsigned k,unsigned dice,uint8_t *role,uint8_t *pat
     for(unsigned n=0;n<8;n++){
         unsigned r=(dice+n)&7;
         if(!(options&(1u<<r)))continue;
-        *role=r;*patch=r==6?(dice>>16)%13:(dice>>8)%amb_patch_count(r);
+        *role=r;*patch=r==6?(dice>>16)%13:amb_playable_patch(r,(dice>>8)%amb_playable_patch_count(r));
         return 1;
     }
     return 0;

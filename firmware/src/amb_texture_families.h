@@ -28,5 +28,5 @@ static unsigned amb_texture_member(unsigned id,unsigned index)
 }
 static unsigned amb_sound_from_browser(unsigned role,unsigned index)
 {
-    return role==5?amb_texture_members[amb_texture_starts[index]]:index;
+    return role==5?amb_texture_members[amb_texture_starts[index]]:amb_playable_patch(role,index);
 }

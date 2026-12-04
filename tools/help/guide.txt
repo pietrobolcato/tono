@@ -10,7 +10,7 @@ Train Ride is the default. First PLAY seeds the ride. Tempo sets speed. 64 bars 
 Preview a role with ALGO and confirm with REC. A new role starts its own pattern at the same layer level.
 [sound]
 ALGO picks a sound. PRESETS browses its voicings. Texture families list members first, then voicings of the current member. REC applies. HOME cancels.
-Shape oscillators before the filter and FX. Lower Choir and Upper Choir are synthesized ensembles in Pad and Sample.
+Shape oscillators before the filter and FX. Pad and Drone can play any AMBO sound. PRIS carries its bloom across chord changes. Choir ensembles also appear in Pad and Sample.
 The live spectrum shows the synth sound from low to high. The curve shows how the filter shapes frequencies around cutoff.
 Set how this layer plays its notes and where it sits in stereo.
 Balance the drum voices inside this kit before changing the whole layer level.
@@ -610,3 +610,13 @@ Phrase uses your pitches and rhythm. Chord starts each written note and adds rep
 Choose Phrase or Chord. Rests and velocities follow your steps. Off plays the written melody.
 [manual_hits]
 Choose two to four notes inside each written step, including the original attack.
+
+[ambo_color]
+Tilt the balance between the low and high tones.
+Set how strongly each partial swells while you hold a note.
+Set how far the individual tones wander in pitch.
+Raise the patch's filtered air behind the pitched tones.
+Set the level of the lower partials.
+Set the level of the middle partials.
+Set the level of the highest partials.
+Set the speed of the swells and pitch movement.

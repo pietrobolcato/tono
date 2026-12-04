@@ -21,7 +21,11 @@ static int rain_bed(unsigned j)
 static int rain_detail(unsigned index)
 {
     int level=wet_level[index>>7]*WET_UNIT;
-    return ((wet_detail[index>>3]>>(index&7))&1)?level:-level;
+    unsigned group=index>>8, bit=1u<<((index>>3)&31);
+    unsigned mask=wet_literal_mask[group];
+    if(!(mask&bit))return wet_full_mask[group]&bit ? level : -level;
+    unsigned pos=wet_offset[group]+__builtin_popcount(mask&(bit-1));
+    return (wet_literal[pos]>>(index&7))&1 ? level : -level;
 }
 
 /* Randomly scatter recorded splashes over a continuous air and water bed.

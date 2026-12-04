@@ -14,7 +14,7 @@ from scipy.signal import resample_poly
 HERE = Path(__file__).resolve().parent
 SCALES = [2 * round(16 * 2 ** (i / 8)) for i in range(64)]
 SCALES_ARRAY = np.array(SCALES)
-CUTS = [("harbour", 0, 3300, 8, 3, 0.23), ("subway", 1.25, 5250, 6.5, 2, 0)]
+CUTS = [("harbour", 0, 1600, 8, 2, 0.85), ("subway", 1.25, 5250, 6.5, 2, 0)]
 
 
 def compress(x, bits, threshold):
