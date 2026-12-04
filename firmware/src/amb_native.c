@@ -189,7 +189,7 @@ static unsigned amb_global_index(unsigned page)
 static const char *const AMB_MOOD[7] = {"homeward","warmer","brighter","suspended","deeper","open","darker"};
 #include "amb_nostalgic.h"
 _Static_assert(sizeof(amb_piece_t)==1440 && AMB_VERSION==5, "upgrade embedded song before changing format");
-enum { AMB_SCENE_GARDEN = 11, AMB_SCENE_INN = 12, AMB_SCENE_TIDE_ATLAS = 14, AMB_SCENE_LAST_TRAM = 16, AMB_SCENE_FIRST_FERRY = 17, AMB_SCENE_EVENING_ARRAY, AMB_SCENE_FUMAROLE, AMB_SCENE_WINDOW_LIGHT, AMB_SCENE_LINEN_AND_BOW, AMB_SCENE_UMBRA_MERIDIAN, AMB_SCENE_LONG_LEE, AMB_SCENE_EMBER_MERIDIAN, AMB_SCENE_COLD_DESERT, AMB_SCENE_303_FELLOWS, AMB_SCENE_ANALOG_DAYS, AMB_SCENE_ANALOG_WARM, AMB_SCENE_NIGHT_WIRE, AMB_SCENE_BLUE_HOUR, AMB_SCENE_KILN, AMB_SCENE_PIECE_A, AMB_SCENE_PIECE_B, AMB_SCENE_GLASS_LANDING, AMB_SCENE_NIGHT_BUS, AMB_SCENE_COUNT };
+enum { AMB_SCENE_GARDEN = 11, AMB_SCENE_INN = 12, AMB_SCENE_TIDE_ATLAS = 14, AMB_SCENE_LAST_TRAM = 16, AMB_SCENE_FIRST_FERRY = 17, AMB_SCENE_EVENING_ARRAY, AMB_SCENE_FUMAROLE, AMB_SCENE_WINDOW_LIGHT, AMB_SCENE_LINEN_AND_BOW, AMB_SCENE_UMBRA_MERIDIAN, AMB_SCENE_LONG_LEE, AMB_SCENE_EMBER_MERIDIAN, AMB_SCENE_COLD_DESERT, AMB_SCENE_303_FELLOWS, AMB_SCENE_ANALOG_DAYS, AMB_SCENE_ANALOG_WARM, AMB_SCENE_NIGHT_WIRE, AMB_SCENE_BLUE_HOUR, AMB_SCENE_KILN, AMB_SCENE_PIECE_A, AMB_SCENE_PIECE_B, AMB_SCENE_GLASS_LANDING, AMB_SCENE_NIGHT_BUS, AMB_SCENE_BLUE_PLATFORM, AMB_SCENE_AME, AMB_SCENE_COPPER_DIAL, AMB_SCENE_YORU, AMB_SCENE_LAST_BUS_EAST, AMB_SCENE_LAMPS, AMB_SCENE_COUNT };
 /* Each factory title can carry two lines of preview copy. */
 #define AMB_SONG(name, line1, line2) name "\0" line1 "\0" line2
 /* Archived recipes remain addressable by their original IDs in the host
@@ -225,7 +225,13 @@ static const char *const AMB_SCENE[] = {
     AMB_SONG("Solar A","Round sub and slow brass","beneath rising strings"),
     AMB_SONG("Solar B","Two choirs over the same bass","and a dark sustained pad"),
     AMB_SONG("Glass Landing","Nylon harp rises and returns","over linen, cello and piano"),
-    AMB_SONG("Night Bus","A descending dub bass","with offbeat keys and brushes")
+    AMB_SONG("Night Bus","A descending dub bass","with offbeat keys and brushes"),
+    AMB_SONG("The Blue Platform","Acid, dust drums","PLNT and LEFT"),
+    AMB_SONG("Ame no Oto","Rain song","Piano and brushes"),
+    AMB_SONG("Copper Dial","Dub bass and Wurli","KAZE and PLNT"),
+    AMB_SONG("Yoru ga Akeru","Dawn song","Harp and choir"),
+    AMB_SONG("Last Bus East","Acid and brushes","KODA drone"),
+    AMB_SONG("Lamps on the Water","Rhodes and tines","PRIS and DEEP")
 };
 #undef AMB_SONG
 #undef AMB_ARCHIVED
@@ -714,6 +720,7 @@ static void amb_auto_tick(void)
 #include "amb_303_fellows.h"
 #include "amb_analog_days.h"
 #include "amb_memory_songs.h"
+#include "amb_songbook.h"
 static void amb_make_scene(amb_piece_t *p,unsigned scene)
 {
 #ifdef AMB_RETAIN_ARCHIVED_SCENES
@@ -761,6 +768,8 @@ static void amb_make_scene(amb_piece_t *p,unsigned scene)
 #else
     unsigned requested=scene;
 #endif
+    unsigned songbook=requested-AMB_SCENE_BLUE_PLATFORM;
+    if(songbook<NELEM(amb_songbook))requested=amb_songbook[songbook].scene;
     scene=requested;
     if(requested==AMB_SCENE_LINEN_AND_BOW)scene=AMB_SCENE_WINDOW_LIGHT;
     if(requested==AMB_SCENE_UMBRA_MERIDIAN || requested==AMB_SCENE_EMBER_MERIDIAN)scene=AMB_SCENE_TIDE_ATLAS;
@@ -858,6 +867,7 @@ static void amb_make_scene(amb_piece_t *p,unsigned scene)
     if(requested==AMB_SCENE_ANALOG_DAYS || requested==AMB_SCENE_ANALOG_WARM)
         amb_analog_days(p,requested==AMB_SCENE_ANALOG_WARM);
     if(requested>=AMB_SCENE_NIGHT_WIRE)amb_memory_song(p,requested-AMB_SCENE_NIGHT_WIRE);
+    if(songbook<NELEM(amb_songbook))amb_songbook_parts(p,songbook);
 }
 static const uint8_t recall_mix_ids[]={
     G_BPM,G_SWING,G_DFDBK,G_DCOLOR,G_DMIX,G_RSIZE,G_RDAMP,G_CRATE,G_CDEPTH,
@@ -981,6 +991,13 @@ static void amb_stage_factory(unsigned scene)
     amb_load_take=0;amb_load_controls=1;
     amb_make_scene(&amb_pending,scene);
     amb_pending_song.compact=amb_factory_controls;
+    if(scene>=AMB_SCENE_BLUE_PLATFORM){
+        amb_pending_song.compact.walk[0]=0;
+        if(scene==AMB_SCENE_AME || scene==AMB_SCENE_YORU){
+            unsigned dawn=scene==AMB_SCENE_YORU;
+            str_cpy(uta_pending[dawn?3:0],uta_phrases[dawn?5:3],UTA_CAP);
+        }
+    }
     if(scene==AMB_SCENE_GLASS_LANDING || scene==AMB_SCENE_NIGHT_BUS){
         amb_arp_t *a=&amb_pending_song.compact.arp[0];
         int night=scene==AMB_SCENE_NIGHT_BUS;
@@ -3196,9 +3213,9 @@ static void amb_rec(void)
         unsigned p=ambr.piece_preview;ambr.preset_position=(uint8_t)p;
         if(p<AMB_SCENE_COUNT){
             amb_pending_ready=0;amb_stage_factory(p);
-            /* A confirmed factory recall is a new take. A slot recall keeps
-             * its stored seed. The default at power-on remains reproducible. */
-            if(p!=AMB_SCENE_INN)amb_pending.policy.seed=amb_hash(amb_pending.policy.seed+fm1_ms+0x9e3779b9u*(++ambr.factory_take));
+            /* These six listening pieces reopen on the take they were written for.
+             * The other generative factory arrangements draw a fresh seed. */
+            if(p!=AMB_SCENE_INN && p<AMB_SCENE_BLUE_PLATFORM)amb_pending.policy.seed=amb_hash(amb_pending.policy.seed+fm1_ms+0x9e3779b9u*(++ambr.factory_take));
             if(song.playing)amb_queue_recall();
             else amb_start_factory(p);
         }else amb_recall(p-AMB_SCENE_COUNT);

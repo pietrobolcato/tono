@@ -3,6 +3,7 @@ import argparse
 from pathlib import Path
 import sys
 import numpy as np
+from ambo_tuning import pitch_fields, shimmer_step
 
 PATCHES = "PRIS ZERO PLNT RAIN DEEP LAMP KODA LEFT A432 H174 H639 H741 H963 OMNS JAHO KAZE".split()
 FULL = {"PRIS","A432","H963","DEEP","ZERO"}
@@ -32,6 +33,15 @@ def pack_gains(row):
         payload |= v<<pos
         pos+=widths[i//4]
     return bytes([widths[0]|(widths[1]<<4),widths[2]|(widths[3]<<4),widths[4]])+payload.to_bytes((pos+7)//8,"little")
+
+
+def gain_index(offsets):
+    # Store the exact deviation from the closest constant record stride.
+    # This keeps random access to any oscillator at audio rate.
+    stride=min(range(1,40),key=lambda n:max(abs(v-k*n) for k,v in enumerate(offsets)))
+    residues=[v-k*stride for k,v in enumerate(offsets)]
+    assert all(-128 <= v <= 127 for v in residues)
+    return stride,residues
 
 
 def main(study,outfile):
@@ -82,21 +92,23 @@ def main(study,outfile):
                 flags=((steps+4)<<4)|(rem+8)
                 quant=round(delta*2**32/44100)
                 assert quant<1<<24
+                ratio,r1=pitch_fields(name,len(meta),ratio,r1)
                 data=[ratio,r1,round(phase/(2*np.pi)*2**32),round(beat/(2*np.pi)*2**32),
                       quant|(flags<<24),round(speed/44100*2**32),round(4096*65536/(44100*np.clip(.24+85/(hz+90),.20,.87)))]
                 meta.append("{"+",".join(str(x)+"u" for x in data)+"}")
             strongest=np.argsort(powers)[::-1]
             ensemble_mask=np.zeros(len(ids),dtype=np.uint8)
             ensemble_mask[strongest[:32]]=1
+            stride_bytes,residues=gain_index(gain_offsets)
             gains.extend(b'\0\0')
             emit(fp,"ambo_mode_t",prefix+"mode",meta)
-            for typ,var,data in (("uint8_t","gain",gains),("uint16_t","go",gain_offsets),
+            for typ,var,data in (("uint8_t","gain",gains),("int8_t","go",residues),
                     ("uint8_t","motion",stream),("uint16_t","mo",offsets),("uint8_t","scale",qscale),
                     ("int8_t","weights",np.rint(factors/scales).astype(int).flatten()),
                     ("uint16_t","means",np.rint(mean*1024).astype(int)),("uint8_t","chord",strongest[:20]),("uint8_t","ensemble",np.packbits(ensemble_mask,bitorder="little"))):
                 emit(fp,typ,prefix+var,data)
             desc.append("{"+",".join(prefix+k for k in ("mode","gain","go","motion","mo","scale","weights","means","chord","ensemble"))
-                        +f",{step0},{len(ids)},{axes},{block}"+"}")
+                        +f",{shimmer_step(name,step0)},{len(ids)},{axes},{block},{stride_bytes}"+"}")
     with outfile.open("a") as fp:emit(fp,"ambo_model_t","ambo_models",desc)
 
 

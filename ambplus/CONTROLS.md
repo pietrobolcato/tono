@@ -6,6 +6,10 @@ On a Pad or Drone layer, open **EDIT → SOUND**, turn ALGORITHM to an **AMBO** 
 
 Each AMBO sound can play up to four notes within the shared voice budget. A full-detail sound played on its own uses up to 64 moving harmonics, and a compact sound uses up to 32. Extra notes use the strongest 20 harmonics, or eight if the CPU is already busy when they start. Under load, a full-detail lead in an ensemble eases down to its strongest 32 harmonics and opens up again when it plays alone. Four compact layers can each play their own lead. Auto keeps the composition’s rhythm and rests.
 
+**AMBO factory songs.** From HOME, turn PRESETS past Night Bus to The Blue Platform, Ame no Oto, Copper Dial, Yoru ga Akeru, Last Bus East or Lamps on the Water. Press REC to recall and PLAY to start. These six songs start from their listening takes’ seeds. Generated layers keep evolving as they play. On the Uta Choir layer of Ame no Oto or Yoru ga Akeru, open EDIT → SOUND → EDIT to read or change the sung phrase. Edits can be saved to a user slot.
+
+The Songbook trial retunes the internal voices of RAIN, LAMP, A432, H174, H639, H963, JAHO and KAZE to sit over a bass note or chord. Pad and Drone use the same tuning. PLNT and DEEP use their previous ensemble voicings.
+
 The AMBO bank includes PRIS, ZERO, PLNT, RAIN, DEEP, LAMP, KODA, LEFT, A432, H174, H639, H741, H963, OMNS, JAHO and KAZE. Older sample slots recall Kawai Grand for Soft Chime, Lower Choir for Tape Vowel, Ocean Drum for Kiel Harbour and Radio Check for the retired speech clips.
 
 When you recall an earlier AMBO trial song, its retired AMBO patches play PRIS. The stored song changes only when you save it.

@@ -8,7 +8,7 @@ typedef struct {
 typedef struct {
     const ambo_mode_t *mode;
     const uint8_t *gain;
-    const uint16_t *gain_off;
+    const int8_t *gain_residue;
     const uint8_t *motion;
     const uint16_t *motion_off;
     const uint8_t *factors;
@@ -16,9 +16,17 @@ typedef struct {
     const uint16_t *means;
     const uint8_t *chord, *ensemble;
     unsigned step;
-    uint8_t count, axes, block;
+    uint8_t count, axes, block, gain_stride;
 } ambo_model_t;
 #include "amb_hybrid_data.h"
+
+/* Exact random access to the variable-length gain rows. The bank compiler
+ * fits a constant stride and stores the signed residual for every row. */
+static const uint8_t *ambo_gain_record(const ambo_model_t *model,unsigned k)
+{
+    int offset=(int)(k*model->gain_stride)+model->gain_residue[k];
+    return model->gain+offset;
+}
 
 static void ambo_gains(const uint8_t *data,int16_t w[20])
 {
@@ -66,7 +74,7 @@ static void ambo_prepare_cache(track_t *t)
     const ambo_model_t *model=&ambo_models[preset];
     for(unsigned n=0;n<4 && cache->ready<20;n++){
         unsigned i=cache->ready++,k=model->chord[i];
-        ambo_gains(model->gain+model->gain_off[k],cache->gains[i]);
+        ambo_gains(ambo_gain_record(model,k),cache->gains[i]);
         cache->lookup[k]=(uint8_t)(i+1);
     }
 }
@@ -105,7 +113,7 @@ static __attribute__((noinline)) void ambo_prepare_lead(void)
     const ambo_model_t *model=&ambo_models[key-1];
     for(unsigned n=0;n<4 && ambo_lead_ready<model->count;n++){
         unsigned k=ambo_lead_ready++;
-        ambo_gains(model->gain+model->gain_off[k],ambo_lead_row(k));
+        ambo_gains(ambo_gain_record(model,k),ambo_lead_row(k));
     }
 }
 
@@ -309,7 +317,7 @@ static void pris_synthesize(const int16_t *p,voice_t *v,int32_t *out,int32_t *sp
         const int16_t *gains=unpacked;
         if(ambo_lead_key==v->s[3]+1 && k<ambo_lead_ready)gains=ambo_lead_row(k);
         else if(row)gains=cache->gains[row-1];
-        else ambo_gains(model->gain+model->gain_off[k],unpacked);
+        else ambo_gains(ambo_gain_record(model,k),unpacked);
         for(unsigned j=0;j<4;j+=2){
             const int16_t *w=gains+4+2*j;
             int re=(cs*w[0]+sn*w[1])>>15;

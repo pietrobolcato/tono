@@ -48,6 +48,8 @@ The first page explains the screen. Other pages explain the assigned controls, t
 | Chord, Role and Sound proposals | Confirm what changes in the harmony, layer role or patch and when it takes effect |
 | Layer evolution and restore | Apply the Travel rules to a selected layer or restore its settings from the last loaded song |
 
+**AMBO factory songs.** From HOME, turn PRESETS past Night Bus to The Blue Platform, Ame no Oto, Copper Dial, Yoru ga Akeru, Last Bus East or Lamps on the Water. Press REC to recall and PLAY to start. These six songs start from their listening takes’ seeds. Generated layers keep evolving as they play. On the Uta Choir layer of Ame no Oto or Yoru ga Akeru, open EDIT → SOUND → EDIT to read or change the sung phrase. Edits can be saved to a user slot.
+
 **Trying the arpeggiator.** From HOME, turn PRESETS past Solar B to Glass Landing or Night Bus, press REC to recall the song, then PLAY. Select layer 1 and press SEQ. Glass Landing sweeps up and down two octaves on the harp. Night Bus plays its bass from the top of each chord down, advancing when its layer rhythm hits. Press ARP and turn knob 4 to change direction as you listen.
 
 **Playing the paired pieces.** On HOME, browse PRESETS to Solar A and press REC. Press PLAY. Turn PRESETS one click right to Solar B. Choose By layer and 8 bars, then press REC to hear the brass and strings give way to lower and upper choir. One click left from B previews A again.

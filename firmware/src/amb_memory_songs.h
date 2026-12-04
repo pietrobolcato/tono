@@ -25,7 +25,7 @@ static void amb_memory_song(amb_piece_t *p,unsigned index)
         {5,1,86,72,33,6,{{3,12,98,71,0,AMB_ARP,14,22,0},{2,16,71,49,1,2,40,26,-17},
                         {4,2,60,54,1,0,26,6,11},{0,13,48,46,3,0,53,9,22}}}
     };
-    _Static_assert(NELEM(scores)==AMB_SCENE_COUNT-AMB_SCENE_NIGHT_WIRE,"factory song recipes");
+    _Static_assert(NELEM(scores)==AMB_SCENE_BLUE_PLATFORM-AMB_SCENE_NIGHT_WIRE,"factory song recipes");
     const __typeof__(scores[0]) *s=&scores[index];
     amb_policy_init(&p->policy,0x4543484fu+index*997);
     const uint8_t *recipe=amb_generate_recipes[s->recipe].values;

@@ -41,11 +41,30 @@ static void check_old_song(unsigned role,unsigned offset)
     assert(!memcmp(&original,&stored,sizeof stored));
 }
 
+static void check_factory_songbook(void)
+{
+    static const uint8_t bpm[]={88,70,80,64,82,76};
+    static const char *const titles[]={"The Blue Platform","Ame no Oto","Copper Dial",
+                                      "Yoru ga Akeru","Last Bus East","Lamps on the Water"};
+    unsigned previous=AMB_SCENE_NIGHT_BUS, writes=amb_writes;
+    for(unsigned i=0;i<NELEM(bpm);i++){
+        unsigned id=amb_next_piece(previous,1);
+        assert(id==AMB_SCENE_BLUE_PLATFORM+i && !strcmp(amb_scene_text(id),titles[i]));
+        amb_factory(id);
+        assert(amb_valid(&amb) && amb.global[G_BPM]==bpm[i] && !amb_controls.walk[0]);
+        if(id==AMB_SCENE_AME)assert(!strcmp(uta_line(0),"ame no oto"));
+        if(id==AMB_SCENE_YORU)assert(!strcmp(uta_line(3),"yoru ga akeru"));
+        previous=id;
+    }
+    assert(amb_writes==writes);
+}
+
 int main(void)
 {
     memset(amb_nor,255,sizeof amb_nor);
     ui_power_on();amb_init();amb_fixture_scene(AMB_SCENE_GARDEN);
     assert(ENG_AMBO.npresets==16);
+    check_factory_songbook();
     for(unsigned role=0;role<2;role++){
         check_browser(role);
         for(unsigned old=0;old<AMBO_OLD_SLOTS+15;old++)check_old_song(role,old);
