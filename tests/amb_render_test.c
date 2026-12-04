@@ -339,7 +339,7 @@ int main(int argc,char **argv)
     ambr.view=1;ambr.page=1;ambr.bank=0;ambr.edit_layer=0;
     for(role=0;role<NELEM(AMB_ROLE);role++){
         amb_patch(0,role,0);
-        unsigned count=role==6?NELEM(N_AS_SOURCE):amb_patch_count(role);
+        unsigned count=amb_sound_count(role);
         for(unsigned patch=1;patch<count;patch++){
             ambr.proposal=patch;
             ar_frame("sound_proposal",dir,role==0 && patch==1);

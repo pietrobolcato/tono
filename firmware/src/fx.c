@@ -2804,6 +2804,9 @@ static __attribute__((noinline)) void mix_block(int32_t *out, uint32_t n)   /* (
         return;
     }
 #endif
+#if AMBPLUS
+    ambo_prepare_lead();
+#endif
 #if AMBPLUS && FELUCCA_DUAL_CORE
     /* Normally whole parts are distributed. Two PRIS notes can saturate
      * one part, so reserve the worker for a voice within that part. */

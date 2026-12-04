@@ -5,11 +5,11 @@
 static void check_browser(unsigned role)
 {
     unsigned first=amb_bank[role].count;
-    assert(amb_sound_count(role)==first+1+(role==0));
+    assert(amb_sound_count(role)==first+16+(role==0));
     for(unsigned pos=0;pos<amb_sound_count(role);pos++){
         unsigned patch=amb_sound_from_browser(role,pos);
         assert(amb_playable_position(role,patch)==pos);
-        assert((amb_recipe(role,patch)->engine==ENGI_AMBO)==(pos==first));
+        assert((amb_recipe(role,patch)->engine==ENGI_AMBO)==(pos>=first && !(role==0 && pos==first+1)));
     }
     amb_patch(0,role,first-1);
     amb_target(1);
@@ -31,10 +31,10 @@ static void check_old_song(unsigned role,unsigned offset)
     original.layer[0].velocity[6]=88;
     assert(!st_save(amb_object(0),&original,sizeof original));
     int n=amb_read_slot(0);
-    if(offset>=AMBO_OLD_SLOTS){assert(!amb_loadable(&amb_pending,n));return;}
+
     assert(amb_loadable(&amb_pending,n));
     amb_piece_t expected=original;
-    expected.layer[0].patch=first+AMBO_PRIS_SLOT;
+    if(offset<AMBO_OLD_SLOTS)expected.layer[0].patch=first+AMBO_PRIS_SLOT;
     assert(!memcmp(&expected,&amb_pending,sizeof expected));
     amb_piece_t stored;
     assert(st_load(amb_object(0),&stored,sizeof stored)==(int)sizeof stored);
@@ -45,11 +45,18 @@ int main(void)
 {
     memset(amb_nor,255,sizeof amb_nor);
     ui_power_on();amb_init();amb_fixture_scene(AMB_SCENE_GARDEN);
-    assert(ENG_AMBO.npresets==1);
+    assert(ENG_AMBO.npresets==16);
     for(unsigned role=0;role<2;role++){
         check_browser(role);
-        for(unsigned old=0;old<=AMBO_OLD_SLOTS;old++)check_old_song(role,old);
+        for(unsigned old=0;old<AMBO_OLD_SLOTS+15;old++)check_old_song(role,old);
     }
-    puts("One AMBO browser choice per role. Old trial songs migrate in RAM and their stored data stays intact.");
+    static const uint8_t retired[]={0,1,13,15,17,18},replacement[]={4,19,14,14,7,14};
+    for(unsigned i=0;i<NELEM(retired);i++){
+        assert(amb_sample_source(retired[i])==replacement[i]);
+        assert(amb_sample_choices[amb_sample_position(retired[i])]==replacement[i]);
+    }
+    for(unsigned i=0;i<NELEM(amb_sample_choices);i++)
+        assert(amb_sample_source(amb_sample_choices[i])==amb_sample_choices[i]);
+    puts("Sixteen named AMBO choices per role. Old trial songs migrate in RAM and their stored data stays intact.");
     return 0;
 }

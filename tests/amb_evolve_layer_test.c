@@ -20,7 +20,7 @@ static void auto_sound_browser(void)
     amb_target(1);press(B_EDIT);press(B_EDIT);
     assert(amb_sound_picker());
     for(unsigned role=0;role<8;role++){
-        amb_replace_role(0,role,0);
+        amb_replace_role(0,role,amb_sound_from_browser(role,0));
         unsigned count=amb_sound_count(role);
         amb.layer[0].macro[2]=120;
         amb.layer[0].base[P_REV]=123;
@@ -35,7 +35,7 @@ static void auto_sound_browser(void)
         assert(ambr.proposal==count-1);
         amb_browse_proposal(1);
         unsigned choice=amb_auto_sound;
-        assert(ambr.proposal==count && choice>0 && choice<(role==5?amb_patch_count(role):count));
+        assert(ambr.proposal==count && choice!=amb_sound_from_browser(role,0) && choice<(role==6?NELEM(N_AS_SOURCE):amb_patch_count(role)));
         assert(amb_controls.layer_thinning[0]==90 && amb_controls.second[0].depth==70);
         assert(role!=6 || choice!=AMB_MIC_SOURCE);
         assert(!memcmp(&amb,&before,sizeof before));
@@ -77,10 +77,8 @@ static void texture_family_browser(void)
     amb_fixture_scene(AMB_SCENE_GARDEN);
     amb_target(1);press(B_EDIT);press(B_EDIT);
     unsigned families=amb_sound_count(5);
-    assert(families==11 && amb_patch_count(5)==32);
-    unsigned voices[]={22,23,24,29};
-    assert(amb_texture_count(22)==NELEM(voices));
-    for(unsigned i=0;i<NELEM(voices);i++)assert(amb_texture_member(22,i)==voices[i]);
+    assert(families==10 && amb_patch_count(5)==32);
+    assert(amb_texture_count(23)==1 && amb_texture_member(23,0)==23);
     for(unsigned family=0;family<families;family++){
         unsigned head=amb_sound_from_browser(5,family);
         for(unsigned i=0;i<amb_texture_count(head);i++){
@@ -99,8 +97,8 @@ static void texture_family_browser(void)
             }
         }
     }
-    for(unsigned member=0;member<NELEM(seen);member++)assert(seen[member]);
-    printf("All %u texture IDs reachable across %u sound families; silent browse and stable member ID PASS\n",amb_patch_count(5),families);
+    for(unsigned member=0;member<NELEM(seen);member++)assert(seen[member]==(amb_texture_current(member)==member));
+    printf("All %u texture IDs reachable across %u sound families; silent browse and stable member ID PASS\n",(unsigned)NELEM(amb_texture_members),families);
 }
 int main(void)
 {

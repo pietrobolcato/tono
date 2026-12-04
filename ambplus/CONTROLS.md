@@ -1,10 +1,12 @@
 # Tono control card
 
-## AMBO PRIS
+## AMBO Pad and Drone sounds
 
-On a Pad or Drone layer, open **EDIT → SOUND**, turn ALGORITHM to **AMBO PRIS** and press REC. Hold a key to hear the harmonics change. COLOR tilts the spectrum, MOTION sets the depth of the swells, DETUNE changes the beating and AIR adds noise. EDIT opens LOW, MID, HIGH and RATE.
+On a Pad or Drone layer, open **EDIT → SOUND**, turn ALGORITHM to an **AMBO** sound and press REC. Hold a key to hear the harmonics change. COLOR tilts the spectrum, MOTION sets the depth of the swells, DETUNE changes the beating and AIR adds noise. EDIT opens LOW, MID, HIGH and RATE.
 
-PRIS can play up to four notes within the shared voice budget. The first note uses the full spectrum. Extra notes use its strongest moving harmonics. A reused voice carries its bloom into the next chord. Auto keeps the composition’s rhythm and rests.
+Each AMBO sound can play up to four notes within the shared voice budget. A full-detail sound played on its own uses up to 64 moving harmonics, and a compact sound uses up to 32. Extra notes use the strongest 20 harmonics, or eight if the CPU is already busy when they start. Under load, a full-detail lead in an ensemble eases down to its strongest 32 harmonics and opens up again when it plays alone. Four compact layers can each play their own lead. Auto keeps the composition’s rhythm and rests.
+
+The AMBO bank includes PRIS, ZERO, PLNT, RAIN, DEEP, LAMP, KODA, LEFT, A432, H174, H639, H741, H963, OMNS, JAHO and KAZE. Older sample slots recall Kawai Grand for Soft Chime, Lower Choir for Tape Vowel, Ocean Drum for Kiel Harbour and Radio Check for the retired speech clips.
 
 When you recall an earlier AMBO trial song, its retired AMBO patches play PRIS. The stored song changes only when you save it.
 
@@ -152,7 +154,7 @@ Connect the FM-1 directly to the Mac with a USB data cable while running Tono. I
 
 ### Voice sampling
 
-On a Texture layer, browse to Eagle Landed, Radio Check or Moon Address with ALGORITHM and confirm with REC. These repeat at their recorded speed by default. The same recordings are sources in Sample.
+On a Texture layer, browse to Radio Check with ALGORITHM and confirm with REC. It repeats at its recorded speed by default and is also a source in Sample.
 
 On Sample → Sound → Source, select MIC TAKE with ALGORITHM + REC. REC now starts USB capture. Sing one held note and press REC to end early, or let the 1.44-second buffer fill. Recording starts on signal. A second REC confirmation protects an existing take. An empty input keeps the previous recording. The display shows the detected root or the C4 reference for unpitched audio. All Sample layers using MIC TAKE share that song's recording.
 

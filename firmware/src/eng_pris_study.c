@@ -1,7 +1,113 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* PRIS listening build. All oscillators follow the voice's pitch clock. The
+/* AMBO motion bank. All oscillators follow the voice's pitch clock. The
  * slow envelope keys describe synthesized motion; they contain no PCM. */
-#include "amb_pris_study.h"
+typedef struct {
+    uint32_t ratio, shimmer, phase, beat, delta_flags;
+    uint16_t vib, attack;
+} ambo_mode_t;
+typedef struct {
+    const ambo_mode_t *mode;
+    const uint8_t *gain;
+    const uint16_t *gain_off;
+    const uint8_t *motion;
+    const uint16_t *motion_off;
+    const uint8_t *factors;
+    const int8_t *weights;
+    const uint16_t *means;
+    const uint8_t *chord, *ensemble;
+    unsigned step;
+    uint8_t count, axes, block;
+} ambo_model_t;
+#include "amb_hybrid_data.h"
+
+static void ambo_gains(const uint8_t *data,int16_t w[20])
+{
+    const uint8_t *bits=data+3;
+    unsigned pos=0;
+    for(unsigned g=0;g<5;g++){
+        unsigned width=(data[g>>1]>>((g&1u)*4))&15;
+        unsigned mask=(1u<<width)-1;
+        for(unsigned j=0;j<4;j++,pos+=width){
+            const uint8_t *at=bits+(pos>>3);
+            unsigned word=at[0]|((unsigned)at[1]<<8)|((unsigned)at[2]<<16);
+            unsigned u=(word>>(pos&7))&mask;
+            w[4*g+j]=(int)(u>>1)^-(int)(u&1);
+        }
+    }
+}
+
+/* Supporting notes share these 20 oscillators with the lead. Unpack four
+ * rows per block before dispatch; both audio cores then read the same cache.
+ * Release voices from a previous patch may still read their own flash data. */
+typedef struct {
+    int16_t gains[20][20];
+    uint8_t lookup[64], ready, preset_key;
+} ambo_cache_t;
+static ambo_cache_t ambo_even[2];
+static ambo_cache_t ambo_odd[2] __attribute__((section(".pool")));
+
+static ambo_cache_t *ambo_cache_for(track_t *t)
+{
+    unsigned part=(unsigned)(t-trk);
+    return part>=4?0:(part&1)?&ambo_odd[part/2]:&ambo_even[part/2];
+}
+
+static void ambo_prepare_cache(track_t *t)
+{
+    unsigned preset=t->preset;
+    if(preset>=NELEM(ambo_models))return;
+    ambo_cache_t *cache=ambo_cache_for(t);
+    if(!cache)return;
+    if(cache->preset_key!=preset+1){
+        memset(cache->lookup,0,sizeof cache->lookup);
+        cache->ready=0;
+        cache->preset_key=preset+1;
+    }
+    const ambo_model_t *model=&ambo_models[preset];
+    for(unsigned n=0;n<4 && cache->ready<20;n++){
+        unsigned i=cache->ready++,k=model->chord[i];
+        ambo_gains(model->gain+model->gain_off[k],cache->gains[i]);
+        cache->lookup[k]=(uint8_t)(i+1);
+    }
+}
+
+/* A wide lead can play on any layer. Prepare its entire gain table while
+ * both cores are idle between mix jobs. Split the storage between RAM banks.
+ * Other parts playing the same model share these read-only coefficients. */
+static int16_t ambo_lead_low[32][20];
+static int16_t ambo_lead_high[32][20] __attribute__((section(".pool")));
+static uint8_t ambo_lead_key,ambo_lead_ready,ambo_thin_mix;
+
+static int16_t *ambo_lead_row(unsigned k)
+{return k<32?ambo_lead_low[k]:ambo_lead_high[k-32];}
+
+static __attribute__((noinline)) void ambo_prepare_lead(void)
+{
+    unsigned key=0, idle=0, voices=0;
+    for(unsigned k=0;k<NPART;k++){
+        const track_t *t=&trk[k];
+        if(t->engine!=ENGI_AMBO || t->preset>=NELEM(ambo_models))continue;
+        if(!idle)idle=t->preset+1;
+        for(unsigned i=0;i<NVOICE;i++){
+            const voice_t *v=&t->v[i];
+            if(!v->active)continue;
+            voices++;
+            if(!key && !v->s[7] && (unsigned)v->s[3]<NELEM(ambo_models))key=(unsigned)v->s[3]+1;
+        }
+    }
+    /* Latch the lighter ensemble for this chord; avoid pumping as the meter
+     * crosses its threshold. A solitary lead always regains its full spectrum. */
+    if(voices<2)ambo_thin_mix=0;
+    else if(load_tight)ambo_thin_mix=1;
+    if(!key)key=idle;
+    if(!key)return;
+    if(key!=ambo_lead_key){ambo_lead_key=key;ambo_lead_ready=0;}
+    const ambo_model_t *model=&ambo_models[key-1];
+    for(unsigned n=0;n<4 && ambo_lead_ready<model->count;n++){
+        unsigned k=ambo_lead_ready++;
+        ambo_gains(model->gain+model->gain_off[k],ambo_lead_row(k));
+    }
+}
 
 static int pris_exp(unsigned q12)
 {
@@ -57,19 +163,20 @@ static void pris_upsample(pris_pair_t *data,unsigned n)
 }
 /* Decode two adjacent control frames once per key change. Seek points limit
  * the work to three delta frames even when the motion reverses direction. */
-static __attribute__((noinline)) void pris_read_rows(unsigned frame,uint8_t rows[2][8])
+static __attribute__((noinline)) void pris_read_rows(const ambo_model_t *model,unsigned frame,uint8_t rows[2][8])
 {
-    const uint8_t *src=pris_motion_data+pris_keyframes[frame>>2];
-    unsigned pos=frame&3u,bit=0;
-    memcpy(rows[1],src,8);
-    src+=8;
+    unsigned shift=model->block==4?2:4, bytes=model->axes/2;
+    const uint8_t *src=model->motion+model->motion_off[frame>>shift];
+    unsigned pos=frame&(model->block-1u),bit=0;
+    memcpy(rows[1],src,bytes);
+    src+=bytes;
     for(unsigned step=0;step<=pos;step++){
         if(step==pos){
-            memcpy(rows[0],rows[1],8);
-            if(frame==480)return;
-            if(pos==3){memcpy(rows[1],pris_motion_data+pris_keyframes[(frame+1)>>2],8);return;}
+            memcpy(rows[0],rows[1],bytes);
+            if(frame==30u*model->axes)return;
+            if(pos+1==model->block){memcpy(rows[1],model->motion+model->motion_off[(frame+1)>>shift],bytes);return;}
         }
-        for(unsigned d=0;d<16;d++){
+        for(unsigned d=0;d<model->axes;d++){
             unsigned byte=bit>>3;
             unsigned w=(src[byte]|((unsigned)src[byte+1]<<8))>>(bit&7);
             if(!(w&1)){bit++;continue;}
@@ -82,38 +189,66 @@ static __attribute__((noinline)) void pris_read_rows(unsigned frame,uint8_t rows
     }
 }
 
+static __attribute__((noinline)) void pris_finish(voice_t *v,const vmod_t *m,uint64_t clock,
+        uint32_t elapsed,pris_pair_t *grid,int32_t *out,int32_t *spatial,unsigned n,int add,int air)
+{
+    if(!(n&7u))pris_upsample(grid,n);
+    uint32_t rng=(uint32_t)v->s[0];int low=v->s[1],slow=v->s[2];
+    int noise=air*15;
+    if(elapsed<FS)noise=mulq15(noise,32768-pris_exp(elapsed*8u/43u));
+    /* The layer ADSR owns the release for tonal components and air alike. */
+    for(unsigned i=0;i<n;i++){
+        rng=rng*1664525u+1013904223u;
+        low+=(((int)(rng>>16)-32768-low)*28)>>8;
+        slow+=(low-slow)>>4;
+        int mid=voice_amp(grid[i].mid+((low-slow)*noise>>13),m,i);
+        int side=voice_amp(grid[i].side,m,i);
+        out[i]=(add?out[i]:0)+mid;
+        spatial[i]=(add?spatial[i]:0)+side;
+    }
+    clock+=(uint64_t)m->inc*n;
+    v->ph[0]=(uint32_t)clock;v->ph[1]=(uint32_t)(clock>>32);
+    v->s[0]=(int32_t)rng;v->s[1]=low;v->s[2]=slow;v->s[5]=(int32_t)(elapsed+n);
+}
+
 static void pris_synthesize(const int16_t *p,voice_t *v,int32_t *out,int32_t *spatial,
-        unsigned n,const vmod_t *m,ambo_voice_controls_t *scratch,int add)
+        unsigned n,const vmod_t *m,ambo_voice_controls_t *scratch,const ambo_cache_t *cache,int add)
 {
     if(!n)return;
+    const ambo_model_t *model=&ambo_models[(unsigned)v->s[3]];
     pris_pair_t grid[PRIS_GRID_SIZE]={{0,0}};
     uint64_t clock=((uint64_t)v->ph[1]<<32)|v->ph[0];
     uint32_t elapsed=(uint32_t)v->s[5];
     /* Motion keys change at 16 Hz. Stagger the 64 curve reads across
      * four blocks (under 3 ms), and hold their last levels on key-up. */
     unsigned group=(unsigned)v->s[4]&3u;
+    unsigned trim=(unsigned)v->s[4]>>2;
+    if(!v->s[7] && model->count>32){
+        if(ambo_thin_mix){if(trim<128)trim+=8; if(trim>128)trim=128;}
+        else if(trim)trim--;
+    }
     int cold=!elapsed;
     unsigned motion=v->ph[2], frame=motion>>16, frac=(motion>>8)&255;
-    const unsigned span=480u<<16;
-    if(frame>=480){unsigned back=2*span-motion;frame=back>>16;frac=(back>>8)&255;}
+    const unsigned last=30u*model->axes,span=last<<16;
+    if(frame>=last){unsigned back=2*span-motion;frame=back>>16;frac=(back>>8)&255;}
     int motion_axes[16];
     if((cold || v->gate) && (cold || scratch->pris.frame!=frame)){
-        pris_read_rows(frame,scratch->pris.rows);
+        pris_read_rows(model,frame,scratch->pris.rows);
         scratch->pris.frame=(uint16_t)frame;
     }
-    if(cold || v->gate)for(unsigned d=0;d<16;d++){
+    if(cold || v->gate)for(unsigned d=0;d<model->axes;d++){
         int sh=(d&1)*4;
         int a=((scratch->pris.rows[0][d/2]>>sh)&15)-7;
         int b=((scratch->pris.rows[1][d/2]>>sh)&15)-7;
-        motion_axes[d]=((a*256+(b-a)*(int)frac)*pris_factors[d])>>8;
+        motion_axes[d]=((a*256+(b-a)*(int)frac)*model->factors[d])>>8;
     }
     /* Hold the last reached mix of partials when the key is released. */
     if(v->gate){
-        unsigned ticks=(unsigned)v->s[6]+n*(16384u*(59u+p[7]));
+        unsigned ticks=(unsigned)v->s[6]+n*(1024u*model->axes*(59u+p[7]));
         v->s[6]=(int32_t)(ticks%FS);
         v->ph[2]=(motion+ticks/FS)%(2*span);
-        v->s[4]=(int32_t)((group+1)&3u);
     }
+    v->s[4]=(int32_t)((trim<<2)|((group+(v->gate!=0))&3u));
     const int color=p[0]-64+((m->shape-(64<<8))>>8);
     const int band_gain[]={
         clamp(128-color/2+20*(p[4]-3),0,320),
@@ -124,19 +259,21 @@ static void pris_synthesize(const int16_t *p,voice_t *v,int32_t *out,int32_t *sp
     const int flat=p[1]==64 && !color && p[4]==3 && p[5]==3 && p[6]==3;
     const int detune=clamp(p[2]*128/15,0,320);
     const uint32_t origin=(uint32_t)(clock>>20);
-    unsigned count=v->s[7]?NELEM(pris_chord_modes):NELEM(pris_modes);
+    unsigned count=v->s[7]==2?8u:v->s[7]?20u:model->count;
     for(unsigned i=0;i<count;i++){
-        unsigned k=v->s[7]?pris_chord_modes[i]:i;
-        const __typeof__(pris_modes[0]) *mode=&pris_modes[k];
-        unsigned f=mode->ratio[0];
+        unsigned k=v->s[7]?model->chord[i]:i;
+        unsigned atten=trim && !(model->ensemble[k>>3]&(1u<<(k&7)))?trim:0;
+        if(atten==128)continue;
+        const ambo_mode_t *mode=&model->mode[k];
+        unsigned f=mode->ratio;
         uint64_t carrier=(uint64_t)m->inc*f>>20;
         int env;
         if(!cold && (!v->gate || (k&3u)!=group)){
             env=scratch->pris.lo[k]+(((scratch->pris.hi[k>>3]>>(k&7u))&1u)<<8);
         }else{
-            int shape=(int)pris_means[k]*64;
-            const int8_t *weights=pris_weights[k];
-            for(unsigned d=0;d<16;d+=4){
+            int shape=(int)model->means[k]*64;
+            const int8_t *weights=model->weights+k*model->axes;
+            for(unsigned d=0;d<model->axes;d+=4){
                 shape+=weights[d]*motion_axes[d]+weights[d+1]*motion_axes[d+1]
                      +weights[d+2]*motion_axes[d+2]+weights[d+3]*motion_axes[d+3];
             }
@@ -158,64 +295,53 @@ static void pris_synthesize(const int16_t *p,voice_t *v,int32_t *out,int32_t *sp
             unsigned attack=(uint32_t)(((uint64_t)elapsed*mode->attack)>>16);
             env=mulq15(env,32768-pris_exp(attack));
         }
+        if(atten)env=env*(128-(int)atten)>>7;
         if(!env)continue;
         uint32_t beat=mode->beat+elapsed*(mode->delta_flags & 0xffffffu);
         int sn=SINE[beat>>22],cs=SINE[(beat>>22)+256];
         uint32_t vib=mode->phase+elapsed*mode->vib;
         uint32_t bend=(uint32_t)(SINE[vib>>22]*8344);
         int dry[4];
+        int16_t unpacked[20];
+        unsigned row=cache && cache->preset_key==v->s[3]+1?cache->lookup[k]:0;
+        const int16_t *gains=unpacked;
+        if(ambo_lead_key==v->s[3]+1 && k<ambo_lead_ready)gains=ambo_lead_row(k);
+        else if(row)gains=cache->gains[row-1];
+        else ambo_gains(model->gain+model->gain_off[k],unpacked);
         for(unsigned j=0;j<4;j+=2){
-            const int16_t *w=mode->gain+4+2*j;
+            const int16_t *w=gains+4+2*j;
             int re=(cs*w[0]+sn*w[1])>>15;
             int im=(cs*w[2]+sn*w[3])>>15;
             if(detune!=128){re=(re*detune)>>7;im=(im*detune)>>7;}
-            dry[j]=(mode->gain[j]+re)*env/225;
-            dry[j+1]=(mode->gain[j+1]+im)*env/225;
+            dry[j]=(gains[j]+re)*env/225;
+            dry[j+1]=(gains[j+1]+im)*env/225;
         }
         uint32_t phase=mode->phase+bend;
         if(dry[0]||dry[1]||dry[2]||dry[3])
             pris_carrier(grid,n,origin*f+phase,(uint32_t)carrier,dry[0],dry[1],dry[2],dry[3]);
         for(unsigned image=0;image<2;image++){
-            /* 255 denotes a silent image. Otherwise the stored threshold is
-             * the largest envelope for which every gain truncates to zero. */
-            unsigned silent=pris_silent[k][image];
-            if(silent==255 || (unsigned)env<=silent)continue;
-            unsigned ratio=mode->ratio[1];
-            if(image){unsigned step=73539u+((mode->delta_flags>>28)&1u);ratio+=(mode->delta_flags&(2u<<28))?-step:step;}
+            const int16_t *w=gains+12+4*image;
+            int a=w[0]*env/225,b=w[1]*env/225,c=w[2]*env/225,d=w[3]*env/225;
+            if(!(a|b|c|d))continue;
+            unsigned ratio=mode->shimmer;
+            if(image){
+                int shift=(int)(mode->delta_flags>>28)-4;
+                int rem=(int)((mode->delta_flags>>24)&15)-8;
+                ratio+=(unsigned)(shift*(int)model->step+rem);
+            }
             uint64_t freq=(uint64_t)m->inc*ratio>>20;
             if(freq>=0x75000000u)continue;
-            const int8_t *g=mode->wet[image];
-            int w[4]={g[0],g[1],g[2],g[3]};
-            unsigned wide=image?0:((mode->delta_flags>>24)&15u);
-            for(unsigned j=0;wide;wide>>=1,j++)
-                if(wide&1)w[j]+=w[j]<0?256:-256;
             pris_carrier(grid,n,origin*ratio+phase,(uint32_t)freq,
-                         w[0]*env/225,w[1]*env/225,w[2]*env/225,w[3]*env/225);
+                         a,b,c,d);
         }
     }
-    if(!(n&7u))pris_upsample(grid,n);
-    uint32_t rng=(uint32_t)v->s[0];int low=v->s[1],slow=v->s[2];
-    int noise=p[3]*15;
-    if(elapsed<FS)noise=mulq15(noise,32768-pris_exp(elapsed*8u/43u));
-    /* The layer ADSR owns the release for tonal components and air alike. */
-    for(unsigned i=0;i<n;i++){
-        rng=rng*1664525u+1013904223u;
-        low+=(((int)(rng>>16)-32768-low)*28)>>8;
-        slow+=(low-slow)>>4;
-        int mid=voice_amp(grid[i].mid+((low-slow)*noise>>13),m,i);
-        int side=voice_amp(grid[i].side,m,i);
-        out[i]=(add?out[i]:0)+mid;
-        spatial[i]=(add?spatial[i]:0)+side;
-    }
-    clock+=(uint64_t)m->inc*n;
-    v->ph[0]=(uint32_t)clock;v->ph[1]=(uint32_t)(clock>>32);
-    v->s[0]=(int32_t)rng;v->s[1]=low;v->s[2]=slow;v->s[5]=(int32_t)(elapsed+n);
+    pris_finish(v,m,clock,elapsed,grid,out,spatial,n,add,p[3]);
 }
 
 static void pris_render(track_t *t,voice_t *v,int32_t *out,unsigned n,const vmod_t *m)
 {
     pris_synthesize(t->p+P_E0,v,out,voice_bank[t-trk].a22.side,n,m,
-                    &voice_bank[t-trk].ambo[v-t->v],1);
+                    &voice_bank[t-trk].ambo[v-t->v],ambo_cache_for(t),1);
 }
 
 #if FELUCCA_DUAL_CORE
@@ -227,6 +353,7 @@ static unsigned pris_worker_slot;
 static struct {
     voice_t voice;
     ambo_voice_controls_t motion;
+    const ambo_cache_t *cache;
     int16_t control[8];
     vmod_t mod;
 } pris_job;
@@ -240,7 +367,7 @@ static __attribute__((noinline)) track_t *pris_find_pair(void)
         unsigned count=0, highest=0;
         for(unsigned i=0;i<NVOICE;i++){
             const voice_t *v=&t->v[i];
-            if(!v->active || v->s[3]!=AMBO_PRIS)continue;
+            if(!v->active)continue;
             const voice_t *best=&t->v[highest];
             if(!count || v->s[7]<best->s[7] || (v->s[7]==best->s[7] && v->note>best->note))highest=i;
             count++;
@@ -253,11 +380,12 @@ static __attribute__((noinline)) track_t *pris_find_pair(void)
 static void pris_worker(uint32_t n)
 {
     pris_synthesize(pris_job.control,&pris_job.voice,pris_output[0],pris_output[1],
-                    n,&pris_job.mod,&pris_job.motion,0);
+                    n,&pris_job.mod,&pris_job.motion,pris_job.cache,0);
 }
 
 static __attribute__((noinline)) voice_t *pris_dispatch(track_t *t,voice_t *v,const vmod_t *m,unsigned n)
 {
+    pris_job.cache=ambo_cache_for(t);
     pris_job.voice=*v;
     pris_job.motion.pris=voice_bank[t-trk].ambo[v-t->v].pris;
     memcpy(pris_job.control,t->p+P_E0,sizeof pris_job.control);

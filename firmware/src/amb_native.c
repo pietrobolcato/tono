@@ -307,6 +307,7 @@ static const char *const acid_macro[]={"CUTOFF","RES","ENV MOD","DECAY"};
 static void amb_fill_patch(amb_layer_t *l,unsigned key,unsigned k,unsigned role,unsigned patch)
 {
     unsigned i;patch%=amb_patch_count(role);
+    if(role==5)patch=amb_texture_current(patch);
     const amb_recipe_t *r=amb_recipe(role,patch);
     const engine_t *e=ENGINES[role==6?ENGI_AMB_SAMPLE:r->engine];
     const preset_t *pr=&e->presets[role==6?0:r->preset];
@@ -567,7 +568,7 @@ static void amb_patch(unsigned k,unsigned role,unsigned patch)
     amb_controls.melody[k]=0;memset(&melody_pass[k],0,sizeof melody_pass[k]);
     amb_fill_patch(&amb.layer[k],amb.key,k,role,role==6?0:patch);
     if(same_role){layer->mode=mode;layer->density=density;}
-    if(role==6)amb.layer[k].base[P_E0]=patch;
+    if(role==6)amb.layer[k].base[P_E0]=amb_sample_source(patch);
     amb.layer[k].base[P_MUTE]=muted;
     if(!ambr.handoff[k])amb_apply_patch(k);
     ambr.loading=loading;ambr.dirty=1;
@@ -2288,6 +2289,10 @@ static int amb_read_slot(unsigned slot)
      * saved patch ID and the other experimental timbres fall back to PRIS. */
     if(n>=1400 && amb_pending.magic==AMB_MAGIC)for(unsigned k=0;k<4;k++){
         amb_layer_t *l=&amb_pending.layer[k];
+        if(l->engine==ENGI_AMB_SAMPLE && l->base[P_E0]>=0 && l->base[P_E0]<(int)NELEM(N_AS_SOURCE)){
+            l->base[P_E0]=amb_sample_source(l->base[P_E0]);
+            if(l->role==5)l->patch=amb_texture_current(l->patch);
+        }
         if(l->role<2 && l->engine==ENGI_AMBO){
             unsigned first=amb_bank[l->role].count;
             if(l->patch>=first && l->patch<first+AMBO_OLD_SLOTS)
@@ -3050,7 +3055,10 @@ static void amb_knob(unsigned knob,int delta)
         }
         if(id){
             int before=l->base[id];
-            l->base[id]=(int16_t)param_turn(amb_param_desc(l,id),before,delta);
+            if(l->engine==ENGI_AMB_SAMPLE && id==P_E0){
+                int pos=clamp((int)amb_sample_position(before)+delta,0,NELEM(amb_sample_choices)-1);
+                l->base[id]=amb_sample_choices[pos];
+            }else l->base[id]=(int16_t)param_turn(amb_param_desc(l,id),before,delta);
             amb_remember_edit(amb_param_route(id));
         }
     } else if(ambr.view==2) {
@@ -3108,7 +3116,7 @@ static void amb_knob(unsigned knob,int delta)
 /* Keep the displayed recommendation stable until REC. */
 static uint8_t amb_auto_sound;
 static unsigned amb_sound_count(unsigned role)
-{return role==5?NELEM(amb_texture_starts)-1:role==6?NELEM(N_AS_SOURCE):amb_playable_patch_count(role);}
+{return role==5?NELEM(amb_texture_starts)-1:role==6?NELEM(amb_sample_choices):amb_playable_patch_count(role);}
 
 static unsigned amb_pick_auto_sound(unsigned k,unsigned current)
 {
@@ -3230,7 +3238,7 @@ static void amb_browse_proposal(int delta)
         const amb_layer_t *l=&amb.layer[ambr.edit_layer];
         unsigned current=l->role==6?(l->base[P_E0]):l->patch;
         unsigned count=amb_sound_count(l->role);
-        unsigned position=l->role==5?amb_texture_family(current):amb_playable_position(l->role,current);
+        unsigned position=l->role==6?amb_sample_position(current):l->role==5?amb_texture_family(current):amb_playable_position(l->role,current);
         unsigned next=amb_wrap((ambr.proposal==255?position:ambr.proposal)+delta,count+1);
         if(next==count)amb_auto_sound=amb_pick_auto_sound(ambr.edit_layer,current);
         ambr.proposal=(next==position)?255:(uint8_t)next;
@@ -4466,12 +4474,15 @@ static void amb_draw(void)
             if(family>1 && index<family){patch=amb_texture_member(patch,index);index=0;}
             else index+=1-family;
         }else patch=ambr.proposal==amb_sound_count(l->role)?amb_auto_sound:amb_sound_from_browser(l->role,ambr.proposal);
-        unsigned entry=cue_roles[l->role]+amb_playable_position(l->role,patch);
+        unsigned cue=l->role<2 && patch>=amb_bank[l->role].count+AMBO_OLD_SLOTS?amb_bank[l->role].count:amb_playable_position(l->role,patch);
+        unsigned entry=cue_roles[l->role]+cue;
         unsigned card=HELP_GUIDE_COUNT+3*entry+cue_patch_delta[entry]+index;
         static unsigned previous;
         static char cached[HELP_TEXT_CAP];
         if(card!=previous){amb_help_read(overview,cached,card,card);previous=card;}
-        str_cpy(hint,cached,HELP_TEXT_CAP);
+        if(l->role<2 && patch>=amb_bank[l->role].count+AMBO_OLD_SLOTS)
+            str_cpy(hint,"Hold a note to hear its harmonics move.",HELP_TEXT_CAP);
+        else str_cpy(hint,cached,HELP_TEXT_CAP);
     }
     cv_begin(240,147,ABG);
 

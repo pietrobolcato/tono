@@ -140,7 +140,7 @@ int main(void)
     }
     for(role=0;role<6;role++)for(patch=0;patch<amb_patch_count(role);patch++){
         amb_fill_patch(&amb.layer[0],amb.key,0,role,patch);
-        assert(amb.layer[0].patch==patch && amb_valid(&amb));
+        assert(amb.layer[0].patch==(role==5?amb_texture_current(patch):patch) && amb_valid(&amb));
         assert(amb_patch_preset(&amb.layer[0])<ENGINES[amb.layer[0].engine]->npresets);
     }
     /* New Pad selections keep sounding under a held key. Earlier FM Glass

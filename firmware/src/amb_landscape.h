@@ -240,7 +240,7 @@ static void amb_replace_role(unsigned k,unsigned role,unsigned patch)
     while(donor<4 && amb_reset_piece.layer[donor].role!=role)donor++;
     if(donor<4)next=amb_reset_piece.layer[donor];
     amb_fill_patch(&next,amb.key,k,role,role==6?0:patch);
-    if(role==6)next.base[P_E0]=patch;
+    if(role==6)next.base[P_E0]=amb_sample_source(patch);
     amb_landscape_apply(k,&next);
     l->generated=1;l->speed=next.speed;l->follow=next.follow;
     l->swing=next.swing;l->fill=next.fill;l->mutation=next.mutation;
@@ -265,7 +265,7 @@ static int amb_role_proposal(unsigned k,unsigned dice,uint8_t *role,uint8_t *pat
     for(unsigned n=0;n<8;n++){
         unsigned r=(dice+n)&7;
         if(!(options&(1u<<r)))continue;
-        *role=r;*patch=r==6?(dice>>16)%13:amb_playable_patch(r,(dice>>8)%amb_playable_patch_count(r));
+        *role=r;*patch=r==6?amb_sample_source((dice>>16)%13):amb_playable_patch(r,(dice>>8)%amb_playable_patch_count(r));
         return 1;
     }
     return 0;
@@ -381,7 +381,7 @@ static unsigned amb_chapter_sound(unsigned k,unsigned role,int direction,unsigne
     static const uint8_t voices[8][2][4]={
         {{5,15,20,9},{18,22,17,8}},{{3,13,6,8},{9,12,5,2}},
         {{8,5,2,7},{13,14,11,10}},{{7,6,0,3},{1,10,8,9}},
-        {{5,4,6,0},{2,8,7,1}},{{10,7,5,3},{12,15,2,1}},{{3,1,5,11},{4,6,0,8}},{{0,2,3,5},{1,4,2,0}}
+        {{5,4,6,0},{2,8,7,1}},{{10,7,5,3},{12,15,2,1}},{{3,19,5,11},{4,6,2,8}},{{0,2,3,5},{1,4,2,0}}
     };
     const uint8_t *choices=voices[role][direction>0];
     unsigned index=amb_hash(amb.policy.seed+chapter*37+k)&3;

@@ -528,7 +528,7 @@ static uint32_t trk_nvoice(const track_t *t)
     uint32_t c = ENGINES[t->engine]->poly;
 #if AMBPLUS && FELUCCA_DUAL_CORE
     /* A full spectral voice and up to three lighter chord tones. */
-    if(t->engine==ENGI_AMBO && t->preset==AMBO_PRIS)return 4;
+    if(t->engine==ENGI_AMBO)return 4;
 #endif
     if (LOAD_EFF() && t->engine == ENGI_FM6 && c > LITE_FM6_POLY)
         c = LITE_FM6_POLY;
@@ -590,7 +590,7 @@ static uint32_t voices_busy(void)                       /* sounding voices of al
 #if AMBPLUS && FELUCCA_DUAL_CORE
 static __attribute__((noinline)) int pris_budget_voices(const track_t *t)
 {
-    if(t->engine!=ENGI_AMBO || t->preset!=AMBO_PRIS)return 0;
+    if(t->engine!=ENGI_AMBO)return 0;
     unsigned n=0;
     for(unsigned i=0;i<4;i++)n+=t->v[i].active && t->v[i].stage!=4u;
     return (int)n;
@@ -884,7 +884,7 @@ static void voice_start(track_t *t, voice_t *v, uint32_t note, uint32_t vel, int
 #if AMBPLUS
     /* Retuning a live pad reuses its phase, moving spectrum and bloom. A
      * freshly allocated voice still begins with the original slow attack. */
-    if (sounding && e == &ENG_AMBO && t->preset == AMBO_PRIS && v->s[3] == AMBO_PRIS)
+    if (sounding && e == &ENG_AMBO && v->s[3] == t->preset)
         return;
 #endif
     e->note_on(t, v);
@@ -1448,7 +1448,7 @@ static uint32_t track_render(track_t *t, int32_t *out, uint32_t n)
         if (MOD.on)                                     /* the modulation matrix (mod.c) */
             mod_voice(t, v, &m, fsum);
 #if AMBPLUS && FELUCCA_DUAL_CORE
-        if(t==pris_split_track && !worker_voice && v->s[3]==AMBO_PRIS)
+        if(t==pris_split_track && !worker_voice)
             worker_voice=pris_dispatch(t,v,&m,n);
         if(worker_voice!=v)
 #endif

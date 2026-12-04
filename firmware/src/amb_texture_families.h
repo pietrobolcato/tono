@@ -6,10 +6,10 @@ static const uint8_t amb_texture_members[]={
     3,5,8,9,10,21,       /* Paper Grain */
     12,13,14,15,16,19,20,/* Ocean Beads */
     17,18,
-    22,23,24,29,          /* Voices: Eagle Landed, Radio Check, Moon Address, Subway Voice */
-    25,26,28,30,31
+    23,                   /* Radio Check */
+    25,26,30,31
 };
-static const uint8_t amb_texture_starts[]={0,8,14,21,22,23,27,28,29,30,31,32};
+static const uint8_t amb_texture_starts[]={0,8,14,21,22,23,24,25,26,27,28};
 static unsigned amb_texture_family(unsigned id)
 {
     for(unsigned f=0;f+1<NELEM(amb_texture_starts);f++)
@@ -28,5 +28,5 @@ static unsigned amb_texture_member(unsigned id,unsigned index)
 }
 static unsigned amb_sound_from_browser(unsigned role,unsigned index)
 {
-    return role==5?amb_texture_members[amb_texture_starts[index]]:amb_playable_patch(role,index);
+    return role==6?amb_sample_choices[index]:role==5?amb_texture_members[amb_texture_starts[index]]:amb_playable_patch(role,index);
 }

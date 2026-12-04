@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Offline audition. "chord N file.wav" plays identical notes for each preset.
- * "mix file.bin" and "four file.bin" create private emulator fixtures in user slot 1. */
+ * "mix", "four" and "bank" write emulator-only fixtures in user slot 1. */
 #define AMB_MAIN unused_amb_main
 #define AMB_TEST_PRODUCTION_LIBRARY
 #include "../tests/amb_native_test.c"
@@ -49,6 +49,9 @@ static void fixture(FILE *f, int four)
     assert(fwrite(amb_nor,1,sizeof amb_nor,f)==sizeof amb_nor);
 }
 
+static int valid_slot(unsigned slot)
+{return slot==AMBO_PRIS_SLOT || (slot>=AMBO_OLD_SLOTS && slot<AMBO_OLD_SLOTS+NELEM(ambo_presets)-1);}
+
 static void audition(FILE *f, unsigned id, int note, int held)
 {
     place(0,0,amb_bank[0].count+id,91);
@@ -71,11 +74,12 @@ static void audition(FILE *f, unsigned id, int note, int held)
 
 /* A stopped slot for comparison on the target CPU. MIDI channels 1..4
  * play the four patches through exactly the same centred layer settings. */
-static void comparison_slot(FILE *f, const unsigned patches[4])
+static void comparison_slot(FILE *f, const unsigned patches[4], int solo_first)
 {
     for(unsigned k=0;k<4;k++){
         place(k,0,amb_bank[0].count+patches[k],91);
         amb.layer[k].base[P_PAN]=0;
+        if(solo_first && k)amb.layer[k].base[P_MUTE]=1;
         amb_base_revision[k]++;
     }
     assert(amb_valid(&amb));
@@ -90,20 +94,30 @@ int main(int argc,char **argv)
     if(is_compare && argc==7)for(unsigned k=0;k<4;k++){
         char *end;
         unsigned long value=strtoul(argv[2+k],&end,10);
-        if(!argv[2+k][0] || *end || value!=AMBO_PRIS_SLOT)return 2;
+        if(!argv[2+k][0] || *end || !valid_slot((unsigned)value))return 2;
         patches[k]=(unsigned)value;
+    }
+    int is_bank=argc==3 && !strcmp(argv[1],"bank");
+    if(is_bank){
+        const char *const sound[]={"AMBO A432","AMBO H963","AMBO DEEP","AMBO ZERO"};
+        for(unsigned k=0;k<4;k++){
+            unsigned i=0;
+            while(i<NELEM(ambo_presets) && strcmp(ambo_presets[i].name,sound[k]))i++;
+            if(!i || i==NELEM(ambo_presets))return 2;
+            patches[k]=AMBO_OLD_SLOTS+i-1;
+        }
     }
     int is_chord=argc==4 && !strcmp(argv[1],"chord");
     int is_held=argc==5 && !strcmp(argv[1],"held");
     int is_note=is_held || (argc==5 && !strcmp(argv[1],"note"));
-    if(!is_note && !is_chord && !is_compare && (argc!=3 || (strcmp(argv[1],"mix") && strcmp(argv[1],"four"))))return 2;
+    if(!is_bank && !is_note && !is_chord && !is_compare && (argc!=3 || (strcmp(argv[1],"mix") && strcmp(argv[1],"four"))))return 2;
     unsigned id=(is_chord || is_note)?(unsigned)atoi(argv[2]):0;
-    if((is_chord || is_note) && id!=AMBO_PRIS_SLOT)return 2;
+    if((is_chord || is_note) && !valid_slot(id))return 2;
     memset(amb_nor,255,sizeof amb_nor); ui_power_on(); amb_init(); amb_fixture_scene(AMB_SCENE_GARDEN);
     setup_space();
     FILE *f=fopen(argv[argc-1],"wb");if(!f)return 1;
     if(is_chord || is_note)audition(f,id,is_note?atoi(argv[3]):-1,is_held);
-    else if(is_compare)comparison_slot(f,patches);
+    else if(is_compare || is_bank)comparison_slot(f,patches,is_bank);
     else fixture(f,!strcmp(argv[1],"four"));
     return fclose(f);
 }

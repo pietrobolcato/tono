@@ -75,20 +75,17 @@ int main(void)
     /* SAVE captures a pending manual style even before the settle timer. */
     turn(EN_K2,2);press(B_SAVE);turn(EN_SELECT,1);press(B_REC);press(B_REC);
     assert(user[1]==2);seq_stop();
-    /* Decoded reference fingerprints from the 0.56 factory speech bank. */
-    static const uint32_t speech_reference[]={0xd9951794u,0x9b74e45du,0xa7a905afu};
+    /* Decoded Radio Check fingerprint from the 0.56 factory speech bank. */
     amb_sample_seek_init();
-    for(unsigned n=0;n<3;n++){
-        uint32_t hash=2166136261u;
-        const amb_recording_t *r=&amb_recordings[13+n];
-        for(unsigned b=0;b<(r->length+31)/32;b++){
-            const uint8_t *block=r->pcm+b*8;
-            amb_seek_t state=speech_seek[speech_offset[n]+b/2];
-            if(b%2)state=amb_speech_block(block-8,state,0);
-            int16_t out[32];amb_speech_block(block,state,out);
-            for(unsigned i=0;i<32;i++)hash=(hash^(uint8_t)(out[i]/256))*16777619u;
-        }
-        assert(hash==speech_reference[n]);
+    uint32_t hash=2166136261u;
+    const amb_recording_t *r=&amb_recordings[14];
+    for(unsigned b=0;b<(r->length+31)/32;b++){
+        const uint8_t *block=r->pcm+b*8;
+        amb_seek_t state=speech_seek[b/2];
+        if(b%2)state=amb_speech_block(block-8,state,0);
+        int16_t out[32];amb_speech_block(block,state,out);
+        for(unsigned i=0;i<32;i++)hash=(hash^(uint8_t)(out[i]/256))*16777619u;
     }
+    assert(hash==0x9b74e45du);
     puts("Three phrase modes, every factory Generate setup, and lossless strings, flute and speech verified");
 }

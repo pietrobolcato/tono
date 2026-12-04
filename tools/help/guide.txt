@@ -10,7 +10,7 @@ Train Ride is the default. First PLAY seeds the ride. Tempo sets speed. 64 bars 
 Preview a role with ALGO and confirm with REC. A new role starts its own pattern at the same layer level.
 [sound]
 ALGO picks a sound. PRESETS browses its voicings. Texture families list members first. REC applies. On Uta Choir, press REC again for Japanese lyrics.
-Shape oscillators before the filter and FX. Pad and Drone can play AMBO PRIS. Its moving harmonics carry across chord changes. Choir ensembles also appear in Pad and Sample.
+Shape oscillators before the filter and FX. Pad and Drone offer 16 AMBO sounds. Turn ALGORITHM to browse and press REC. Hold a note for motion. Stacked notes share harmonics. Choir ensembles also appear in Pad and Sample.
 The live spectrum shows the synth sound from low to high. The curve shows how the filter shapes frequencies around cutoff.
 Set how this layer plays its notes and where it sits in stereo.
 Balance the drum voices inside this kit before changing the whole layer level.

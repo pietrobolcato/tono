@@ -6,14 +6,26 @@
 #include "amb_pcm_rice.h"
 #include "amb_texture_pcm.h"
 #include "amb_speech.h"
-#include "amb_field_pcm.h"
 #include "amb_take.h"
 #include "amb_choir_cycles.h"
 enum { AMB_TEXTURE_SOURCE = 7, AMB_FIELD_SOURCE = AMB_MIC_SOURCE+1, AMB_LOWER_CHOIR_SOURCE=19, AMB_UPPER_CHOIR_SOURCE };
 static const char *const N_AS_SOURCE[]={"SOFT CHIME","TAPE VOWEL","SOLO VIOLIN","BOWED CELLO","KAWAI GRAND","TENOR SAX","CONCERT FLUTE","OCEAN DRUM","CABASA RUB","GUIRO SCRAPE","SEED SHAKER","RATCHET","BOWED CYMBAL","EAGLE LANDED","RADIO CHECK","MOON SPEECH","MIC TAKE","KIEL HARBOUR","SUBWAY VOICE","LOWER CHOIR","UPPER CHOIR"};
+/* Saved sources retain their historical numbers. Only live recordings appear in the picker. */
+static const uint8_t amb_sample_choices[]={2,3,4,5,6,7,8,9,10,11,12,14,16,19,20};
+static unsigned amb_sample_source(int source)
+{
+    static const uint8_t fallback[]={4,19,2,3,4,5,6,7,8,9,10,11,12,14,14,14,16,7,14,19,20};
+    return fallback[clamp(source,0,NELEM(fallback)-1)];
+}
+static unsigned amb_sample_position(unsigned source)
+{
+    source=amb_sample_source(source);
+    for(unsigned i=0;i<NELEM(amb_sample_choices);i++)if(amb_sample_choices[i]==source)return i;
+    return 0;
+}
 typedef struct {const uint8_t *pcm;unsigned length,root,rate_q16,loop_percent;} amb_recording_t;
 static const amb_recording_t amb_recordings[]={
-    {amb_oct_chime,amb_oct_chime_length,60,2972,24},{amb_oct_vowel,amb_oct_vowel_length,60,2972,24},
+    {0,0,60,2972,0},{0,0,60,2972,0},
     {amb_rice_violin,amb_oct_violin_length,60,14861,29},
     {amb_rice_cello,amb_oct_cello_length,60,17833,12},
     {amb_rice_piano,amb_pcm_piano_length,72,17833,29},
@@ -23,18 +35,17 @@ static const amb_recording_t amb_recordings[]={
     {amb_texture_frames[0],24576,60,8025,9},{amb_texture_frames[1],24576,60,8025,11},
     {amb_texture_frames[2],24576,60,8025,7},{amb_texture_frames[3],24576,60,8025,13},
     {amb_texture_frames[4],24576,60,8025,8},{amb_texture_frames[5],24576,60,8025,12},
-    {speech_eagle,SPEECH_EAGLE_FRAMES,60,7280,0},{speech_radio,SPEECH_RADIO_FRAMES,60,7280,0},
-    {speech_moon,SPEECH_MOON_FRAMES,60,7280,0},{0,0,60,7280,12},
-    {field_harbour,field_harbour_frames,60,field_harbour_rate,0},
-    {field_subway,field_subway_frames,60,field_subway_rate,0},
+    {0,0,60,7280,0},{speech_radio,SPEECH_RADIO_FRAMES,60,7280,0},
+    {0,0,60,7280,0},{0,0,60,7280,12},
+    {0,0,60,7280,0},
+    {0,0,60,7280,0},
     {0,32768,48,12442,0},{0,32768,68,39499,0}
 };
 /* One exact ADPCM seek point per 64 frames. Sequential playback also reuses
  * the state at the end of the even block for its neighbouring odd block. */
 #define SPEECH_SEEKS(pcm) ((sizeof(pcm)/8+1)/2)
 typedef struct { int8_t pred; uint8_t step; } amb_seek_t;
-static amb_seek_t speech_seek[SPEECH_SEEKS(speech_eagle)+SPEECH_SEEKS(speech_radio)+SPEECH_SEEKS(speech_moon)];
-static const unsigned speech_offset[]={0,SPEECH_SEEKS(speech_eagle),SPEECH_SEEKS(speech_eagle)+SPEECH_SEEKS(speech_radio)};
+static amb_seek_t speech_seek[SPEECH_SEEKS(speech_radio)];
 static amb_seek_t amb_speech_block(const uint8_t *block,amb_seek_t state,int16_t *out)
 {
     int pred=state.pred,step=state.step;
@@ -48,13 +59,11 @@ static void amb_sample_seek_init(void)
 {
     for(unsigned k=0;k<NTRK;k++)amb_pcm_invalidate(k);
     AMB_INIT_OFFSETS(flute);
-    AMB_INIT_OFFSETS(chime);
-    AMB_INIT_OFFSETS(vowel);
-    for(unsigned n=0;n<3;n++){
-        const amb_recording_t *r=&amb_recordings[13+n];
+    {
+        const amb_recording_t *r=&amb_recordings[14];
         amb_seek_t state={0,1};
         for(unsigned b=0;b<(r->length+31)/32;b++){
-            if(!(b&1))speech_seek[speech_offset[n]+b/2]=state;
+            if(!(b&1))speech_seek[b/2]=state;
             state=amb_speech_block(r->pcm+8*b,state,0);
         }
     }
@@ -68,8 +77,6 @@ static int amb_recorded_at(unsigned track,unsigned source,const uint8_t *src,uns
 {
     unsigned code;
     switch(source){
-    case 0: code=amb_octet_code(src,amb_oct_chime_offsets,amb_oct_chime_widths,at,amb_oct_chime_period);break;
-    case 1: code=amb_octet_code(src,amb_oct_vowel_offsets,amb_oct_vowel_widths,at,amb_oct_vowel_period);break;
     case 2: code=amb_rice_code(track,source,src,amb_rice_violin_offsets,amb_oct_violin_period,at);break;
     case 3: code=amb_rice_code(track,source,src,amb_rice_cello_offsets,amb_oct_cello_period,at);break;
     case 4: code=amb_rice_code(track,source,src,amb_rice_piano_offsets,amb_pcm_piano_period,at);break;
@@ -95,39 +102,6 @@ static __attribute__((noinline)) int amb_texture_read(unsigned bank,unsigned at)
         x=last+(x-last)*(int)(pos+1)/7;
     }
     return x;
-}
-/* A group directory permits fast seeks in either direction. Quiet background
- * frames carry 16 samples, the foreground carries all 64. */
-static void amb_field_decode(unsigned bank,const uint8_t *src,unsigned id,int16_t out[32])
-{
-    static const uint16_t *const offsets[]={field_harbour_offs,field_subway_offs};
-    static const uint16_t *const flags[]={field_harbour_flags,field_subway_flags};
-    unsigned group=id>>5,within=(id>>1)&15,mask=flags[bank][group];
-    unsigned previous=mask&((1u<<within)-1u);
-    previous-=((previous>>1)&0x5555u);
-    previous=(previous&0x3333u)+((previous>>2)&0x3333u);
-    previous=(previous+(previous>>4))&0x0f0fu;
-    unsigned count=(previous+(previous>>8))&31u;
-    unsigned full=(mask>>within)&1u,wide=2;
-    unsigned bits=full?wide:1, magnitude=(1u<<(bits-1))-1u;
-    const uint8_t *block=src+offsets[bank][group]+within*4+(wide*8-2)*count;
-    int value=(int8_t)block[0]*256,old=value,step=field_scale[block[1]&63];
-    unsigned mode=block[1]>>6,start=(id&1)*32,end=full?start+32:16;
-    int16_t low[16];
-    for(unsigned i=0;i<end;i++){
-        unsigned bit=i*bits, byte=bit>>3;
-        unsigned code=block[2+byte]>>(bit&7);
-        if((bit&7)+bits>8)code|=(unsigned)block[3+byte]<<(8-(bit&7));
-        int pred=mode==3?value:mode==2?(28*value-13*old)>>4:mode==1?value>>1:0;
-        int delta=(1+2*(int)(code&magnitude))*step;
-        old=value;value=clamp(pred+((code&(magnitude+1))?-delta:delta),-32767,32767);
-        if(!full)low[i]=value;
-        else if(i>=start)out[i-start]=value;
-    }
-    if(!full)for(unsigned j=0;j<32;j++){
-        unsigned i=start+j,k=i>>2;int a=low[k],b=low[k+(k<15)];
-        out[j]=a+((b-a)*(int)(i&3))/4;
-    }
 }
 /* The three singers share two periodic vowel spectra. The outer singers drift
  * on opposite sides of the centre pitch. Decode in the sampler's usual blocks
@@ -160,7 +134,7 @@ static const char *const N_AS_STYLE[]={"PAD","DRONE","TEXTURE","ONE-SHOT","ORIGI
 static const char *const N_AS_LOOP[]={"OFF","FORWARD","REVERSE","BOUNCE"};
 static void amb_sample_on(track_t *t,voice_t *v)
 {
-    unsigned src=clamp(t->p[P_E0],0,NELEM(amb_recordings)-1);
+    unsigned src=amb_sample_source(t->p[P_E0]);
     unsigned bank=take_active;
     if(src==AMB_MIC_SOURCE && take_incoming_layers)
         for(unsigned k=0;k<4;k++)if(t==&trk[k] && (take_incoming_layers&(1u<<k)))bank^=1;
@@ -171,7 +145,7 @@ static void amb_sample_on(track_t *t,voice_t *v)
 }
 static void amb_sample_render(track_t *t,voice_t *v,int32_t *out,uint32_t n,const vmod_t *m)
 {
-    unsigned source=clamp(t->p[P_E0],0,NELEM(amb_recordings)-1);
+    unsigned source=amb_sample_source(t->p[P_E0]);
     const amb_recording_t *recording=&amb_recordings[source];
     const uint8_t *src=recording->pcm;
     const amb_take_t *take=&take_banks[v->s[2]&1];
@@ -223,11 +197,10 @@ static void amb_sample_render(track_t *t,voice_t *v,int32_t *out,uint32_t n,cons
                     unsigned id=pos/32,slot=id&1;
                     if(block_id[slot]!=id){
                         if(source>=AMB_LOWER_CHOIR_SOURCE)amb_choir_decode(source-AMB_LOWER_CHOIR_SOURCE,id,decoded[slot]);
-                        else if(source>=AMB_FIELD_SOURCE)amb_field_decode(source-AMB_FIELD_SOURCE,src,id,decoded[slot]);
                         else if(source==AMB_MIC_SOURCE)amb_take_decode(take->block[id],decoded[slot]);
                         else {
                             const uint8_t *block=src+8*id;
-                            amb_seek_t state=speech_seek[speech_offset[source-13]+id/2];
+                            amb_seek_t state=speech_seek[id/2];
                             if(slot)state=block_id[0]==id-1?even_end:amb_speech_block(block-8,state,0);
                             state=amb_speech_block(block,state,decoded[slot]);
                             if(!slot)even_end=state;
@@ -264,7 +237,7 @@ static void amb_sample_render(track_t *t,voice_t *v,int32_t *out,uint32_t n,cons
     if(!m->amp0 && !m->amp1 && !v->gate)v->active=0;
 }
 static const preset_t AMB_SAMPLE_PRESETS[]={
- {"SOFT CHIME",{0,0,0,1,0,100,40,85},{65,90,100,105},0,TAG(PAD),FX(0,25,35,80),0,0},
+ {"SOFT GRAND",{4,0,0,1,0,100,40,85},{65,90,100,105},0,TAG(PAD),FX(0,25,35,80),0,0},
  {"VIOLIN",{2,0,0,1,0,100,24,110},{22,64,115,65},0,TAG(PAD),FX(0,6,8,38),0,0},
  {"CELLO",{3,0,0,1,0,100,24,108},{24,65,115,74},0,TAG(PAD),FX(0,4,8,36),0,0},
  {"GRAND",{4,3,0,0,0,100,8,122},{0,112,45,70},0,TAG(PAD),FX(0,0,6,35),0,0},

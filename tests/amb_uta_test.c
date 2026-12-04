@@ -9,9 +9,9 @@ int main(void)
     ui_power_on();fm6_init();amb_init();
     assert(eng_gone(ENGI_ANIMAL) && eng_live(ENGI_ANIMAL)==ENGI_ANALOG);
     amb_fixture_scene(AMB_SCENE_GARDEN);
-    unsigned last=amb_sound_count(0)-1;
+    unsigned last=amb_playable_position(0,AMB_UTA_SLOT);
     assert(amb_sound_from_browser(0,last)==AMB_UTA_SLOT);
-    assert(amb_playable_position(0,AMB_UTA_SLOT)==last);
+    assert(last<amb_sound_count(0));
     for(unsigned i=0;i<2;i++)amb_patch(i,0,AMB_UTA_SLOT);
     amb_render(FS/8);
     assert(amb_valid(&amb));
