@@ -983,6 +983,11 @@ static void amb_install(const amb_piece_t *p)
         amb_revoice();
     }recall_bars=recall_bar=recall_mask=recall_score_mask=0;ambr.loading=0;ambr.dirty=1;
 }
+static int amb_melody_layer(const amb_layer_t *l)
+{
+    return !l->generated && l->role!=4 && l->role!=5;
+}
+enum { AMB_MELODY_DRIFT = 3 };
 /* Factory arrangements can start with their own editable Travel choices.
  * The same staged control record is used for immediate and bar-boundary recalls. */
 static void amb_stage_factory(unsigned scene)
@@ -993,6 +998,9 @@ static void amb_stage_factory(unsigned scene)
     amb_pending_song.compact=amb_factory_controls;
     if(scene>=AMB_SCENE_BLUE_PLATFORM){
         amb_pending_song.compact.walk[0]=0;
+        for(unsigned k=0;k<4;k++)
+            if(amb_melody_layer(&amb_pending.layer[k]))
+                amb_pending_song.compact.melody[k]=AMB_MELODY_DRIFT;
         if(scene==AMB_SCENE_AME || scene==AMB_SCENE_YORU){
             unsigned dawn=scene==AMB_SCENE_YORU;
             str_cpy(uta_pending[dawn?3:0],uta_phrases[dawn?5:3],UTA_CAP);
@@ -1616,10 +1624,6 @@ static void amb_acid_step(unsigned k,unsigned note,unsigned velocity,unsigned sp
         ambr.held[k][0]=note;ambr.off[k]=gate;
     }else{amb_release(k);amb_note(k,note,velocity,gate);}
 }
-static int amb_melody_layer(const amb_layer_t *l)
-{
-    return !l->generated && l->role!=4 && l->role!=5;
-}
 static int amb_melody_editor(void)
 {
     return ambr.view==1 && ambr.page==4 && ambr.bank && amb_melody_layer(&amb.layer[ambr.edit_layer]);
@@ -1639,7 +1643,7 @@ static void amb_melody_advance(unsigned k)
     struct amb_melody_pass *pass=&melody_pass[k];
     unsigned setting=amb_controls.melody[k],mode=amb_routed(k,ROUTE_MELODY_MODE,amb_melody_mode(k),0,4);
     unsigned interval=2u<<((setting>>2)&3),loop=++pass->loop;
-    if(mode!=3)memset(pass->offset,0,sizeof pass->offset);
+    if(mode!=AMB_MELODY_DRIFT)memset(pass->offset,0,sizeof pass->offset);
     if(loop%interval)return;
     uint8_t used[16];unsigned count=0;
     for(unsigned i=0;i<16;i++)if(amb.layer[k].notes[i])used[count++]=i;
@@ -1648,7 +1652,7 @@ static void amb_melody_advance(unsigned k)
     unsigned amount=clamp(1+(setting>>4),1,count);
     unsigned first=count-amount;
     if(mode==2){first=count>1;amount=count-first;}
-    if(mode==3)first=amb_hash(amb.policy.seed+event+53*k)%count;
+    if(mode==AMB_MELODY_DRIFT)first=amb_hash(amb.policy.seed+event+53*k)%count;
     for(unsigned n=0;n<amount;n++){
         unsigned j=(first+n)%count,slot=used[j],base=amb.layer[k].notes[slot];
         int note=amb_melody_note(k,slot),dir=(event+j)%2?1:-1;
@@ -4430,6 +4434,17 @@ static const char *amb_saved_voicing(const amb_layer_t *l,unsigned choice)
     return id && id<NELEM(amb_voicing)?amb_voicing[id].name:0;
 }
 
+static unsigned amb_sound_cue_card(unsigned role,unsigned patch,unsigned variant)
+{
+    unsigned pos=amb_playable_position(role,patch);
+    if(role<2 && patch>=amb_bank[role].count+AMBO_OLD_SLOTS){
+        if(!variant)return H_ambo_cues+patch-amb_bank[role].count-AMBO_OLD_SLOTS;
+        pos=amb_bank[role].count; /* Octave halo is shared with PRIS. */
+    }
+    unsigned entry=cue_roles[role]+pos;
+    return HELP_GUIDE_COUNT+3*entry+cue_patch_delta[entry]+variant;
+}
+
 static void amb_draw(void)
 {
     if(ambr.control_activity && (int32_t)(fm1_ms-ambr.control_until)>=0){
@@ -4495,15 +4510,11 @@ static void amb_draw(void)
             if(family>1 && index<family){patch=amb_texture_member(patch,index);index=0;}
             else index+=1-family;
         }else patch=ambr.proposal==amb_sound_count(l->role)?amb_auto_sound:amb_sound_from_browser(l->role,ambr.proposal);
-        unsigned cue=l->role<2 && patch>=amb_bank[l->role].count+AMBO_OLD_SLOTS?amb_bank[l->role].count:amb_playable_position(l->role,patch);
-        unsigned entry=cue_roles[l->role]+cue;
-        unsigned card=HELP_GUIDE_COUNT+3*entry+cue_patch_delta[entry]+index;
+        unsigned card=amb_sound_cue_card(l->role,patch,index);
         static unsigned previous;
         static char cached[HELP_TEXT_CAP];
         if(card!=previous){amb_help_read(overview,cached,card,card);previous=card;}
-        if(l->role<2 && patch>=amb_bank[l->role].count+AMBO_OLD_SLOTS)
-            str_cpy(hint,"Hold a note to hear its harmonics move.",HELP_TEXT_CAP);
-        else str_cpy(hint,cached,HELP_TEXT_CAP);
+        str_cpy(hint,cached,HELP_TEXT_CAP);
     }
     cv_begin(240,147,ABG);
 

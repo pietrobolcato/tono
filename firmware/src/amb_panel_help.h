@@ -187,7 +187,7 @@ static void amb_help_read(char *overview,char *hint,unsigned first,unsigned seco
     lcd_sync();
     uint8_t *text=(uint8_t *)cv_px;
     amb_help_reader_t r={0};
-    unsigned next_block=(first>second?first:second)/8+1;
+    unsigned next_block=(first>second?first:second)/HELP_BLOCK_SIZE+1;
     unsigned end=next_block<NELEM(help_blocks)?help_blocks[next_block]:HELP_RAW_SIZE;
     for(unsigned at=0;at<end;){
         unsigned token=amb_help_symbol(&r,help_literal);
@@ -203,8 +203,8 @@ static void amb_help_read(char *overview,char *hint,unsigned first,unsigned seco
     }
     for(unsigned k=0;k<2;k++){
         unsigned id=k?second:first;
-        const char *p=(const char *)text+help_blocks[id/8];
-        for(unsigned skip=id%8;skip;skip--)while(*p++){}
+        const char *p=(const char *)text+help_blocks[id/HELP_BLOCK_SIZE];
+        for(unsigned skip=id%HELP_BLOCK_SIZE;skip;skip--)while(*p++){}
         str_cpy(k?hint:overview,p,HELP_TEXT_CAP);
     }
 }

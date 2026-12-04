@@ -2,7 +2,7 @@
 
 ## AMBO Pad and Drone sounds
 
-On a Pad or Drone layer, open **EDIT → SOUND**, turn ALGORITHM to an **AMBO** sound and press REC. Hold a key to hear the harmonics change. COLOR tilts the spectrum, MOTION sets the depth of the swells, DETUNE changes the beating and AIR adds noise. EDIT opens LOW, MID, HIGH and RATE.
+On a Pad or Drone layer, open **EDIT → SOUND**, turn ALGORITHM to an **AMBO** sound and press REC. The preview describes the proposed sound as you browse. COLOR tilts the spectrum, MOTION sets the depth of the swells, DETUNE changes the beating and AIR adds noise. EDIT opens LOW, MID, HIGH and RATE.
 
 Each AMBO sound can play up to four notes within the shared voice budget. A full-detail sound played on its own uses up to 64 moving harmonics, and a compact sound uses up to 32. Extra notes use the strongest 20 harmonics, or eight if the CPU is already busy when they start. Under load, a full-detail lead in an ensemble eases down to its strongest 32 harmonics and opens up again when it plays alone. Four compact layers can each play their own lead. Auto keeps the composition’s rhythm and rests.
 
@@ -48,7 +48,7 @@ The first page explains the screen. Other pages explain the assigned controls, t
 | Chord, Role and Sound proposals | Confirm what changes in the harmony, layer role or patch and when it takes effect |
 | Layer evolution and restore | Apply the Travel rules to a selected layer or restore its settings from the last loaded song |
 
-**AMBO factory songs.** From HOME, turn PRESETS past Night Bus to The Blue Platform, Ame no Oto, Copper Dial, Yoru ga Akeru, Last Bus East or Lamps on the Water. Press REC to recall and PLAY to start. These six songs start from their listening takes’ seeds. Generated layers keep evolving as they play. On the Uta Choir layer of Ame no Oto or Yoru ga Akeru, open EDIT → SOUND → EDIT to read or change the sung phrase. Edits can be saved to a user slot.
+**AMBO factory songs.** From HOME, turn PRESETS past Night Bus to The Blue Platform, Ame no Oto, Copper Dial, Yoru ga Akeru, Last Bus East or Lamps on the Water. Press REC to recall and PLAY to start. These six songs start from their listening takes’ seeds. The Blue Platform, Ame no Oto and Copper Dial start with a manual melody on layer 1. Yoru ga Akeru has one on layer 4. Each opens in Drift at one note every two loops. Change it under EDIT → PATTERN → Evolve. On the Uta Choir layer of Ame no Oto or Yoru ga Akeru, open EDIT → SOUND → EDIT to read or change the sung phrase. Edits can be saved to a user slot.
 
 **Trying the arpeggiator.** From HOME, turn PRESETS past Solar B to Glass Landing or Night Bus, press REC to recall the song, then PLAY. Select layer 1 and press SEQ. Glass Landing sweeps up and down two octaves on the harp. Night Bus plays its bass from the top of each chord down, advancing when its layer rhythm hits. Press ARP and turn knob 4 to change direction as you listen.
 

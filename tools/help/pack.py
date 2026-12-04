@@ -169,10 +169,12 @@ def main():
     out += tree('literal', literal) + tree('distance', distance)
     out += array('uint8_t', 'help_data', stream)
     out += f'#define HELP_TEXT_CAP {max(map(len, entries)) + 1}\n#define HELP_RAW_SIZE {len(raw)}\n#define HELP_COUNT {len(entries)}\n'
+    block_size = 32
+    out += f'#define HELP_BLOCK_SIZE {block_size}\n'
     offset = 0
     blocks = []
     for i, entry in enumerate(entries):
-        if i % 8 == 0:
+        if i % block_size == 0:
             blocks.append(offset)
         offset += len(entry) + 1
     assert len(raw) < 65536

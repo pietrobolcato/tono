@@ -11,6 +11,21 @@ static void check_browser(unsigned role)
         assert(amb_playable_position(role,patch)==pos);
         assert((amb_recipe(role,patch)->engine==ENGI_AMBO)==(pos>=first && !(role==0 && pos==first+1)));
     }
+    char overview[HELP_TEXT_CAP],cue[HELP_TEXT_CAP],prior[16][HELP_TEXT_CAP];
+    unsigned voices=0;
+    for(unsigned pos=first;pos<amb_sound_count(role);pos++){
+        unsigned patch=amb_sound_from_browser(role,pos);
+        if(amb_recipe(role,patch)->engine!=ENGI_AMBO)continue;
+        unsigned card=amb_sound_cue_card(role,patch,0);
+        amb_help_read(overview,cue,card,card);
+        assert(*cue && !strstr(cue,"Hold a note"));
+        for(unsigned i=0;i<voices;i++)assert(strcmp(prior[i],cue));
+        strcpy(prior[voices++],cue);
+        card=amb_sound_cue_card(role,patch,1);
+        amb_help_read(overview,cue,card,card);
+        assert(!strcmp(cue,"A brighter octave above the original"));
+    }
+    assert(voices==16);
     amb_patch(0,role,first-1);
     amb_target(1);
     ambr.view=1;ambr.page=1;ambr.bank=0;
@@ -54,6 +69,20 @@ static void check_factory_songbook(void)
         assert(amb_valid(&amb) && amb.global[G_BPM]==bpm[i] && !amb_controls.walk[0]);
         if(id==AMB_SCENE_AME)assert(!strcmp(uta_line(0),"ame no oto"));
         if(id==AMB_SCENE_YORU)assert(!strcmp(uta_line(3),"yoru ga akeru"));
+        for(unsigned k=0;k<4;k++){
+            int manual_lead=i<4 && k==(i==3?3u:0u);
+            assert(amb_melody_layer(&amb.layer[k])==manual_lead);
+            assert(amb_controls.melody[k]==(manual_lead?AMB_MELODY_DRIFT:0));
+            if(manual_lead){
+                uint8_t original[16];memcpy(original,amb.layer[k].notes,sizeof original);
+                amb_melody_advance(k);
+                for(unsigned j=0;j<16;j++)assert(amb_melody_note(k,j)==original[j]);
+                amb_melody_advance(k);
+                unsigned changed=0;
+                for(unsigned j=0;j<16;j++)changed+=amb_melody_note(k,j)!=original[j];
+                assert(changed==1 && !memcmp(amb.layer[k].notes,original,sizeof original));
+            }
+        }
         previous=id;
     }
     assert(amb_writes==writes);
