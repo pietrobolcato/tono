@@ -3317,13 +3317,22 @@ static void amb_input(void)
             ambr.train_session_seed=fm1_ticks()|1u;
         ambr.panic=0;transport_req=song.playing?2:1;ambr.dirty=1;
     }
+    /* Help remembers its underlying page. Consume encoder events while
+     * reading it, including the frame that closes the overlay. */
+    if((home && (pressed&(1u<<panel.btn[B_EDIT]))) || ambr.help){
+        if(home && (pressed&(1u<<panel.btn[B_EDIT]))){ambr.help=!ambr.help;ambr.home_used=1;}
+        else if(!home && home0 && !ambr.home_used)ambr.help=0;
+        else if(sel)ambr.help=(uint8_t)(1+amb_wrap(ambr.help-1+sel,amb_help_pages(0)));
+        home0=(uint8_t)home;play0=(uint8_t)play;ambr.dirty|=(sel!=0 || pressed!=0 || !ambr.help);
+        amb_arp_keyboard(0);kb_mask=perf_mask=0;song.rec=0;song.grid=2;return;
+    }
     if(uta_edit){
         unsigned layer=uta_edit-1;
-        if(!amb_uta(&amb.layer[layer]) || (pressed&(1u<<panel.btn[B_HOME]))){
+        if(!amb_uta(&amb.layer[layer]) || (!home && home0 && !ambr.home_used)){
             uta_edit=0;ambr.home_used=1;
         }else if(pressed&(1u<<panel.btn[B_REC]))uta_accept(layer);
         else{
-            uta_cursor=(uint8_t)clamp((int)uta_cursor+sel,0,UTA_CAP-2);
+            uta_cursor=(uint8_t)clamp((int)uta_cursor+sel+deltas[1],0,UTA_CAP-2);
             if(deltas[0])uta_letter(deltas[0]);
             if(pressed&(1u<<panel.btn[B_OCTDN])){
                 for(unsigned i=uta_cursor;i<UTA_CAP-2;i++)uta_draft[i]=uta_draft[i+1];
@@ -3334,16 +3343,7 @@ static void amb_input(void)
                 uta_draft[uta_cursor]=' ';
             }
         }
-        ambr.dirty=1;home0=(uint8_t)home;play0=(uint8_t)play;return;
-    }
-    /* Help remembers its underlying page. Consume encoder events while
-     * reading it, including the frame that closes the overlay. */
-    if((home && (pressed&(1u<<panel.btn[B_EDIT]))) || ambr.help){
-        if(home && (pressed&(1u<<panel.btn[B_EDIT]))){ambr.help=!ambr.help;ambr.home_used=1;}
-        else if(!home && home0 && !ambr.home_used)ambr.help=0;
-        else if(sel)ambr.help=(uint8_t)(1+amb_wrap(ambr.help-1+sel,amb_help_pages(0)));
-        home0=(uint8_t)home;play0=(uint8_t)play;ambr.dirty|=(sel!=0 || pressed!=0 || !ambr.help);
-        amb_arp_keyboard(0);kb_mask=perf_mask=0;song.rec=0;song.grid=2;return;
+        ambr.dirty|=activity!=0 || !uta_edit;home0=(uint8_t)home;play0=(uint8_t)play;return;
     }
     if(home && algo && !ambr.view && ambr.target && !ambr.zen && !ambr.evolve_queued && !ambr.evolve_open){
         ambr.evolve_layer=ambr.target-1;ambr.evolve_open=1;ambr.home_used=1;
@@ -3684,6 +3684,16 @@ static const param_desc_t *amb_knob_value(unsigned knob,char *label,char *value)
 {
     amb_layer_t *l=&amb.layer[ambr.edit_layer]; const param_desc_t *d=0;int v=0;unsigned id=0;
     const char *unit=0;
+    if(uta_edit){
+        if(knob==0){
+            str_cpy(label,"LETTER",16);
+            if(uta_draft[uta_cursor]==' ')str_cpy(value,"Space",24);
+            else {value[0]=uta_draft[uta_cursor];value[1]=0;}
+        }else if(knob==1){
+            str_cpy(label,"POSITION",16);fmt_int(value,uta_cursor+1);
+        }
+        return 0;
+    }
     if(amb_home_alt_active(knob)){
         const char *name;
         v=amb_home_alt(knob,0,&name,&amb_home_meter);str_cpy(label,name,16);
@@ -3988,6 +3998,7 @@ static const char *amb_edit_title(const amb_layer_t *l)
 }
 static const char *amb_guide_title(const amb_layer_t *l)
 {
+    if(uta_edit)return "Japanese lyrics";
     if(amb_proposing())return "Preview";
     if(ambr.view==1)return ambr.page==5?amb_layer_fx_names[ambr.fx%8]:amb_edit_title(l);
     if(ambr.view==2)return ambr.page==3?amb_master_fx_names[ambr.fx%5]:
@@ -3997,6 +4008,7 @@ static const char *amb_guide_title(const amb_layer_t *l)
 
 static unsigned amb_screen_card(const amb_layer_t *l)
 {
+    if(uta_edit)return H_uta_lyrics;
     if(ambr.evolve_open)return H_modal+4;
     if(ambr.reset_pending)return H_modal+3;
     if(ambr.piece_preview!=255)return H_modal;
@@ -4019,6 +4031,7 @@ static unsigned amb_screen_card(const amb_layer_t *l)
     switch(ambr.page){
     case 0:return H_mode;
     case 1:
+        if(amb_uta(l) && !ambr.bank)return H_uta_sound;
         if(l->role==6)return H_sample+(amb_mic_page()?3:ambr.bank);
         return H_sound+(ambr.bank?1+ambr.detail+(ambr.detail==2 && l->role==4):0);
     case 2:return H_env+(l->role==4?1:l->role==6 && l->base[P_E1]==3?2:0);
@@ -4414,23 +4427,6 @@ static void amb_draw(void)
     if(zen_layout || was_zen)dc_frame(zen_layout!=was_zen);
     was_zen=(uint8_t)zen_layout;
     if(zen_layout){amb_draw_zen();return;}
-    if(uta_edit){
-        cv_begin(240,147,ABG);
-        tono_logo(8,6,3,ABG,AINK);amb_text(60,8,"JAPANESE LYRICS",ADIM,16);
-        cv_rect(8,25,224,1,ALINE);
-        amb_text(12,40,"ROMAJI",ADIM,8);
-        for(unsigned i=0;i<UTA_CAP-1;i++){
-            char letter[2]={uta_draft[i],0};
-            int x=15+(i%16)*13,y=63+(i/16)*31;
-            cv_text(x,y,&AF_M,letter,i==uta_cursor?AQUEUE:AINK);
-            if(i==uta_cursor)cv_rect(x,y+17,10,2,AQUEUE);
-        }
-        cv_blit_cells(0,0);cv_begin(240,93,ABG);
-        amb_text(12,6,"SELECT position   K1 letter",AINK,36);
-        amb_text(12,24,"OCT- delete   OCT+ insert",ADIM,36);
-        amb_text(12,48,"REC apply   HOME cancel",AINK,32);
-        cv_blit_cells(0,147);return;
-    }
     /* Both drawing strips leave the final three canvas rows untouched. */
     _Static_assert(240*147*sizeof(*cv_px)+2*HELP_TEXT_CAP<=sizeof cv_px,"Help text scratch");
     char *overview=(char *)(cv_px+240*147),*hint=overview+HELP_TEXT_CAP;
@@ -4539,12 +4535,33 @@ static void amb_draw(void)
     } else {
         amb_display(29,20);
         if(ambr.view==1){
-            cv_text(16,30,&AF_M,amb_edit_title(l),SCOPE_INK);
+            cv_text(16,30,&AF_M,uta_edit?"JAPANESE LYRICS":amb_edit_title(l),SCOPE_INK);
             amb_text(151,35,"L",SCOPE_INK,1);amb_number(158,35,ambr.edit_layer+1,SCOPE_INK);
             amb_text(173,35,AMB_ROLE[l->role],SCOPE_INK,8);
         }else cv_text(16,30,&AF_M,ambr.view==2?(ambr.page==7 && timing_tab==3?"TRAVEL / CALM BREAKS":AMB_GLO[ambr.page]):"SAVE",SCOPE_INK);
         cv_bg=ABG;
-        if(ambr.view==1 && ambr.page==0) {
+        if(uta_edit){
+            amb_text(12,55,"UTA CHOIR",ADIM,12);
+            unsigned end=UTA_CAP-1;
+            while(end>uta_cursor+1u && uta_draft[end-1]==' ')end--;
+            int left=12,y=73;
+            for(unsigned j=0;j<end;j++){
+                char letter[2]={uta_draft[j],0};
+                int width=letter[0]==' '?5:text_w(&AF_M,letter);
+                if(letter[0]!=' ' && (!j || uta_draft[j-1]==' ')){
+                    char word[UTA_CAP];unsigned n=0;
+                    while(j+n<end && uta_draft[j+n]!=' '){word[n]=uta_draft[j+n];n++;}
+                    word[n]=0;
+                    if(left>12 && left+text_w(&AF_M,word)>227){left=12;y+=22;}
+                }
+                if(left+width>227){left=12;y+=22;}
+                cv_text(left,y,&AF_M,letter,j==uta_cursor?AQUEUE:AINK);
+                if(j==uta_cursor)cv_rect(left,y+16,width,2,AQUEUE);
+                left+=width;
+            }
+            int x=amb_nav_item(131,8,"OCT-","Delete",0,amb_nav_active(B_OCTDN));
+            amb_nav_item(131,x,"OCT+","Insert",0,amb_nav_active(B_OCTUP));
+        }else if(ambr.view==1 && ambr.page==0) {
             cv_rect(12,97,83,1,ALINE);if(ambr.proposal!=255)cv_rect(130,97,83,2,TONO_ORANGE);
             amb_text(12,58,ambr.handoff[ambr.edit_layer]?"NEXT":"CURRENT",ADIM,12);amb_text(130,58,"PROPOSED",ADIM,12);
             amb_text(12,78,AMB_ROLE[l->role],AINK,12);amb_text(130,78,ambr.proposal==255?"-":AMB_ROLE[ambr.proposal],AQUEUE,12);
@@ -4913,7 +4930,9 @@ static void amb_draw(void)
     int travel_footer=ambr.view==0 && travel.indicator && !recall_bar && !ambr.help && !proposal;
     const char *notice=0;
     char gain[40]="LAYER GAIN ";
-    if(!ambr.help && !travel_footer){
+    if(uta_edit && !ambr.help){
+        if(ambr.notice[0] && fm1_ms-ambr.notice_ms<2500u)notice=ambr.notice;
+    }else if(!ambr.help && !travel_footer){
         if(ambr.view==1 && ambr.level_feedback_active &&
            ambr.level_feedback_target==ambr.edit_layer+1 && fm1_ms-ambr.level_feedback_ms<1200u){
             fmt_int(gain+11,l->level*100/127);

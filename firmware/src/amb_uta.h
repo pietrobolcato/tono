@@ -50,6 +50,7 @@ static void uta_open(unsigned k)
     uta_draft[UTA_CAP - 1] = 0;
     uta_cursor = 0;
     uta_edit = (uint8_t)(k + 1);
+    ambr.notice[0] = 0;
     ambr.dirty = 1;
 }
 static void uta_letter(int delta)
@@ -63,11 +64,11 @@ static void uta_accept(unsigned k)
 {
     unsigned n = UTA_CAP - 1;
     while (n && uta_draft[n - 1] == ' ') n--;
-    uta_draft[n] = 0;
     if (!n) {
         amb_say("ENTER A LYRIC FIRST");
         return;
     }
+    uta_draft[n] = 0;
     memcpy(uta_live[k], uta_draft, n + 1);
     if (!ambr.handoff[k]) lyr_set(k, uta_live[k]);
     uta_edit = 0;

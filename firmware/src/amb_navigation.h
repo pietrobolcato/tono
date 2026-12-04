@@ -54,6 +54,7 @@ static __attribute__((noinline)) void amb_footer(const amb_layer_t *l)
             counter[end]='/';fmt_int(counter+end+1,count);
             control=NC_SELECT;verb=counter;secondary=B_HOME;action="Close";}
     }
+    else if(uta_edit){control=NC_SELECT;verb="Position";secondary=B_REC;action="Apply";cancel=1;}
     else if(ambr.reset_pending || ambr.view==3 || (amb_generate_page() && ambr.local_preset>AMB_ALL_GENERATE)){
         if(ambr.reset_pending || ambr.overwrite){control=B_REC;verb=ambr.reset_pending?"Restore":"Replace";secondary=B_HOME;action="Cancel";}
         else{control=NC_SELECT;verb="Slot";secondary=B_REC;action="Save";cancel=1;}
@@ -105,7 +106,7 @@ static __attribute__((noinline)) void amb_footer(const amb_layer_t *l)
     if(page){counter[5]=page[0];counter[7]=page[2];secondary=NC_SELECT;action=counter;}
     const char *key=amb_nav_label(control),*second=secondary==NC_NONE?0:amb_nav_label(secondary);
     int knob=control>=NB,second_knob=secondary>=NB;
-    int paging=!ambr.help && !ambr.evolve_open && (ambr.view<3) && control!=B_SCL;
+    int paging=!uta_edit && !ambr.help && !ambr.evolve_open && (ambr.view<3) && control!=B_SCL;
     const char *page_action=ambr.view?"Page":"Ensemble";
     int cancel_width=cancel?amb_nav_width("HOME","Cancel",0):0;
     int page_width=paging?amb_nav_width("SEL",page_action,0):0;
@@ -158,6 +159,14 @@ static void amb_help_shortcut(int y,const char *key,const char *action,int hold,
 }
 static void amb_help_actions(int lower)
 {
+    if(uta_edit){
+        if(lower){
+            amb_help_shortcut(4,"OCT-","Delete character",0,0);
+            amb_help_shortcut(21,"OCT+","Insert space",0,0);
+            amb_help_shortcut(38,"REC","Apply to layer",0,0);
+        }
+        return;
+    }
     if(amb_proposing() || ambr.view==3)return;
     if(!ambr.view){
         if(lower)return;

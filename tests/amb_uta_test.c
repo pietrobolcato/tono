@@ -18,7 +18,14 @@ int main(void)
     assert(!strcmp(lyr_get(0),uta_default));
     ambr.view=1;ambr.page=1;ambr.bank=0;ambr.edit_layer=0;
     press(B_REC);assert(uta_edit==1);
-    turn(EN_K1,1);press(B_HOME);
+    turn(EN_K1,1);turn(EN_K1+1,1);
+    assert(uta_cursor==1);
+    btn_down(B_HOME);frame();press(B_EDIT);btn_up(B_HOME);frame();
+    assert(uta_edit && ambr.help==1 && amb_help_pages(0)==3 && amb_screen_card(&amb.layer[0])==H_uta_lyrics);
+    turn(EN_SELECT,1);assert(ambr.help==2 && uta_cursor==1);
+    turn(EN_SELECT,1);assert(ambr.help==3 && uta_cursor==1);
+    press(B_HOME);assert(!ambr.help && uta_edit && uta_draft[0]=='i');
+    press(B_HOME);
     assert(!uta_edit && !strcmp(lyr_get(0),uta_default));
     ambr.view=1;ambr.page=1;ambr.bank=0;ambr.edit_layer=0;
     press(B_REC);assert(uta_edit==1);
