@@ -74,7 +74,7 @@ Lower Choir and Upper Choir are original synthesized ensembles. Choose them from
 
 ## Saving and computer backups
 
-SAVE writes a song to a user slot. To back up the Tono slots together, make a whole-flash backup in FM-SWITCH. Over USB, Tono 0.93-opt supports device identification, preferences and the legacy JIANT archive. Edit steps and change layer sounds on Tono’s panel.
+SAVE writes a song to a user slot. To back up the Tono slots together, make a whole-flash backup in FM-SWITCH. Over USB, Tono 0.95-opt supports device identification, preferences and the legacy JIANT archive. Edit steps and change layer sounds on Tono’s panel.
 
 ### Uta Choir
 
