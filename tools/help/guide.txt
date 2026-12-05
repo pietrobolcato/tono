@@ -1,6 +1,6 @@
 # Groups occupy consecutive entries. Each line is one card.
 [home]
-Choose Master for the whole mix, or a layer for one instrument. Hold HOME to reposition the level pot at the same gain. Past Night Bus, REC recalls seven AMBO songs through Rain on Glass. Manual melodies start in Drift.
+Choose Master for the whole mix, or a layer for one instrument. Hold HOME to reposition the level pot at the same gain. Past Night Bus, REC recalls eight AMBO songs through Low Tide Glass. Manual melodies start in Drift.
 HOME + REC stops or resumes this layer. Hold HOME to reposition the level pot at the same gain or use the second set of four knobs.
 [ensemble]
 SELECT picks a layer. REC stops or resumes it. Knobs set gains. GEN and FX show one core's time for voices and layer inserts. Shared FX run once for all layers.

@@ -58,9 +58,9 @@ static void check_old_song(unsigned role,unsigned offset)
 
 static void check_factory_songbook(void)
 {
-    static const uint8_t bpm[]={88,70,80,64,82,76,68};
+    static const uint8_t bpm[]={88,70,80,64,82,76,68,66};
     static const char *const titles[]={"The Blue Platform","Ame no Oto","Copper Dial",
-                                      "Yoru ga Akeru","Last Bus East","Lamps on the Water","Rain on Glass"};
+                                      "Yoru ga Akeru","Last Bus East","Lamps on the Water","Rain on Glass","Low Tide Glass"};
     unsigned previous=AMB_SCENE_NIGHT_BUS, writes=amb_writes;
     for(unsigned i=0;i<NELEM(bpm);i++){
         unsigned id=amb_next_piece(previous,1);
@@ -71,7 +71,8 @@ static void check_factory_songbook(void)
         if(id==AMB_SCENE_YORU)assert(!strcmp(uta_line(3),"yoru ga akeru"));
         for(unsigned k=0;k<4;k++){
             int rain=id==AMB_SCENE_RAIN_ON_GLASS;
-            int manual_lead=rain?k<2:i<4 && k==(i==3?3u:0u);
+            int tide=id==AMB_SCENE_LOW_TIDE_GLASS;
+            int manual_lead=tide || (rain?k<2:i<4 && k==(i==3?3u:0u));
             assert(amb_melody_layer(&amb.layer[k])==manual_lead);
             if(rain){
                 static const char *const parts[]={"AMBO RAIN","AMBO PRIS","AMBO H174","AMBO DEEP"};
@@ -79,6 +80,11 @@ static void check_factory_songbook(void)
                 assert(amb_controls.melody[k]==(AMB_MELODY_DRIFT|((k==0?3:1)<<2)));
                 assert(amb.layer[k].generated==(k>=2));
                 assert(amb_controls.arp[0].order==ARP_UP_DOWN && !amb_controls.trem[k].depth);
+            }else if(tide){
+                static const char *const parts[]={"AMBO DEEP","AMBO PLNT","AMBO LAMP","AMBO LEFT"};
+                assert(!strcmp(amb_patch_name(&amb.layer[k]),parts[k]));
+                assert(amb.key==2 && amb_pool()==0x4a9 && !amb.layer[k].generated);
+                assert(amb_controls.melody[k]==(AMB_MELODY_DRIFT|((k==0?3:1)<<2)));
             }else assert(amb_controls.melody[k]==(manual_lead?AMB_MELODY_DRIFT:0));
             if(manual_lead){
                 uint8_t original[16];memcpy(original,amb.layer[k].notes,sizeof original);

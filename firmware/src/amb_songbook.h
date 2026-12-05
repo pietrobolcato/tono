@@ -18,15 +18,18 @@ static const struct {
     {AMB_SCENE_EVENING_ARRAY,76,0,0,0,
         {{2,15,119,2,1,74,-16,0},{0,32,101,2,3,78,11,0},{2,12,98,2,1,64,22,0},{1,47,103,0,3,83,-4,0}}},
     {AMB_SCENE_GLASS_LANDING,68,2,2,0,
-        {{0,62,86,AMB_ARP,1,100,-19,0},{0,32,85,0,2,100,18,0},{0,68,76,1,1,79,10,0},{1,47,92,0,2,79,0,0}}}
+        {{0,62,86,AMB_ARP,1,100,-19,0},{0,32,85,0,2,100,18,0},{0,68,76,1,1,79,10,0},{1,47,92,0,2,79,0,0}}},
+    {AMB_SCENE_FIRST_FERRY,66,2,0,0,
+        {{1,47,85,2,2,100,-3,0},{0,61,71,2,2,100,-20,0},{0,64,90,2,1,100,14,0},{1,50,62,0,2,100,19,0}}}
 };
 _Static_assert(NELEM(amb_songbook)==AMB_SCENE_COUNT-AMB_SCENE_BLUE_PLATFORM,"songbook count");
 
-static void amb_songbook_parts(amb_piece_t *p,unsigned i)
+static __attribute__((noinline,minsize)) void amb_songbook_parts(amb_piece_t *p,unsigned i)
 {
     const __typeof__(amb_songbook[0]) *score=&amb_songbook[i];
     p->global[G_BPM]=score->bpm;
-    if(score->seed_step){
+    const int tide=i==AMB_SCENE_LOW_TIDE_GLASS-AMB_SCENE_BLUE_PLATFORM;
+    if(score->seed_step || tide){
         p->key=score->key;p->scale=score->scale;p->chord=0;
         p->policy.seed^=0x689d29u*score->seed_step;
     }
@@ -37,7 +40,7 @@ static void amb_songbook_parts(amb_piece_t *p,unsigned i)
             amb_fill_patch(l,p->key,k,part->role,part->patch);
             memset(p->layer_eq[k],0,sizeof p->layer_eq[k]);
         }
-        if(score->seed_step)l->base[P_ROOT]=p->key;
+        if(score->seed_step || tide)l->base[P_ROOT]=p->key;
         l->base[P_MUTE]=0;l->base[P_PAN]=part->pan;l->base[P_TRANS]=part->transpose;
         l->level=part->gain;l->mode=part->mode;l->speed=part->speed;
         l->density=part->density;l->generated=1;
@@ -64,19 +67,29 @@ static void amb_songbook_parts(amb_piece_t *p,unsigned i)
         if(i==4)for(unsigned j=0;j<16;j++)kit->velocity[j]=j%4==0?89:j==11?52:66;
         if(i!=1){p->layer[0].base[P_DLY]=i==4?24:29;p->layer[0].base[P_REV]=i==4?15:12;}
     }
-    if(i==AMB_SCENE_RAIN_ON_GLASS-AMB_SCENE_BLUE_PLATFORM){
-        static const struct { uint8_t attack,release,reverb,notes[16]; } rain[]={
-            {23,76,32,{0,62,0,0,0,0,65,0,0,0,0,69,0,0,67,0}},
-            {40,87,42,{0,0,0,57,0,0,0,0,0,64}},
-            {38,81,37,{0,0,0,0,0,57,0,0,0,0,0,0,60}},
-            {45,84,26,{38,0,0,0,0,0,0,0,45}}
+    if(i==AMB_SCENE_RAIN_ON_GLASS-AMB_SCENE_BLUE_PLATFORM || tide){
+        static const struct { uint8_t attack,release,reverb,notes[16]; } quartet[][4]={
+            { /* Rain on Glass */
+                {23,76,32,{0,62,0,0,0,0,65,0,0,0,0,69,0,0,67}},
+                {40,87,42,{0,0,0,57,0,0,0,0,0,64}},
+                {38,81,37,{0,0,0,0,0,57,0,0,0,0,0,0,60}},
+                {45,84,26,{38,0,0,0,0,0,0,0,45}}
+            },
+            { /* Low Tide Glass */
+                {32,65,18,{50,0,0,0,0,0,0,0,50}},
+                {45,69,26,{0,0,69,0,0,0,0,0,0,74}},
+                {13,54,29,{0,0,0,69,0,0,0,0,0,0,65,0,0,62}},
+                {55,72,23,{0,0,0,0,0,62,0,0,0,0,0,0,69}}
+            }
         };
+        if(tide)amb_piece_pool_set(p,0x4a9); /* Minor pentatonic. */
         for(unsigned k=0;k<4;k++){
+            const __typeof__(quartet[0][0]) *part=&quartet[tide][k];
             amb_layer_t *l=&p->layer[k];
-            l->base[P_VOICE]=V_MONO;l->base[P_ATK]=rain[k].attack;
-            l->base[P_REL]=rain[k].release;l->base[P_REV]=rain[k].reverb;l->base[P_DLY]=6;
-            l->generated=k>=2;
-            memcpy(l->notes,rain[k].notes,sizeof l->notes);
+            l->base[P_VOICE]=V_MONO;l->base[P_ATK]=part->attack;
+            l->base[P_REL]=part->release;l->base[P_REV]=part->reverb;l->base[P_DLY]=6;
+            l->generated=!tide && k>=2;
+            memcpy(l->notes,part->notes,sizeof l->notes);
             for(unsigned j=0;j<16;j++)l->velocity[j]=j%4?78+(j*7+k*3)%12:100;
         }
     }

@@ -189,7 +189,7 @@ static unsigned amb_global_index(unsigned page)
 static const char *const AMB_MOOD[7] = {"homeward","warmer","brighter","suspended","deeper","open","darker"};
 #include "amb_nostalgic.h"
 _Static_assert(sizeof(amb_piece_t)==1440 && AMB_VERSION==5, "upgrade embedded song before changing format");
-enum { AMB_SCENE_GARDEN = 11, AMB_SCENE_INN = 12, AMB_SCENE_TIDE_ATLAS = 14, AMB_SCENE_LAST_TRAM = 16, AMB_SCENE_FIRST_FERRY = 17, AMB_SCENE_EVENING_ARRAY, AMB_SCENE_FUMAROLE, AMB_SCENE_WINDOW_LIGHT, AMB_SCENE_LINEN_AND_BOW, AMB_SCENE_UMBRA_MERIDIAN, AMB_SCENE_LONG_LEE, AMB_SCENE_EMBER_MERIDIAN, AMB_SCENE_COLD_DESERT, AMB_SCENE_303_FELLOWS, AMB_SCENE_ANALOG_DAYS, AMB_SCENE_ANALOG_WARM, AMB_SCENE_NIGHT_WIRE, AMB_SCENE_BLUE_HOUR, AMB_SCENE_KILN, AMB_SCENE_PIECE_A, AMB_SCENE_PIECE_B, AMB_SCENE_GLASS_LANDING, AMB_SCENE_NIGHT_BUS, AMB_SCENE_BLUE_PLATFORM, AMB_SCENE_AME, AMB_SCENE_COPPER_DIAL, AMB_SCENE_YORU, AMB_SCENE_LAST_BUS_EAST, AMB_SCENE_LAMPS, AMB_SCENE_RAIN_ON_GLASS, AMB_SCENE_COUNT };
+enum { AMB_SCENE_GARDEN = 11, AMB_SCENE_INN = 12, AMB_SCENE_TIDE_ATLAS = 14, AMB_SCENE_LAST_TRAM = 16, AMB_SCENE_FIRST_FERRY = 17, AMB_SCENE_EVENING_ARRAY, AMB_SCENE_FUMAROLE, AMB_SCENE_WINDOW_LIGHT, AMB_SCENE_LINEN_AND_BOW, AMB_SCENE_UMBRA_MERIDIAN, AMB_SCENE_LONG_LEE, AMB_SCENE_EMBER_MERIDIAN, AMB_SCENE_COLD_DESERT, AMB_SCENE_303_FELLOWS, AMB_SCENE_ANALOG_DAYS, AMB_SCENE_ANALOG_WARM, AMB_SCENE_NIGHT_WIRE, AMB_SCENE_BLUE_HOUR, AMB_SCENE_KILN, AMB_SCENE_PIECE_A, AMB_SCENE_PIECE_B, AMB_SCENE_GLASS_LANDING, AMB_SCENE_NIGHT_BUS, AMB_SCENE_BLUE_PLATFORM, AMB_SCENE_AME, AMB_SCENE_COPPER_DIAL, AMB_SCENE_YORU, AMB_SCENE_LAST_BUS_EAST, AMB_SCENE_LAMPS, AMB_SCENE_RAIN_ON_GLASS, AMB_SCENE_LOW_TIDE_GLASS, AMB_SCENE_COUNT };
 /* Each factory title can carry two lines of preview copy. */
 #define AMB_SONG(name, line1, line2) name "\0" line1 "\0" line2
 /* Archived recipes remain addressable by their original IDs in the host
@@ -232,7 +232,8 @@ static const char *const AMB_SCENE[] = {
     AMB_SONG("Yoru ga Akeru","Dawn song","Harp and choir"),
     AMB_SONG("Last Bus East","Acid and brushes","KODA drone"),
     AMB_SONG("Lamps on the Water","Rhodes and tines","PRIS and DEEP"),
-    AMB_SONG("Rain on Glass","RAIN and PRIS drift","over H174 and DEEP")
+    AMB_SONG("Rain on Glass","RAIN and PRIS drift","over H174 and DEEP"),
+    AMB_SONG("Low Tide Glass","Four drifting phrases","over a low D")
 };
 #undef AMB_SONG
 #undef AMB_ARCHIVED
@@ -281,11 +282,12 @@ static uint16_t amb_pool(void)
     unsigned m=amb.layer[0].reserved | ((unsigned)amb.layer[1].reserved<<8);
     return (uint16_t)(m?m:AMB_SCALE[amb.scale]);
 }
-static void amb_pool_set(unsigned pool)
+static void amb_piece_pool_set(amb_piece_t *p,unsigned pool)
 {
-    pool=(pool|1u)&0xfffu;amb.layer[0].reserved=(uint8_t)pool;
-    amb.layer[1].reserved=(uint8_t)(pool>>8);
+    pool=(pool|1u)&0xfffu;p->layer[0].reserved=(uint8_t)pool;
+    p->layer[1].reserved=(uint8_t)(pool>>8);
 }
+static void amb_pool_set(unsigned pool){amb_piece_pool_set(&amb,pool);}
 /* Store a tagged four-layer mask in the last layer's unused save byte. */
 static unsigned amb_sound_locks(void)
 {
@@ -780,11 +782,17 @@ static void amb_make_scene(amb_piece_t *p,unsigned scene)
     if(requested==AMB_SCENE_LONG_LEE || requested==AMB_SCENE_COLD_DESERT || requested==AMB_SCENE_303_FELLOWS || requested==AMB_SCENE_ANALOG_DAYS || requested>=AMB_SCENE_ANALOG_WARM)scene=0;
     if(scene==AMB_SCENE_INN){
         uint8_t *out=(uint8_t *)p;
-        memset(p,0,sizeof *p);
+        /* Small words occupy one byte. Larger literals and repeated word runs
+         * preserve every byte of the owner's original saved song. */
         for(unsigned at=0;at<sizeof amb_nostalgic;){
-            unsigned run=amb_nostalgic[at++];
-            if(run<128){memcpy(out,amb_nostalgic+at,run);at+=run;}
-            out+=run&127;
+            unsigned token=amb_nostalgic[at++];
+            if(token<127){*out++=(uint8_t)token;*out++=0;}
+            else if(token==127){memcpy(out,amb_nostalgic+at,2);at+=2;out+=2;}
+            else{
+                unsigned back=2*(1+(((token>>5)&3)<<8)+amb_nostalgic[at++]);
+                unsigned words=(token&31)+2;
+                while(words--){memcpy(out,out-back,2);out+=2;}
+            }
         }
         return;
     }
@@ -1010,8 +1018,8 @@ static void amb_stage_factory(unsigned scene)
             str_cpy(uta_pending[dawn?3:0],uta_phrases[dawn?5:3],UTA_CAP);
         }
     }
-    if(scene==AMB_SCENE_RAIN_ON_GLASS){
-        /* RAIN drifts every 16 loops. The other phrases use four. */
+    if(scene==AMB_SCENE_RAIN_ON_GLASS || scene==AMB_SCENE_LOW_TIDE_GLASS){
+        /* The first quartet layer drifts every 16 loops, the others every four. */
         for(unsigned k=0;k<4;k++)
             amb_pending_song.compact.melody[k]=AMB_MELODY_DRIFT|((k==0?3:1)<<2);
     }
