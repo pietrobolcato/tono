@@ -38,7 +38,9 @@ static void catalog(void)
         unsigned events[4]={0},distinct=0,early=0;
         uint8_t phrases[32][32]={{0}};
         /* The Songbook includes hand-written melodies and drum lanes. */
-        static const uint8_t manual_parts[]={9,9,1,8,8,0};
+        static const uint8_t manual_parts[]={9,9,1,8,8,0,3,15};
+        _Static_assert(NELEM(manual_parts)==AMB_SCENE_COUNT-AMB_SCENE_BLUE_PLATFORM,
+                       "manual layer expectations must cover every Songbook arrangement");
         unsigned manual=scene>=AMB_SCENE_BLUE_PLATFORM?manual_parts[scene-AMB_SCENE_BLUE_PLATFORM]:0;
         for(unsigned k=0;k<4;k++){
             assert(amb.layer[k].generated==!(manual & (1u<<k)));
