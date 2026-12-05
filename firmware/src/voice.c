@@ -595,16 +595,13 @@ static __attribute__((noinline)) int pris_budget_voices(const track_t *t)
     for(unsigned i=0;i<4;i++)n+=t->v[i].active && t->v[i].stage!=4u;
     return (int)n;
 }
-/* One pair on a single PRIS layer can share one scheduling slot because
- * the render is split across cores. All other voices retain their cost. */
+/* An isolated AMBO dyad can split its two voices across cores. As soon as
+ * another part joins, the worker renders whole parts and both notes count. */
 static uint32_t voice_budget_used(const track_t *request)
 {
     unsigned used=voices_busy();
-    if(mc_two() && !LOAD_EFF())for(unsigned k=0;k<4;k++){
-        const track_t *t=&trk[k];
-        int voices=pris_budget_voices(t);
-        if(voices>=2 || (voices==1 && request==t))return used-1;
-    }
+    if(used && mc_two() && !LOAD_EFF() && (unsigned)(request-trk)<4 &&
+       (unsigned)pris_budget_voices(request)==used)return used-1;
     return used;
 }
 #else
@@ -632,11 +629,6 @@ static uint32_t voice_victim(const track_t *self, int soft, track_t **pp)
         uint32_t low = mode == V_POLY ? lowest_held(t) : NVOICE;
 #if AMBPLUS
         if(amb_tail_releasing(p) || (self!=t && amb_fading_in((unsigned)(self-trk))))continue; /* finish a user-requested sound release */
-#endif
-#if AMBPLUS && FELUCCA_DUAL_CORE
-        /* An independently scheduled PRIS pair occupies one budget slot.
-         * Taking one of its two voices would not release that slot. */
-        if (self != t && mc_two() && !LOAD_EFF() && pris_budget_voices(t)==2) continue;
 #endif
         if (soft && t == self)
             continue;

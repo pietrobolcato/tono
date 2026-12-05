@@ -122,11 +122,28 @@ static void check_drone_keeps_common_tone(void)
     assert(ambr.held_n[k]==2 && ambr.held[k][1]==62);
 }
 
+static void check_motion_rows(void)
+{
+    for(unsigned i=0;i<NELEM(ambo_models);i++){
+        const ambo_model_t *model=&ambo_models[i];
+        const unsigned last=30u*model->axes;
+        ambo_voice_controls_t playing={0}, sought={0};
+        for(unsigned t=0;t<=2*last;t++){
+            unsigned frame=t<=last?t:2*last-t;
+            pris_read_rows(model,frame,&playing,t==0);
+            pris_read_rows(model,frame,&sought,1);
+            for(unsigned j=0;j<2;j++)
+                assert(!memcmp(playing.pris.rows[j],sought.pris.rows[j],model->axes/2));
+        }
+    }
+}
+
 int main(void)
 {
     memset(amb_nor,255,sizeof amb_nor);
     ui_power_on();amb_init();amb_fixture_scene(AMB_SCENE_GARDEN);
     assert(ENG_AMBO.npresets==16);
+    check_motion_rows();
     check_drone_keeps_common_tone();
     amb_fixture_scene(AMB_SCENE_GARDEN);
     check_factory_songbook();

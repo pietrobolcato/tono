@@ -172,16 +172,22 @@ static void pris_upsample(pris_pair_t *data,unsigned n)
         fine[n>>(grid-1)].side+=coarse[n>>grid].side;
     }
 }
-/* Decode two adjacent control frames once per key change. Seek points limit
- * the work to three delta frames even when the motion reverses direction. */
-static __attribute__((noinline)) void pris_read_rows(const ambo_model_t *model,unsigned frame,uint8_t rows[2][8])
+/* Walk forward from the row already decoded for interpolation. For a new
+ * note, reverse motion or a seek, restart at the block keyframe. */
+static __attribute__((noinline)) void pris_read_rows(const ambo_model_t *model,unsigned frame,ambo_voice_controls_t *state,int cold)
 {
     unsigned shift=model->block==4?2:4, bytes=model->axes/2;
     const uint8_t *src=model->motion+model->motion_off[frame>>shift];
     unsigned pos=frame&(model->block-1u),bit=0;
-    memcpy(rows[1],src,bytes);
+    uint8_t (*rows)[8]=state->pris.rows;
+    unsigned first=0;
+    if(!cold && pos && frame==(unsigned)state->pris.frame+1u){
+        first=pos;
+        bit=state->pris.next_bit;
+    }else memcpy(rows[1],src,bytes);
+    state->pris.frame=(uint16_t)frame;
     src+=bytes;
-    for(unsigned step=0;step<=pos;step++){
+    for(unsigned step=first;step<=pos;step++){
         if(step==pos){
             memcpy(rows[0],rows[1],bytes);
             if(frame==30u*model->axes)return;
@@ -198,6 +204,7 @@ static __attribute__((noinline)) void pris_read_rows(const ambo_model_t *model,u
             rows[1][d>>1]=(old&~(15u<<shift))|(v<<shift);
         }
     }
+    state->pris.next_bit=(uint16_t)bit;
 }
 
 /* Q36 reciprocal gives exact truncation by 225 for the bounded spectral
@@ -252,8 +259,7 @@ static void pris_synthesize(const int16_t *p,voice_t *v,int32_t *out,int32_t *sp
     if(frame>=last){unsigned back=2*span-motion;frame=back>>16;frac=(back>>8)&255;}
     int motion_axes[16];
     if((cold || v->gate) && (cold || scratch->pris.frame!=frame)){
-        pris_read_rows(model,frame,scratch->pris.rows);
-        scratch->pris.frame=(uint16_t)frame;
+        pris_read_rows(model,frame,scratch,cold);
     }
     if(cold || v->gate)for(unsigned d=0;d<model->axes;d++){
         int sh=(d&1)*4;
@@ -298,7 +304,6 @@ static void pris_synthesize(const int16_t *p,voice_t *v,int32_t *out,int32_t *sp
         }
         const ambo_mode_t *mode=&model->mode[k];
         unsigned f=mode->ratio;
-        uint64_t carrier=(uint64_t)m->inc*f>>20;
         int env;
         if(!cold && (!v->gate || (k&3u)!=group)){
             env=scratch->pris.lo[k]+(((scratch->pris.hi[k>>3]>>(k&7u))&1u)<<8);
@@ -316,6 +321,10 @@ static void pris_synthesize(const int16_t *p,voice_t *v,int32_t *out,int32_t *sp
             uint8_t *hi=&scratch->pris.hi[k>>3];
             *hi=(uint8_t)((*hi&~bit)|((env>>8)?bit:0));
         }
+        /* The first control block is silent for every partial. Its motion
+         * levels above must still be ready when the attack opens. */
+        if(cold)continue;
+        uint64_t carrier=(uint64_t)m->inc*f>>20;
         if(carrier>=0x75000000u)continue;
         /* MOTION, COLOR and band levels stay editable on the instrument. */
         if(!flat){
@@ -323,6 +332,7 @@ static void pris_synthesize(const int16_t *p,voice_t *v,int32_t *out,int32_t *sp
             unsigned band=f<(1u<<20)?0:f<=(2u<<20)?1:f<(4u<<20)?2:3;
             env=(env*band_gain[band])>>7;
         }
+        if(!env)continue;
         if(elapsed<4*FS){
             unsigned attack=(uint32_t)(((uint64_t)elapsed*mode->attack)>>16);
             env=mulq15(env,32768-pris_exp(attack));

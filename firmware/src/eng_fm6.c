@@ -63,7 +63,7 @@ static int32_t fm6_lfo_v[NTRK], fm6_lfo_d[NTRK]; /* this block's LFO value and d
 #if AMBPLUS
 #include "a22/a22_dsp.h"
 typedef struct {
-    struct { uint8_t lo[64], hi[8], rows[2][8]; uint16_t frame; } pris;
+    struct { uint8_t lo[64], hi[8], rows[2][8]; uint16_t frame, next_bit; } pris;
 } ambo_voice_controls_t;
 /* AMBO uses A22's existing stereo output. Its slower oscillator controls
  * fit wholly before the output in the same per-track working memory. */
