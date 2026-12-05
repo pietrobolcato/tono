@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* These six scores extend existing arrangements with the four parts from
+/* These scores extend existing arrangements with the four parts from
  * their listening takes. Keep the source harmony, effects and seed. */
 static const struct {
     uint8_t scene,bpm,key,scale,seed_step;
@@ -16,7 +16,9 @@ static const struct {
     {AMB_SCENE_303_FELLOWS,82,0,0,0,
         {{3,19,104,2,0,71,0,-12},{0,61,99,3,2,74,-14,0},{1,49,91,0,3,72,13,0},{4,2,90,0,0,100,14,0}}},
     {AMB_SCENE_EVENING_ARRAY,76,0,0,0,
-        {{2,15,119,2,1,74,-16,0},{0,32,101,2,3,78,11,0},{2,12,98,2,1,64,22,0},{1,47,103,0,3,83,-4,0}}}
+        {{2,15,119,2,1,74,-16,0},{0,32,101,2,3,78,11,0},{2,12,98,2,1,64,22,0},{1,47,103,0,3,83,-4,0}}},
+    {AMB_SCENE_GLASS_LANDING,68,2,2,0,
+        {{0,62,86,AMB_ARP,1,100,-19,0},{0,32,85,0,2,100,18,0},{0,68,76,1,1,79,10,0},{1,47,92,0,2,79,0,0}}}
 };
 _Static_assert(NELEM(amb_songbook)==AMB_SCENE_COUNT-AMB_SCENE_BLUE_PLATFORM,"songbook count");
 
@@ -61,6 +63,22 @@ static void amb_songbook_parts(amb_piece_t *p,unsigned i)
         memcpy(kit->drums,drums[i==4?2:i],sizeof drums[0]);
         if(i==4)for(unsigned j=0;j<16;j++)kit->velocity[j]=j%4==0?89:j==11?52:66;
         if(i!=1){p->layer[0].base[P_DLY]=i==4?24:29;p->layer[0].base[P_REV]=i==4?15:12;}
+    }
+    if(i==AMB_SCENE_RAIN_ON_GLASS-AMB_SCENE_BLUE_PLATFORM){
+        static const struct { uint8_t attack,release,reverb,notes[16]; } rain[]={
+            {23,76,32,{0,62,0,0,0,0,65,0,0,0,0,69,0,0,67,0}},
+            {40,87,42,{0,0,0,57,0,0,0,0,0,64}},
+            {38,81,37,{0,0,0,0,0,57,0,0,0,0,0,0,60}},
+            {45,84,26,{38,0,0,0,0,0,0,0,45}}
+        };
+        for(unsigned k=0;k<4;k++){
+            amb_layer_t *l=&p->layer[k];
+            l->base[P_VOICE]=V_MONO;l->base[P_ATK]=rain[k].attack;
+            l->base[P_REL]=rain[k].release;l->base[P_REV]=rain[k].reverb;l->base[P_DLY]=6;
+            l->generated=k>=2;
+            memcpy(l->notes,rain[k].notes,sizeof l->notes);
+            for(unsigned j=0;j<16;j++)l->velocity[j]=j%4?78+(j*7+k*3)%12:100;
+        }
     }
     amb_anchor_master(p);
 }

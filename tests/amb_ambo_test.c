@@ -58,9 +58,9 @@ static void check_old_song(unsigned role,unsigned offset)
 
 static void check_factory_songbook(void)
 {
-    static const uint8_t bpm[]={88,70,80,64,82,76};
+    static const uint8_t bpm[]={88,70,80,64,82,76,68};
     static const char *const titles[]={"The Blue Platform","Ame no Oto","Copper Dial",
-                                      "Yoru ga Akeru","Last Bus East","Lamps on the Water"};
+                                      "Yoru ga Akeru","Last Bus East","Lamps on the Water","Rain on Glass"};
     unsigned previous=AMB_SCENE_NIGHT_BUS, writes=amb_writes;
     for(unsigned i=0;i<NELEM(bpm);i++){
         unsigned id=amb_next_piece(previous,1);
@@ -70,13 +70,23 @@ static void check_factory_songbook(void)
         if(id==AMB_SCENE_AME)assert(!strcmp(uta_line(0),"ame no oto"));
         if(id==AMB_SCENE_YORU)assert(!strcmp(uta_line(3),"yoru ga akeru"));
         for(unsigned k=0;k<4;k++){
-            int manual_lead=i<4 && k==(i==3?3u:0u);
+            int rain=id==AMB_SCENE_RAIN_ON_GLASS;
+            int manual_lead=rain?k<2:i<4 && k==(i==3?3u:0u);
             assert(amb_melody_layer(&amb.layer[k])==manual_lead);
-            assert(amb_controls.melody[k]==(manual_lead?AMB_MELODY_DRIFT:0));
+            if(rain){
+                static const char *const parts[]={"AMBO RAIN","AMBO PRIS","AMBO H174","AMBO DEEP"};
+                assert(!strcmp(amb_patch_name(&amb.layer[k]),parts[k]));
+                assert(amb_controls.melody[k]==(AMB_MELODY_DRIFT|((k==0?3:1)<<2)));
+                assert(amb.layer[k].generated==(k>=2));
+                assert(amb_controls.arp[0].order==ARP_UP_DOWN && !amb_controls.trem[k].depth);
+            }else assert(amb_controls.melody[k]==(manual_lead?AMB_MELODY_DRIFT:0));
             if(manual_lead){
                 uint8_t original[16];memcpy(original,amb.layer[k].notes,sizeof original);
-                amb_melody_advance(k);
-                for(unsigned j=0;j<16;j++)assert(amb_melody_note(k,j)==original[j]);
+                unsigned interval=2u<<((amb_controls.melody[k]>>2)&3);
+                for(unsigned loop=1;loop<interval;loop++){
+                    amb_melody_advance(k);
+                    for(unsigned j=0;j<16;j++)assert(amb_melody_note(k,j)==original[j]);
+                }
                 amb_melody_advance(k);
                 unsigned changed=0;
                 for(unsigned j=0;j<16;j++)changed+=amb_melody_note(k,j)!=original[j];
