@@ -88,11 +88,47 @@ static void check_factory_songbook(void)
     assert(amb_writes==writes);
 }
 
+static void check_drone_keeps_common_tone(void)
+{
+    const unsigned k=1;
+    amb_fixture_scene(0);
+    amb_patch(k,1,amb_bank[1].count+AMBO_PRIS_SLOT);
+    amb_render(FS);
+    amb_layer_t *layer=&amb.layer[k];
+    layer->base[P_VOICE]=V_POLY;
+    layer->generated=1;
+    layer->speed=0;
+    layer->mode=3;
+    layer->density=100;
+    ambr.solo=k;
+    amb_base_revision[k]++;
+    amb_prepare();
+    trk[k].p[P_VOICE]=V_POLY;
+    ambr.voicing[1]=53;
+    ambr.voicing[3]=60;
+    amb_layer_step(k,0,15);
+    assert(ambr.held_n[k]==2);
+    voice_t *common=NULL;
+    for(unsigned i=0;i<NVOICE;i++){
+        voice_t *v=&trk[k].v[i];
+        if(v->active && v->note==53)common=v;
+    }
+    assert(common);
+    unsigned age=common->age;
+    amb_render(FS/2);
+    ambr.voicing[3]=62;
+    amb_layer_step(k,2,15);
+    assert(common->age==age && common->gate);
+    assert(ambr.held_n[k]==2 && ambr.held[k][1]==62);
+}
+
 int main(void)
 {
     memset(amb_nor,255,sizeof amb_nor);
     ui_power_on();amb_init();amb_fixture_scene(AMB_SCENE_GARDEN);
     assert(ENG_AMBO.npresets==16);
+    check_drone_keeps_common_tone();
+    amb_fixture_scene(AMB_SCENE_GARDEN);
     check_factory_songbook();
     for(unsigned role=0;role<2;role++){
         check_browser(role);

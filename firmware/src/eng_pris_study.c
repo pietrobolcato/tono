@@ -14,7 +14,7 @@ typedef struct {
     const uint8_t *factors;
     const int8_t *weights;
     const uint16_t *means;
-    const uint8_t *chord, *ensemble;
+    const uint8_t *chord;
     unsigned step;
     uint8_t count, axes, block, gain_stride;
 } ambo_model_t;
@@ -94,7 +94,10 @@ static __attribute__((noinline)) void ambo_prepare_lead(void)
     unsigned key=0, idle=0, voices=0;
     for(unsigned k=0;k<NPART;k++){
         const track_t *t=&trk[k];
-        if(t->engine!=ENGI_AMBO || t->preset>=NELEM(ambo_models))continue;
+        if(t->engine!=ENGI_AMBO || t->preset>=NELEM(ambo_models)){
+            for(unsigned i=0;i<NVOICE;i++)if(t->v[i].active){voices++;break;}
+            continue;
+        }
         if(!idle)idle=t->preset+1;
         for(unsigned i=0;i<NVOICE;i++){
             const voice_t *v=&t->v[i];
@@ -197,6 +200,13 @@ static __attribute__((noinline)) void pris_read_rows(const ambo_model_t *model,u
     }
 }
 
+/* Q36 reciprocal gives exact truncation by 225 for the bounded spectral
+ * gain products here (|x| < 190 million). Avoid a divide per coefficient. */
+static inline int pris_scale_gain(int32_t x)
+{
+    return (int)(((int64_t)x * 305419897) >> 36) + (x < 0);
+}
+
 static __attribute__((noinline)) void pris_finish(voice_t *v,const vmod_t *m,uint64_t clock,
         uint32_t elapsed,pris_pair_t *grid,int32_t *out,int32_t *spatial,unsigned n,int add,int air)
 {
@@ -209,8 +219,9 @@ static __attribute__((noinline)) void pris_finish(voice_t *v,const vmod_t *m,uin
         rng=rng*1664525u+1013904223u;
         low+=(((int)(rng>>16)-32768-low)*28)>>8;
         slow+=(low-slow)>>4;
-        int mid=voice_amp(grid[i].mid+((low-slow)*noise>>13),m,i);
-        int side=voice_amp(grid[i].side,m,i);
+        int amp=amp_at(m,i);
+        int mid=mulq15(mulq15(grid[i].mid+((low-slow)*noise>>13),amp),VOICE_FS);
+        int side=mulq15(mulq15(grid[i].side,amp),VOICE_FS);
         out[i]=(add?out[i]:0)+mid;
         spatial[i]=(add?spatial[i]:0)+side;
     }
@@ -231,12 +242,10 @@ static void pris_synthesize(const int16_t *p,voice_t *v,int32_t *out,int32_t *sp
      * four blocks (under 3 ms), and hold their last levels on key-up. */
     unsigned group=(unsigned)v->s[4]&3u;
     unsigned trim=(unsigned)v->s[4]>>2;
-    if(v->gate && !v->s[7] && model->count>32){
-        /* Make room within one DMA half, before the voice governor starts
-         * fading held notes. Restore the high partials over about 90 ms. */
-        if(ambo_thin_mix)trim=trim<64?trim+64:128;
-        else if(trim)trim--;
-    }
+    /* Keep the strong moving partials while the ensemble is busy. Fade
+     * the other partials together, including on notes already releasing. */
+    if(ambo_thin_mix)trim=trim<112?trim+16:128;
+    else if(trim)trim--;
     int cold=!elapsed;
     unsigned motion=v->ph[2], frame=motion>>16, frac=(motion>>8)&255;
     const unsigned last=30u*model->axes,span=last<<16;
@@ -270,10 +279,23 @@ static void pris_synthesize(const int16_t *p,voice_t *v,int32_t *out,int32_t *sp
     const int detune=clamp(p[2]*128/15,0,320);
     const uint32_t origin=(uint32_t)(clock>>20);
     unsigned count=v->s[7]==2?8u:v->s[7]?20u:model->count;
+    if(trim==128 && count>8)count=8;
     for(unsigned i=0;i<count;i++){
-        unsigned k=v->s[7]?model->chord[i]:i;
-        unsigned atten=trim && !(model->ensemble[k>>3]&(1u<<(k&7)))?trim:0;
-        if(atten==128)continue;
+        unsigned k=(v->s[7] || trim==128)?model->chord[i]:i;
+        unsigned atten=0;
+        if(trim && trim<128){
+            /* Tail slots have no gain cache. Their eight priority modes must
+             * survive every intermediate fade step as well. */
+            unsigned rank=i;
+            if(!v->s[7]){
+                rank=cache && cache->preset_key==v->s[3]+1 && cache->ready>=8
+                    ? (unsigned)cache->lookup[k]-1u : 8;
+                if(rank>=8 && (!cache || cache->preset_key!=v->s[3]+1 || cache->ready<8)){
+                    for(rank=0;rank<8 && model->chord[rank]!=k;rank++){}
+                }
+            }
+            if(rank>=8)atten=trim;
+        }
         const ambo_mode_t *mode=&model->mode[k];
         unsigned f=mode->ratio;
         uint64_t carrier=(uint64_t)m->inc*f>>20;
@@ -323,15 +345,17 @@ static void pris_synthesize(const int16_t *p,voice_t *v,int32_t *out,int32_t *sp
             int re=(cs*w[0]+sn*w[1])>>15;
             int im=(cs*w[2]+sn*w[3])>>15;
             if(detune!=128){re=(re*detune)>>7;im=(im*detune)>>7;}
-            dry[j]=(gains[j]+re)*env/225;
-            dry[j+1]=(gains[j+1]+im)*env/225;
+            dry[j]=pris_scale_gain((gains[j]+re)*env);
+            dry[j+1]=pris_scale_gain((gains[j+1]+im)*env);
         }
         uint32_t phase=mode->phase+bend;
         if(dry[0]||dry[1]||dry[2]||dry[3])
             pris_carrier(grid,n,origin*f+phase,(uint32_t)carrier,dry[0],dry[1],dry[2],dry[3]);
         for(unsigned image=0;image<2;image++){
             const int16_t *w=gains+12+4*image;
-            int a=w[0]*env/225,b=w[1]*env/225,c=w[2]*env/225,d=w[3]*env/225;
+            if(!(w[0]|w[1]|w[2]|w[3]))continue;
+            int a=pris_scale_gain(w[0]*env), b=pris_scale_gain(w[1]*env);
+            int c=pris_scale_gain(w[2]*env), d=pris_scale_gain(w[3]*env);
             if(!(a|b|c|d))continue;
             unsigned ratio=mode->shimmer;
             if(image){
@@ -371,20 +395,22 @@ static int32_t pris_output[2][CTL] __attribute__((section(".pool")));
 
 static __attribute__((noinline)) track_t *pris_find_pair(void)
 {
+    track_t *pair=0;
+    unsigned sounding=0;
     for(unsigned k=0;k<NPART;k++){
         track_t *t=&trk[k];
-        if(t->engine!=ENGI_AMBO)continue;
         unsigned count=0, highest=0;
         for(unsigned i=0;i<NVOICE;i++){
             const voice_t *v=&t->v[i];
             if(!v->active)continue;
+            if(!count && ++sounding>1)return 0; /* other parts can run alongside the whole chord */
             const voice_t *best=&t->v[highest];
             if(!count || v->s[7]<best->s[7] || (v->s[7]==best->s[7] && v->note>best->note))highest=i;
             count++;
         }
-        if(count>=2){pris_worker_slot=highest;return t;}
+        if(t->engine==ENGI_AMBO && count>=2){pris_worker_slot=highest;pair=t;}
     }
-    return 0;
+    return pair;
 }
 
 static void pris_worker(uint32_t n)

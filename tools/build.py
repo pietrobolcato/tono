@@ -209,9 +209,10 @@ def build_loader():
 HOT_FNS = ("mix_block", "mix_part_m0", "fx_run0", "perf_begin", "perf_pre", "perf_block", "perf_master", "slicer_bus")
 
 if os.environ.get("AMBPLUS") == "1":
-    # Keep the two-core Tono mixer and PRIS oscillator in hot RAM.
+    # Keep the sung formant loop beside the mixer in instruction RAM.
     HOT_FNS = ("mix_block", "mix_part_m0", "events_block",
-               "amb_output", "pl_render", "amb_prepare", "dx_run", "pris_carrier")
+               "amb_output", "pl_render", "amb_prepare", "pris_carrier",
+               "formant_word_render", "sf_render", "amb_eq_channel", "hb_sum")
 
 
 def hot_sections(ir):

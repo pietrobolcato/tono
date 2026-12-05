@@ -21,23 +21,18 @@ static void ambo_on(track_t *t,voice_t *v)
     v->s[1]=v->s[2]=0;
     v->s[3]=t->preset<NELEM(ambo_presets)?t->preset:AMBO_PRIS;
     v->s[4]=v->s[5]=v->s[6]=v->s[7]=0;
-    /* Keep the established lead colour for the lifetime of a note. A
-     * layered chord can reserve one wide lead and three supporting spectra,
-     * or use four compact leads. Reserve room before the next note starts. */
-    unsigned full_leads=0, compact_leads=0;
+    /* A solo lead has the whole spectrum. Use the model's energy-ranked
+     * harmonics for overlapping parts so new attacks leave time for tails. */
     for(unsigned k=0;k<NPART;k++){
-        if(trk[k].engine!=ENGI_AMBO)continue;
+        const track_t *part=&trk[k];
         for(unsigned i=0;i<NVOICE;i++){
-            const voice_t *other=&trk[k].v[i];
-            if(other==v || !other->active || (unsigned)other->s[3]>=NELEM(ambo_models))continue;
-            if(other->s[7])continue;
-            if(&trk[k]==t && other->s[3]==v->s[3])v->s[7]=1;
-            if(ambo_models[other->s[3]].count>32)full_leads++;
-            else compact_leads++;
+            const voice_t *other=&part->v[i];
+            if(other!=v && other->active && other->stage!=4u){
+                v->s[7]=load_tight?2:1;
+                return;
+            }
         }
     }
-    if(full_leads || (ambo_models[v->s[3]].count>32 && compact_leads))v->s[7]=1;
-    if(v->s[7] && load_tight)v->s[7]=2;
 }
 
 static void ambo_block(track_t *t)

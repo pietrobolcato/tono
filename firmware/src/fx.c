@@ -1428,7 +1428,12 @@ static int32_t dlo_xr[CTL] __attribute__((section(".pool")));   /* .. the right 
 #define DSW_LOG2 7u
 #define DSW_FADE (1u << DSW_LOG2)                        /* a rate change's fade out (and the input's in): 2.9 ms */
 #define DLY_CLR 16384u                                   /* .. the line cleared 32 KB a block */
-static inline int32_t hb_sum(const int32_t *h)           /* h[0] the newest: the pairs about the middle (lag 13.5) */
+#if AMBPLUS
+static __attribute__((noinline)) int32_t hb_sum(const int32_t *h)
+#else
+static inline int32_t hb_sum(const int32_t *h)
+#endif
+           /* h[0] the newest: the pairs about the middle (lag 13.5) */
 {
     int32_t a = 0;
     uint32_t k;
@@ -2830,24 +2835,9 @@ static __attribute__((noinline)) void mix_block(int32_t *out, uint32_t n)   /* (
 #endif
     )
         fx_run0(n);                                     /* (0.6.75) the buses here: one core */
-#if AMBPLUS && FELUCCA_DUAL_CORE
-    track_t *paired = pris_split_track;
-#endif
     for (i = 0; i < NPART; i++) {
         if (!((c1m >> i) & 1u))
             mix_part_m0(&trk[i], n);
-#if AMBPLUS && FELUCCA_DUAL_CORE
-        /* After the second PRIS note has joined, the worker is free again.
-         * Render a following active part while the main core mixes its peers.
-         * Drum parts share a kit, so leave them together on the main core. */
-        if (paired == &trk[i] && !pris_split_track) {
-            for (unsigned k = i + 1; k < trk_live; k++) {
-                if (!trk[k].v[0].active || trk[k].engine == ENGI_DRUM) continue;
-                if (mc_run(mc_job, (1u << k) | n << 8)) { c1j = 1; c1m = 1u << k; }
-                break;
-            }
-        }
-#endif
     }
 #if AMBPLUS && FELUCCA_DUAL_CORE
     /* A note may have ended in env_tick before a worker could be started. */

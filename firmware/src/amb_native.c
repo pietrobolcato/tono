@@ -1788,7 +1788,10 @@ static void amb_layer_step(unsigned k,unsigned step,unsigned mask)
     if(!(step% (1u<<speed))){i=(step>>speed)%16;ambr.recent[k][i]=n?notes[0]:0;ambr.recent_vel[k][i]=65;ambr.recent_valid[k]=1;}
     if(!n || !amb_keep_onset(k,step))return;
     if(n==1 && (l->role==0 || l->role==1 || l->role==5) && amb_carry_note(k,notes[0],gate))return;
-    if(l->role==0 && amb_keep_pad(k,notes,n,gate))return;
+    /* A polyphonic AMBO drone can play dyads too. Keep a common tone
+     * sounding when only its partner changes. */
+    if((l->role==0 || (l->role==1 && trk[k].engine==ENGI_AMBO && n==2 && trk_vmode(&trk[k])==V_POLY))
+        && amb_keep_pad(k,notes,n,gate))return;
     unsigned velocity=score->policy.active[1]>=AMB_LOCKED?53+amb_hash(score->policy.seed+step*13+k)%27:65;
     if(score->layer[2].reserved==AMB_PIANO_PHRASING && l->role==2){
         unsigned touch=amb_hash(score->policy.seed+step*59u+k*71u);
