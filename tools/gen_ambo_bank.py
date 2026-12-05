@@ -3,7 +3,7 @@ import argparse
 from pathlib import Path
 import sys
 import numpy as np
-from ambo_tuning import pitch_fields, shimmer_step
+from ambo_tuning import MIX_VOICING, modal_gain, pitch_fields, shimmer_step
 
 PATCHES = "PRIS ZERO PLNT RAIN DEEP LAMP KODA LEFT A432 H174 H639 H741 H963 OMNS JAHO KAZE".split()
 FULL = {"PRIS","A432","H963","DEEP","ZERO"}
@@ -59,7 +59,8 @@ def main(study,outfile):
             weights=hybrid.coefficients(name,images=images_by_mode)
             space=hybrid.audition.SETTINGS[name] or hybrid.study.SPACE[name]
             limit,axes,stride,block=(64,16,1,4 if slot==0 else 16) if name in FULL else (32,8,2,16)
-            hzroot=440*2**((model['root']-69)/12)
+            transpose=MIX_VOICING.get(name,(0,0))[0]
+            hzroot=440*2**((model['root']-69-transpose)/12)
             energy=np.sum(np.asarray(model['stereo'])[:,:2]**2,axis=1)
             ids=np.sort(np.argsort(energy)[-limit:])
             times=curves[ids,::stride]
@@ -74,7 +75,7 @@ def main(study,outfile):
             qscale=np.rint(scales*65536).astype(int)
             assert max(qscale)<=255
             prefix=f"ab{slot}_"
-            meta=[]; gains=bytearray(); gain_offsets=[]; powers=[]
+            meta=[]; gains=bytearray(); gain_offsets=[]; powers=[]; balance=[]
             step=(2/.109)/hzroot*2**20;step0=int(step)
             # Select the same two shimmer sidebands as the stereo model.
             for i,(hz,images) in enumerate(zip(model["frequency"],images_by_mode)):
@@ -83,7 +84,6 @@ def main(study,outfile):
                 beat=rng.uniform(0,2*np.pi)
                 if i not in ids:continue
                 src=weights[len(meta)]
-                gain_offsets.append(len(gains));gains.extend(pack_gains(src))
                 powers.append(np.mean(times[len(meta)]**4)*np.sum(src.astype(float)**2))
                 ratio,r1,r2=[round(f/hzroot*2**20) for f in (hz,*images)]
                 steps=round((r2-r1)/step)
@@ -93,10 +93,19 @@ def main(study,outfile):
                 quant=round(delta*2**32/44100)
                 assert quant<1<<24
                 ratio,r1=pitch_fields(name,len(meta),ratio,r1)
+                balance.append(modal_gain(name,ratio))
                 data=[ratio,r1,round(phase/(2*np.pi)*2**32),round(beat/(2*np.pi)*2**32),
                       quant|(flags<<24),round(speed/44100*2**32),round(4096*65536/(44100*np.clip(.24+85/(hz+90),.20,.87)))]
                 meta.append("{"+",".join(str(x)+"u" for x in data)+"}")
-            strongest=np.argsort(powers)[::-1]
+            # Set voicing in the stored stereo coefficients. Match estimated
+            # energy with at most 3 dB of makeup, without changing motion.
+            balance=np.array(balance)
+            powers=np.array(powers)
+            makeup=min(10**(3/20), np.sqrt(sum(powers)/sum(powers*balance**2)))
+            for row,gain in zip(weights,balance*makeup):
+                gain_offsets.append(len(gains))
+                gains.extend(pack_gains(np.rint(row*gain)))
+            strongest=np.argsort(powers*balance**2)[::-1]
             stride_bytes,residues=gain_index(gain_offsets)
             gains.extend(b'\0\0')
             emit(fp,"ambo_mode_t",prefix+"mode",meta)

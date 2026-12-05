@@ -2,6 +2,29 @@
 #define AMB_MAIN unused_amb_main
 #include "amb_native_test.c"
 
+static void check_sound_swap(void)
+{
+    amb_fixture_scene(AMB_SCENE_GARDEN);
+    amb_layer_t *l=&amb.layer[0];
+    amb_patch(0,0,0);
+    l->generated=0;l->notes[0]=61;l->velocity[0]=91;
+    amb_controls.melody[0]=AMB_MELODY_DRIFT;
+    melody_pass[0].loop=3;melody_pass[0].offset[0]=2;
+    ambr.view=1;ambr.page=1;ambr.bank=0;ambr.edit_layer=0;
+    ambr.proposal=amb_playable_position(0,amb_bank[0].count+AMBO_PRIS_SLOT);
+    assert(amb_sound_picker());
+    press(B_REC);
+    assert(l->engine==ENGI_AMBO && !l->generated);
+    assert(l->notes[0]==61 && l->velocity[0]==91 && amb_melody_note(0,0)==63);
+    assert(amb_controls.melody[0]==AMB_MELODY_DRIFT && melody_pass[0].loop==3);
+    amb_melody_advance(0);assert(melody_pass[0].loop==4);
+    amb_controls.manual_arp[0].enabled=1;amb_controls.manual_arp[0].order=ARP_DOWN;
+    amb_patch(0,0,0);
+    assert(amb_controls.manual_arp[0].enabled && amb_controls.manual_arp[0].order==ARP_DOWN);
+    amb_patch(0,1,0);
+    assert(!amb_controls.manual_arp[0].enabled && !amb_controls.melody[0] && !melody_pass[0].loop);
+}
+
 int main(void)
 {
     memset(amb_nor,255,sizeof amb_nor);
@@ -69,6 +92,7 @@ int main(void)
     assert(!amb_controls.melody[0] && amb_melody_note(0,1)==1 && amb_melody_note(0,15)==127);
     l->role=4;assert(!amb_melody_editor());
     l->role=5;assert(!amb_melody_editor());
+    check_sound_swap();
     puts("Evolve melody: playback modes, manual edits, keep, and old/new song trailers passed.");
     return 0;
 }

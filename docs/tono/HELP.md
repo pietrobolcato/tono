@@ -6,6 +6,8 @@ On a Pad or Drone layer, open **EDIT → SOUND**, turn ALGORITHM to an **AMBO** 
 
 Each AMBO sound can play up to four notes within the shared voice budget. A full-detail sound played on its own uses up to 64 moving harmonics, and a compact sound uses up to 32. Extra notes use the strongest 20 harmonics, or eight if the CPU is already busy when they start. Under load, a full-detail lead in an ensemble eases down to its strongest 32 harmonics and opens up again when it plays alone. Four compact layers can each play their own lead. Auto keeps the composition’s rhythm and rests.
 
+KODA, A432, H639, H963, OMNS, JAHO and KAZE bring out the played pitch or one of its octaves as their overtones move. A432 carries a bass octave. Pad and Drone share the same sound bank. Selecting a different sound within a layer role keeps its manual melody, Drift progress and manual arpeggio settings.
+
 The AMBO bank includes PRIS, ZERO, PLNT, RAIN, DEEP, LAMP, KODA, LEFT, A432, H174, H639, H741, H963, OMNS, JAHO and KAZE. Older sample slots recall Kawai Grand for Soft Chime, Lower Choir for Tape Vowel, Ocean Drum for Kiel Harbour and Radio Check for the retired speech clips.
 
 When you recall an earlier AMBO trial song, its retired AMBO patches play PRIS. The stored song changes only when you save it.

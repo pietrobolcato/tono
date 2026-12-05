@@ -8,7 +8,7 @@ Each AMBO sound can play up to four notes within the shared voice budget. A full
 
 **AMBO factory songs.** From HOME, turn PRESETS past Night Bus to The Blue Platform, Ame no Oto, Copper Dial, Yoru ga Akeru, Last Bus East or Lamps on the Water. Press REC to recall and PLAY to start. These six songs start from their listening takes’ seeds. The Blue Platform, Ame no Oto and Copper Dial start with a manual melody on layer 1. Yoru ga Akeru has one on layer 4. Each opens in Drift at one note every two loops. Change it under EDIT → PATTERN → Evolve. On the Uta Choir layer of Ame no Oto or Yoru ga Akeru, open EDIT → SOUND → EDIT to read or change the sung phrase. Edits can be saved to a user slot.
 
-The Songbook trial retunes the internal voices of RAIN, LAMP, A432, H174, H639, H963, JAHO and KAZE to sit over a bass note or chord. Pad and Drone use the same tuning. PLNT and DEEP use their previous ensemble voicings.
+KODA, A432, H639, H963, OMNS, JAHO and KAZE bring out the played pitch or one of its octaves as their overtones move. A432 carries a bass octave. Pad and Drone share the same sound bank. Selecting a different sound within a layer role keeps its manual melody, Drift progress and manual arpeggio settings.
 
 The AMBO bank includes PRIS, ZERO, PLNT, RAIN, DEEP, LAMP, KODA, LEFT, A432, H174, H639, H741, H963, OMNS, JAHO and KAZE. Older sample slots recall Kawai Grand for Soft Chime, Lower Choir for Tape Vowel, Ocean Drum for Kiel Harbour and Radio Check for the retired speech clips.
 

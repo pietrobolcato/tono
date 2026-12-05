@@ -30,7 +30,7 @@ Set a steady cycle or pick a new rate each cycle for this LFO. Press LFO to swit
 Build phrases from the chord and scale. Set how often notes arrive and how densely the layer plays.
 Generate a drum part. Swing delays offbeats and fills add hits near the end of a phrase.
 STEADY sustains the noise bed. PULSE waits for half-note cues. DRIFT holds longer notes. BURSTS clusters onsets early in a bar. SPARSE waits two bars.
-Place notes or rests one step at a time. EDIT opens Evolve melody on pitched layers. SEQ switches Auto and Manual.
+Place notes or rests. EDIT opens Evolve melody. A sound swap on the same role keeps the phrase evolving. SEQ switches Auto and Manual.
 Choose a drum lane and toggle its hits on the step keys. Other lanes keep their own hits.
 [fx]
 Choose a circuit. Soft Knee adds the grit of a loud dry layer at a lower level. Raise DRIVE until the sustain thickens.
@@ -641,13 +641,13 @@ A high octave hangs over a rising bass.
 A soft wash opens into ringing fifths.
 Two low octaves rumble together.
 An octave hum gives way to a soft glow.
-A clear attack opens into a deep chord.
+A firm note opens into a softer fourth.
 One clear tone slowly gathers overtones.
-A deep fifth with a fine buzz above it.
+A low octave hums beneath a fine buzz.
 Bright overtones move around the root.
 A rounded note with a low, hollow fifth.
 A low hum carries a soft major third.
-A bright fifth swells into the octave.
-A low pedal rings with darker fifths.
+A bright octave swells above the note.
+A dark pedal holds as a fifth swells.
 Two low tones trade places as they swell.
 A clear note floats over shifting lows.

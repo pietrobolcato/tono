@@ -570,8 +570,11 @@ static void amb_patch(unsigned k,unsigned role,unsigned patch)
     amb_layer_t *layer=&amb.layer[k];
     int same_role=layer->role==role,mode=layer->mode,density=layer->density;
     int muted=layer->base[P_MUTE];
-    memset(&amb_controls.manual_arp[k],0,sizeof amb_controls.manual_arp[k]);manual_run[k].left=0;
-    amb_controls.melody[k]=0;memset(&melody_pass[k],0,sizeof melody_pass[k]);
+    manual_run[k].left=0;
+    if(!same_role){
+        memset(&amb_controls.manual_arp[k],0,sizeof amb_controls.manual_arp[k]);
+        amb_controls.melody[k]=0;memset(&melody_pass[k],0,sizeof melody_pass[k]);
+    }
     amb_fill_patch(&amb.layer[k],amb.key,k,role,role==6?0:patch);
     if(same_role){layer->mode=mode;layer->density=density;}
     if(role==6)amb.layer[k].base[P_E0]=amb_sample_source(patch);

@@ -8,6 +8,29 @@ Q20 = 1 << 20
 REVOICE = {"RAIN", "LAMP", "A432", "H174", "H639", "H963", "JAHO", "KAZE"}
 
 
+# Solo note sweeps exposed a second pitch that sometimes became the lead.
+# Each entry sets the keyboard transposition in semitones and the amount
+# to tame competing partials in the low and middle registers, in dB.
+MIX_VOICING = {
+    "KODA": (0, 8.5), "A432": (12, 6.5), "H639": (0, 5.5),
+    "H963": (0, 9), "OMNS": (5, 7), "JAHO": (0, 8), "KAZE": (0, 6),
+}
+
+
+def modal_gain(name, carrier):
+    if name not in MIX_VOICING:
+        return 1.0
+    octave = math.log2(carrier / Q20)
+    distance = abs(octave - round(octave)) * 1200
+    # Preserve octave beating and gradually let high colour through.
+    competing = max(0, min(1, (distance - 35) / 100))
+    band = max(0, min(1, 3 - octave))
+    cut = MIX_VOICING[name][1] * competing * band
+    if name == "KODA" and octave < -1.5:
+        cut += 5 * min(1, (-1.5 - octave) * 2)
+    return 10 ** (-cut / 20)
+
+
 def pitch_fields(name, index, carrier, shimmer):
     if name == "DEEP":
         lift = 2 ** (19.7 / 1200)
