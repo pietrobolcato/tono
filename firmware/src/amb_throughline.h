@@ -148,7 +148,7 @@ static void through_vocal_phrase(void)
         if(!(singers&(1u<<k)))continue;
         int responding=rank++!=turn;
         unsigned depth;
-        if(amb_opera(&amb.layer[k]))depth=responding?31:section==7?22:0;
+        if(amb_opera(&amb.layer[k]))depth=responding?(section<4?39:19):section==7?13:0;
         else if(count==1)depth=(section==7 && backs)?58:section==3?28:0;
         else if(section==7 && backs)depth=74;
         else if(responding)depth=section==3?22:(ambr.step&8u)?53:77;
@@ -169,4 +169,5 @@ static void through_sing(unsigned k,track_t *t)
     t->p[P_REV]=clamp(t->p[P_REV]+depth/2,0,127);
     t->p[P_DLY]=clamp(t->p[P_DLY]+depth/3,0,104);
     t->p[P_E4]=clamp(t->p[P_E4]-depth/4,0,127);
+    if(amb_opera(&amb.layer[k]))t->p[P_E1]=clamp(amb.layer[k].base[P_E1]+depth/2,0,127);
 }

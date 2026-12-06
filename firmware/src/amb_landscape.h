@@ -264,6 +264,19 @@ static int amb_role_proposal(unsigned k,unsigned dice,uint8_t *role,uint8_t *pat
 {
     if(amb.layer[k].role==6 && amb.layer[k].base[P_E0]==AMB_MIC_SOURCE)return 0;
     unsigned options=amb_role_options(k);
+    if(amb_journey_style()==WALK_THROUGHLINE){
+        for(unsigned j=0;j<4;j++){
+            const amb_layer_t *v=&amb.layer[j];
+            if((amb_uta(v) || amb_opera(v)) && v->level && !v->base[P_MUTE] && !(ensemble_stop_mask&(1u<<j))){
+                /* Under a singer, a written pulse can change kit. A pitched
+                 * reply can change family, but doesn't suddenly become hiss. */
+                const unsigned unpitched=(1u<<4)|(1u<<5)|(1u<<6);
+                if(unpitched&(1u<<amb.layer[k].role))return 0;
+                options&=~unpitched;
+                break;
+            }
+        }
+    }
     for(unsigned n=0;n<8;n++){
         unsigned r=(dice+n)&7;
         if(!(options&(1u<<r)))continue;
