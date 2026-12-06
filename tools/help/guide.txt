@@ -27,11 +27,11 @@ Trim the sample and soften its edges to avoid abrupt starts or stops.
 HOME + LFO links the last control to LFO 1, then 2, in turn per layer. Press LFO to switch lanes. Raise depth to hear a link.
 Set a steady cycle or pick a new rate each cycle for this LFO. Press LFO to switch between LFO 1 and 2.
 [pattern]
-Build phrases from the chord and scale. Set how often notes arrive and how densely the layer plays.
-Generate a drum part. Swing delays offbeats and fills add hits near the end of a phrase.
-STEADY sustains the noise bed. PULSE waits for half-note cues. DRIFT holds longer notes. BURSTS clusters onsets early in a bar. SPARSE waits two bars.
-Place notes or rests. EDIT opens Evolve melody. A sound swap on the same role keeps the phrase evolving. SEQ switches Auto and Manual.
-Choose a drum lane and toggle its hits on the step keys. Other lanes keep their own hits.
+Build phrases from the chord and scale. SEQ opens your manual steps. REC captures the playing phrase and arms entry.
+Swing delays offbeats. Fills add hits near the phrase end. SEQ switches to manual drums.
+STEADY sustains the noise bed. PULSE waits for half-note cues. DRIFT holds longer notes. BURSTS clusters onsets early in a bar. SPARSE waits two bars. SEQ switches to Manual.
+REC starts or ends step entry. Turn SELECT to a step and play a key. ARP clears it. On pitched layers EDIT opens Evolve melody. SEQ returns to Auto.
+REC starts or ends entry. SELECT picks a lane. White keys toggle its hits. SEQ returns to Auto.
 [fx]
 Choose a circuit. Soft Knee adds the grit of a loud dry layer at a lower level. Raise DRIVE until the sustain thickens.
 Add chorus for width or sweep the layer across the stereo field.
@@ -587,13 +587,13 @@ Choose how quickly the filter fades beyond FREQ. At 6 dB/oct more harmonics come
 3-band adjusts LOW, MID and HIGH in half-decibel steps from -24 to +18 dB. Isolator silences a band at its lowest setting.
 
 [evolve_melody]
-Orange notes mark new pitches. Grey marks show where they started. New ending varies the tail. Answer changes the reply. Drift carries edits forward. Arp plays the written notes in a new order or adds chord replies. Off restores. REC keeps a variation.
+Ending varies the tail. Answer varies the reply. Drift builds on each pass. Orange marks changes, grey the originals. EDIT goes back. REC keeps the phrase. SEQ resumes Auto.
 Choose how many local loops pass between variations. Rests and step velocities stay in place.
 Set the number of sounding notes changed per event in New ending or Drift, up to the length of your phrase.
 [arpeggiator]
-Play chord tones one at a time. Watch the lit pitch as the part moves. ARP opens settings. SEQ switches to Manual.
+Play chord tones one at a time. The lit pitch follows the part. EDIT opens settings. SEQ switches to Manual.
 [arp_settings]
-Turn any Arp control then press HOME + LFO to assign it. Raise depth to hear it. Play Held or Latch chords here or on its Arp page. ARP returns.
+EDIT returns to Arp. SEQ opens Manual. Play Held or Latch chords on either Arp page. Turn a knob then press HOME + LFO to assign it.
 [arp_order]
 Play up, down, up then down, down then up, in key-press order, or at random.
 [arp_range]
@@ -606,7 +606,7 @@ Steady uses the layer speed. Layer follows its generated rhythm, advancing one p
 Short gates leave space between attacks. Longer gates let each note ring for more of the interval.
 
 [manual_arp]
-Phrase uses your pitches and rhythm. Chord starts each written note and adds replies from the live chord. Grey is written, colour is played. EDIT returns.
+Phrase uses your pitches and rhythm. Chord starts each written note and adds replies from the live chord. Grey is written, colour is played. EDIT returns to steps. SEQ resumes Auto.
 Choose Phrase or Chord. Rests and velocities follow your steps. Off plays the written melody.
 [manual_hits]
 Choose two to four notes inside each written step, including the original attack.

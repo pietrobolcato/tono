@@ -32,7 +32,9 @@ int main(void)
     amb_knob(2,2);amb_knob(3,1);
     unsigned cycle[]={60,64,68,71,72,76,80,83,80,76,72,71,68,64,60};
     for(unsigned i=0;i<NELEM(cycle);i++)event(i,0,cycle[i]);
-    press(B_ARP);assert(ambr.bank);
+    press(B_ARP);assert(!ambr.bank && amb_arp_active(&amb.layer[0]));
+    press(B_EDIT);assert(ambr.bank && amb_arp_active(&amb.layer[0]));
+    press(B_ARP);assert(ambr.bank && amb_arp_active(&amb.layer[0]));
     amb_knob(3,2);
     char label[16],value[24];
     amb_knob_value(3,label,value);
@@ -48,9 +50,9 @@ int main(void)
         assert(j<8);seen|=1u<<j;
     }
     assert(seen==255);
-    press(B_ARP);amb_knob_value(2,label,value);
+    press(B_EDIT);amb_knob_value(2,label,value);
     assert(!strcmp(label,"ORDER") && !strcmp(value,"Random"));
-    press(B_ARP);amb_knob(3,-3);
+    press(B_EDIT);amb_knob(3,-3);
     amb_knob(0,1);amb_knob(1,1);
     event(0,1,0);
     fm1_in.notes=1u<<7;host_notes=fm1_in.notes;amb_input();
@@ -60,11 +62,13 @@ int main(void)
     amb_knob(0,1);
     fm1_in.notes=1u<<7;host_notes=fm1_in.notes;amb_input();
     fm1_in.notes|=1;host_notes=1;amb_input();fm1_in.notes=0;amb_input();
-    press(B_ARP);amb_knob(2,1);amb_knob(3,-1);
+    press(B_EDIT);amb_knob(2,1);amb_knob(3,-1);
     event(0,1,60);event(1,1,53);
     fm1_in.notes=1u<<4;host_notes=fm1_in.notes;amb_input();
     fm1_in.notes=0;amb_input();event(2,1,57);
-    press(B_SEQ);assert(!amb.layer[0].generated);amb.layer[0].notes[0]=72;
+    press(B_EDIT);assert(ambr.bank);
+    press(B_SEQ);assert(!amb.layer[0].generated && !ambr.bank);
+    amb.layer[0].notes[0]=72;
     press(B_SEQ);assert(amb_arp_active(&amb.layer[0]) && amb.layer[0].notes[0]==72);
     ambr.view=3;ambr.slot=0;song.playing=0;amb_save();
     assert(amb_stage_slot(0));amb_install(&amb_pending);amb_render(FS);event(3,1,57);

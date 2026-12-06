@@ -3522,10 +3522,10 @@ static void amb_input(void)
                 else ambr.bank=!ambr.bank;
             }
             else if(ambr.view==1 && ambr.page==3){ambr.local_preset=0;ambr.bank=!ambr.bank;}
-            else if(ambr.view==1 && ambr.page==4 && amb_melody_layer(&amb.layer[ambr.edit_layer])){
-                ambr.bank=!ambr.bank;ambr.recording=0;
+            else if(ambr.view==1 && ambr.page==4){
+                const amb_layer_t *l=&amb.layer[ambr.edit_layer];
+                if(amb_melody_layer(l) || amb_arp_active(l)){ambr.bank=!ambr.bank;ambr.recording=0;}
             }
-            else if(ambr.view==1 && ambr.page==4) {amb_set_generated(ambr.edit_layer,!amb.layer[ambr.edit_layer].generated);}
             else {ambr.view=ambr.target?1:2;ambr.page=ambr.target?0:3;if(!ambr.target)ambr.fx%=5;ambr.bank=0;ambr.detail=0;ambr.proposal=ambr.piece_preview=255;}
         } else if(b==B_GLO) {ambr.view=2;ambr.page=0;ambr.recording=0;ambr.reset_pending=0;ambr.proposal=ambr.piece_preview=255;}
         else if(b==B_SCL) {
@@ -3541,9 +3541,11 @@ static void amb_input(void)
         else if(b==B_REC && ambr.view==4 && ambr.piece_preview==255 && ambr.proposal==255){
             amb_toggle_layer_stop(ensemble_row);
         }else if(b==B_REC) amb_rec();
-        else if(b==B_ARP && ambr.view==1 && ambr.page==4 && amb_arp_active(&amb.layer[ambr.edit_layer]))ambr.bank=!ambr.bank;
-        else if(b==B_ARP && ambr.view==1 && ambr.page==4 && !amb_melody_editor() && amb.layer[ambr.edit_layer].role!=4 && !amb.layer[ambr.edit_layer].generated){
-            amb.layer[ambr.edit_layer].notes[ambr.cursor]=0;amb_say("SELECTED STEP CLEARED");
+        else if(b==B_ARP && ambr.view==1 && ambr.page==4){
+            amb_layer_t *l=&amb.layer[ambr.edit_layer];
+            if(!ambr.bank && !l->generated && l->role!=4){
+                l->notes[ambr.cursor]=0;amb_say("SELECTED STEP CLEARED");
+            }
         }
         else if(b==B_OCTDN || b==B_OCTUP){
             if(song.playing || ambr.view==0 || ambr.view==4)amb_queue_octave(b==B_OCTUP?1:-1);
@@ -3552,7 +3554,7 @@ static void amb_input(void)
         else if(b==B_ENV || b==B_LFO || b==B_SEQ || b==B_FX || b==B_ARP) {
             if(b==B_FX && ambr.view==2){
                 ambr.page=3;ambr.fx%=5;ambr.bank=0;ambr.proposal=ambr.piece_preview=255;
-            }else if(ambr.target && b==B_SEQ && ambr.view==1 && ambr.page==4)amb_set_generated(ambr.edit_layer,!amb.layer[ambr.edit_layer].generated);
+            }else if(b==B_SEQ && ambr.view==1 && ambr.page==4)amb_set_generated(ambr.edit_layer,!amb.layer[ambr.edit_layer].generated);
             else if(b==B_LFO && ambr.view==1 && ambr.page==3){
                 amb_lfo_page[ambr.edit_layer]^=1;ambr.bank=0;ambr.local_preset=0;
             }else if(ambr.target) {ambr.reset_pending=0;ambr.recording=0;ambr.view=1;ambr.bank=0;ambr.page=b==B_ENV?2:b==B_LFO?3:b==B_FX?5:4;ambr.proposal=ambr.piece_preview=255;}
@@ -3651,6 +3653,7 @@ static int amb_rec_action(void)
     if(uta_edit)return 1;
     if(ambr.evolve_open || ambr.local_preset || ambr.reset_pending || amb_mic_page())return 1;
     if(ambr.view==2 && ambr.page==2)return 0;
+    if(amb_melody_editor() && amb_controls.manual_arp[ambr.edit_layer].enabled)return 0;
     return amb_pending_ready || ambr.proposal!=255 || ambr.chord_q!=255 || ambr.piece_preview!=255 || ambr.view==3 || (ambr.view==1 && ambr.page==4);
 }
 static int amb_zen_fullscreen(void)
@@ -3665,17 +3668,21 @@ static void amb_leds(void)
         return;
     }
     uint8_t lit[FM1_NCOL]={0},dim[FM1_NCOL]={0},breath[FM1_NCOL]={0},hi[FM1_NCOL]={0};unsigned b,k;
+    const amb_layer_t *edited=&amb.layer[ambr.edit_layer];
+    int pattern=ambr.view==1 && ambr.page==4;
     int pcs[4],nt=amb_chord_tones(amb_pool(),amb.key,amb.chord,pcs);
     led_pos_init();
     for(b=0;b<NB;b++) {
         int edit_action=(ambr.view==1 && (ambr.page==0 || ambr.page==1 || ambr.page==3 || ambr.page==4)) ||
             (ambr.target?(ambr.view!=1 || ambr.page!=0):(ambr.view!=2 || ambr.page!=3)) || ambr.proposal!=255 || ambr.piece_preview!=255;
+        if(pattern)edit_action=amb_melody_layer(edited) || amb_arp_active(edited);
         int action=(b==B_FX && (ambr.view==2 || ((fm1_in.buttons>>panel.btn[B_HOME])&1u))) || b==B_PLAY || (b==B_SAVE && (ambr.view!=3 || ambr.slot || ambr.overwrite)) ||
             (b==B_GLO && (ambr.view!=2 || ambr.page!=0 || ambr.proposal!=255 || ambr.piece_preview!=255)) ||
             (b==B_EDIT && edit_action) || b==B_OCTDN || b==B_OCTUP ||
             (b==B_HOME && (ambr.target || ambr.view || ambr.proposal!=255 || ambr.piece_preview!=255 || amb_pending_ready)) || (b==B_SCL && ambr.view!=3) ||
-            (b==B_REC && amb_rec_action()) || (ambr.target && (b==B_ENV || b==B_LFO || b==B_SEQ || b==B_FX || (b==B_ARP && (!(ambr.view==1 && ambr.page==4) || (!amb.layer[ambr.edit_layer].generated && amb.layer[ambr.edit_layer].notes[ambr.cursor])))));
-        if(b==B_ARP && (((fm1_in.buttons>>panel.btn[B_HOME])&1u) || (ambr.view==1 && ambr.page==4 && amb_arp_active(&amb.layer[ambr.edit_layer]))))action=1;
+            (b==B_REC && amb_rec_action()) || (ambr.target && (b==B_ENV || b==B_LFO || b==B_FX)) || (b==B_SEQ && (ambr.target || pattern)) ||
+            (b==B_ARP && (pattern?(!ambr.bank && !edited->generated && edited->role!=4 && edited->notes[ambr.cursor]):ambr.target));
+        if(b==B_ARP && (fm1_in.buttons & (1u<<panel.btn[B_HOME])))action=1;
         if(ambr.zen && b==B_HOME)action=1;
         if(ambr.help)action=b==B_HOME || b==B_PLAY;
         if(action) led_put(lit,panel.btn[b],1);

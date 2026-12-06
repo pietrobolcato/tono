@@ -78,14 +78,14 @@ static __attribute__((noinline)) void amb_footer(const amb_layer_t *l)
             if(!ambr.bank){secondary=NC_SELECT;action="Group";}break;
         case 4:
             if(amb_arp_active(l)){
-                control=B_ARP;verb=ambr.bank?"Back":"Settings";secondary=B_SEQ;action="Manual";
+                control=B_EDIT;verb=ambr.bank?"Back":"Settings";secondary=B_REC;action="Capture";
             }else if(amb_melody_editor()){
                 control=B_EDIT;verb="Back";
                 if(!amb_controls.manual_arp[ambr.edit_layer].enabled){secondary=B_REC;action="Keep phrase";}
             }else{
-                control=NC_SELECT;verb=l->role==4?"Lane":"Step";
-                secondary=ambr.recording?B_REC:B_EDIT;
-                action=ambr.recording?"Finish":l->generated?"Manual":amb_melody_layer(l)?"Evolve":"Auto";
+                if(amb_melody_layer(l)){control=B_EDIT;verb="Evolve";}
+                else{control=NC_SELECT;verb=l->role==4?"Lane":"Step";}
+                secondary=B_REC;action=ambr.recording?"Finish":l->generated && l->role!=4?"Capture":"Write";
             }
             break;
         case 5:case 6:
@@ -116,9 +116,9 @@ static __attribute__((noinline)) void amb_footer(const amb_layer_t *l)
     const char *hold="Hold for 2nd fn";
     int hold_width=!ambr.view && !amb_proposing() && !ambr.zen && !ambr.help?amb_nav_width("HOME",hold,0):0;
     int switch_lfo=!ambr.help && !amb_proposing() && ambr.view==1 && ambr.page==3;
-    int show_auto=!ambr.help && !amb_proposing() && ambr.view==1 && ambr.page==4 && amb_melody_layer(l);
-    const char *extra_key=switch_lfo?"LFO":"SEQ",*extra_action=switch_lfo?"Switch":"Auto";
-    int lfo_width=(switch_lfo || show_auto)?amb_nav_width(extra_key,extra_action,0):0;
+    int show_seq=!ambr.help && !amb_proposing() && ambr.view==1 && ambr.page==4;
+    const char *extra_key=switch_lfo?"LFO":"SEQ",*extra_action=switch_lfo?"Switch":l->generated?"Manual":"Auto";
+    int lfo_width=(switch_lfo || show_seq)?amb_nav_width(extra_key,extra_action,0):0;
     int end=lfo_width+3+amb_nav_width(key,verb,knob);
     if(second)end+=amb_nav_width(second,action,second_knob);
     int y=end+cancel_width+page_width+hold_width+help_width>232?61:76;

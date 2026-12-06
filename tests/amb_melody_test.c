@@ -35,8 +35,13 @@ int main(void)
     l->notes[0]=60;l->notes[4]=64;l->notes[8]=67;l->notes[12]=64;
     uint8_t original[16];memcpy(original,l->notes,16);
     ambr.view=0;press(B_SEQ);assert(ambr.view==1 && ambr.page==4);
-    press(B_EDIT);
-    assert(amb_melody_editor());
+    press(B_REC);assert(ambr.recording && !l->generated);
+    press(B_EDIT);assert(amb_melody_editor() && !ambr.recording);
+    press(B_EDIT);assert(!amb_melody_editor() && !l->generated);
+    press(B_EDIT);assert(amb_melody_editor());
+    press(B_SEQ);assert(l->generated && !ambr.bank);
+    press(B_SEQ);assert(!l->generated && !ambr.bank && !memcmp(l->notes,original,16));
+    press(B_EDIT);assert(amb_melody_editor());
     for(unsigned mode=1;mode<=3;mode++){
         amb_knob(0,1);
         assert(amb_controls.melody[0]==mode);
