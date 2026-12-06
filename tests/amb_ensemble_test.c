@@ -50,6 +50,20 @@ static void audit_help_text(void)
     assert(source);
     char line[512],overview[HELP_TEXT_CAP],hint[HELP_TEXT_CAP];
     unsigned card=1;
+    FILE *catalog=fopen("firmware/src/amb_native.c","r");
+    assert(catalog);
+    while(fgets(line,sizeof line,catalog)){
+        char title[64],first[128],second[128];
+        if(sscanf(line," AMB_SONG(\"%63[^\"]\", \"%127[^\"]\", \"%127[^\"]\"",title,first,second)!=3)continue;
+        unsigned scene=0;
+        while(scene<AMB_SCENE_COUNT && strcmp(title,amb_scene_text(scene)))scene++;
+        assert(scene<AMB_SCENE_COUNT && card==1+2*amb_scene_catalog_index(scene));
+        amb_help_read(overview,hint,card,card+1);
+        assert(!strcmp(first,overview) && !strcmp(second,hint));
+        card+=2;
+    }
+    fclose(catalog);
+    assert(card==H_home);
     while(fgets(line,sizeof line,source)){
         line[strcspn(line,"\r\n")]=0;
         if(!line[0] || line[0]=='#' || line[0]=='[')continue;
