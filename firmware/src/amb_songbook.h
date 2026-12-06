@@ -26,7 +26,7 @@ static const struct {
     {AMB_SCENE_BLUE_HOUR,86,9,0,9,
         {{0,AMB_UTA_SLOT,84,3,1,93,0,0},{3,0,94,2,1,90,-3,-12},{2,2,78,1,2,75,20,0},{4,2,69,0,0,82,-17,0}}},
     {AMB_SCENE_KILN,93,4,1,11,
-        {{0,AMB_UTA_SLOT,89,2,1,92,-4,0},{2,10,68,AMB_ARP,1,73,22,0},{3,16,86,2,1,81,-16,-12},{2,5,53,3,3,61,15,0}}}
+        {{0,AMB_UTA_SLOT,78,2,1,92,-4,0},{2,10,122,AMB_ARP,1,73,25,12},{3,16,114,2,1,81,-2,-12},{2,5,106,3,3,61,-31,0}}}
 };
 _Static_assert(NELEM(amb_songbook)==AMB_SCENE_COUNT-AMB_SCENE_BLUE_PLATFORM,"songbook count");
 
@@ -74,7 +74,12 @@ static __attribute__((noinline,minsize)) void amb_songbook_parts(amb_piece_t *p,
         static const uint8_t vocal_reverb[]={49,29,44};
         singer->base[P_REL]=vocal_release[verse];
         singer->base[P_REV]=vocal_reverb[verse];
-        singer->base[P_DLY]=verse==2?26:7;
+        singer->base[P_DLY]=verse==2?13:7;
+        if(verse==2){
+            /* Let the consonant through before the vowel opens. */
+            singer->base[P_ATK]=8;singer->base[P_FCUT]=108;
+            singer->base[P_E2]=12;singer->base[P_REV]=26;
+        }
     }
     if(i<4){
         static const uint8_t motif[][16]={
