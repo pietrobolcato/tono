@@ -156,15 +156,17 @@ static void through_vocal_phrase(void)
     if(!count)return;
     unsigned bar=ambr.step>>4,rank=0;
     unsigned turn=((bar>>1)+(amb.policy.seed&255u))%count;
-    unsigned section=(bar+(amb.policy.seed>>8))&7;
+    /* Renew the phrasing at long form boundaries without moving the notes. */
+    unsigned arc=amb_hash(amb.policy.seed+(bar>>4));
+    unsigned section=(bar+(arc>>8))&7;
     for(unsigned k=0;k<4;k++){
         if(!(singers&(1u<<k)))continue;
         int responding=rank++!=turn;
         unsigned depth;
-        if(amb_opera(&amb.layer[k]))depth=responding?(section<4?36:17):section==7?12:0;
-        else if(count==1)depth=(section==7 && backs)?58:section==3?28:0;
-        else if(section==7 && backs)depth=74;
-        else if(responding)depth=section==3?22:(ambr.step&8u)?53:77;
+        if(count==1)depth=(section==7 && backs)?29:section==3?17:0;
+        else if(amb_opera(&amb.layer[k]))depth=responding?(section<4?36:17):section==7?12:0;
+        else if(section==7 && backs)depth=43;
+        else if(responding)depth=section==3?22:(ambr.step&8u)?46:66;
         else depth=(section==5 && (ambr.step&8u))?30:0;
         through_seats[k].vocal_distance=locked&(1u<<k)?0:depth;
     }
@@ -183,7 +185,7 @@ static void through_sing(unsigned k,track_t *t)
     t->p[P_DLY]=clamp(t->p[P_DLY]+depth/3,0,104);
     t->p[P_E4]=clamp(t->p[P_E4]-depth/4,0,127);
     if(amb_opera(&amb.layer[k])){
-        t->p[P_E1]=clamp(t->p[P_E1]+depth/2,0,127);
+        t->p[P_E1]=clamp(t->p[P_E1]+depth,0,127);
         t->p[P_E3]=clamp(t->p[P_E3]-depth/16,-24,24);
     }
 }

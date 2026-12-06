@@ -243,6 +243,16 @@ static void amb_replace_role(unsigned k,unsigned role,unsigned patch)
     if(donor<4)next=amb_reset_piece.layer[donor];
     amb_fill_patch(&next,amb.key,k,role,role==6?0:patch);
     if(role==6)next.base[P_E0]=amb_sample_source(patch);
+    if(amb_journey_style()==WALK_THROUGHLINE){
+        through_seat_t *seat=&through_seats[k];
+        /* Start the new role at the player's mix level. Otherwise a trim on
+         * one instrument becomes the starting fader for every later role. */
+        if(seat->count && seat->last==l->patch && seat->role==l->role)
+            l->level=clamp((int)seat->origin_level+l->level-seat->last_level,0,127);
+        seat->count=0;
+        next.base[P_PAN]=l->base[P_PAN];
+        next.base[P_REV]=(next.base[P_REV]+l->base[P_REV])/2;
+    }
     amb_landscape_apply(k,&next);
     l->generated=1;l->speed=next.speed;l->follow=next.follow;
     l->swing=next.swing;l->fill=next.fill;l->mutation=next.mutation;
