@@ -414,7 +414,16 @@ static void amb_journey_phrase(unsigned style,int movement)
     if(total<interval)return;
     travel.chapter+=total/interval;
     unsigned layers=amb_chapter_layers(style,travel.chapter,&travel.anchor);
-    if(style==WALK_THROUGHLINE)travel.pending_layers|=layers;
+    if(style==WALK_THROUGHLINE){
+        /* Rank on the panel clock. On the downbeat the audio callback only
+         * has to apply the choice, provided the player still has that sound. */
+        for(unsigned k=0;k<4;k++)if(layers&(1u<<k)){
+            through_seat_t *seat=&through_seats[k];
+            seat->from_role=amb.layer[k].role;seat->from_patch=amb.layer[k].patch;
+            seat->next=through_sound(k,travel.direction,travel.chapter);
+        }
+        travel.pending_layers|=layers;
+    }
     else travel.pending_layers=layers;
 }
 static unsigned amb_chapter_sound(unsigned k,unsigned role,int direction,unsigned chapter,unsigned current,unsigned previous)
@@ -438,7 +447,13 @@ static void amb_journey_orchestrate(int playing)
         if(!(travel.pending_layers&(1u<<k)) || ambr.handoff[k] || ambr.fade_slot[k])continue;
         const amb_layer_t *layer=&amb.layer[k];
         unsigned current=layer->role==6?layer->base[P_E0]:layer->patch;
-        unsigned choice=amb_journey_style()==WALK_THROUGHLINE?through_sound(k,travel.direction,travel.chapter):
+        through_seat_t *seat=&through_seats[k];
+        if(amb_journey_style()==WALK_THROUGHLINE &&
+           (seat->from_role!=layer->role || seat->from_patch!=layer->patch)){
+            travel.pending_layers&=~(1u<<k);
+            continue;
+        }
+        unsigned choice=amb_journey_style()==WALK_THROUGHLINE?seat->next:
             amb_chapter_sound(k,layer->role,travel.direction,travel.chapter,current,travel.previous_sound[k]);
         travel.previous_sound[k]=current+1;
         if(amb_journey_style()==WALK_THROUGHLINE)through_handoff(k,choice);

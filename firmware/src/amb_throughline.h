@@ -14,7 +14,7 @@ typedef struct {
     uint8_t count, recent[5];
     uint8_t attack, colour, release, origin, last, role, origin_level, last_level;
     int16_t distance_q6;
-    uint8_t vocal_distance;
+    uint8_t vocal_distance, next, from_role, from_patch;
 } through_seat_t;
 static through_seat_t through_seats[4];
 
@@ -79,6 +79,10 @@ static int through_choose(unsigned k,int direction,unsigned chapter,const amb_la
             if(role==3 && r->engine==ENGI_AMB_A22 && r->preset>=8)score-=60;
         }
         if(vocals && reg>=48 && reg<=78){
+            /* A singer and its reply leave less headroom for the two
+             * instruments sounding at once during a crossfade. */
+            if(r->engine==ENGI_FM6 || r->engine==ENGI_AMB_SAMPLE ||
+               (vocals>1 && r->engine==ENGI_AMB_A22))score-=130;
             if(r->engine==ENGI_VOICE || r->engine==7)score-=85;
             if(r->color>88 && r->release>80)score-=30;
         }
