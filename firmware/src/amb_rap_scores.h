@@ -22,7 +22,7 @@ static void amb_rap_score(amb_piece_t *p,unsigned japanese)
     p->global[G_BPM]=japanese?106:92;
     for(unsigned k=0;k<4;k++){
         amb_layer_t *l=&p->layer[k];
-        if(k==2)amb_fill_patch(l,p->key,k,japanese?2:3,japanese?2:12);
+        if(k==2)amb_fill_patch(l,p->key,k,japanese?2:3,12);
         if(k==3)amb_fill_patch(l,p->key,k,4,japanese?3:0);
         l->generated=0;l->density=100;
         l->speed=k==2;
