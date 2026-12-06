@@ -14,7 +14,7 @@ typedef struct {
     uint8_t count, recent[5];
     uint8_t attack, colour, release, origin, last, role, origin_level, last_level;
     int16_t distance_q6;
-    uint8_t vocal_distance, next, from_role, from_patch;
+    uint8_t vocal_distance, next, from_role, from_patch, with_singer;
 } through_seat_t;
 static through_seat_t through_seats[4];
 
@@ -31,7 +31,7 @@ static int through_register(const amb_layer_t *l,int *onsets,int *span)
     return base+l->base[P_TRANS];
 }
 
-static int through_choose(unsigned k,int direction,unsigned chapter,const amb_layer_t *l,through_seat_t *seat)
+static __attribute__((noinline,minsize)) int through_choose(unsigned k,int direction,unsigned chapter,const amb_layer_t *l,through_seat_t *seat)
 {
     unsigned role=l->role;
     if(role==6)return l->base[P_E0];
@@ -55,6 +55,7 @@ static int through_choose(unsigned k,int direction,unsigned chapter,const amb_la
         registers[j]=through_register(other,&onsets,&width);
         if(k!=j && !other->base[P_MUTE] && !(ensemble_stop_mask&(1u<<j)) && other->level && other->engine==ENGI_VOICE && other->role==0 && other->patch>=amb_bank[0].count)vocals++;
     }
+    seat->with_singer=vocals!=0;
     int best=-100000;unsigned choice=l->patch;
     for(unsigned n=0;n<bank;n++){
         if(n==l->patch || (role==5 && (n>=22 || n!=amb_texture_current(n))))continue;
@@ -118,10 +119,20 @@ static void through_handoff(unsigned k,unsigned choice)
     seat->recent[0]=l->patch;if(seat->count<255)seat->count++;
     int trans=l->base[P_TRANS],pan=l->base[P_PAN],rev=l->base[P_REV],dly=l->base[P_DLY];
     unsigned role=l->role;
+    int poly=l->base[P_VOICE],chorus=l->base[P_CHOR];
     if(seat->count>1 && l->level!=seat->last_level)
         seat->origin_level=clamp(seat->origin_level+(int)l->level-seat->last_level,0,127);
     amb_patch(k,role,choice);
 #ifndef THROUGH_SELECTION_ONLY
+    if(seat->with_singer){
+        if(!l->generated){l->base[P_VOICE]=poly;l->base[P_CHOR]=chorus;}
+        /* Leave a short breath between backing instruments under the sung
+         * line. The existing release curve and shared room carry the tail. */
+        if(ambr.handoff[k]){
+            ambr.overlap[k]=0;
+            if(ambr.tail_left[k]>8192)ambr.tail_left[k]=ambr.tail_total[k]=8192;
+        }
+    }
     /* A written line retains its register. Leave the new instrument room to
      * speak with its native envelope and just a little of the previous room. */
     l->base[P_TRANS]=trans;l->base[P_PAN]=pan;
