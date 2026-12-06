@@ -226,14 +226,14 @@ static const char *const AMB_SCENE[] = {
     AMB_SONG("Solar B","Two choirs over the same bass","and a dark sustained pad"),
     AMB_SONG("Glass Landing","Nylon harp rises and returns","over linen, cello and piano"),
     AMB_SONG("Night Bus","A descending dub bass","with offbeat keys and brushes"),
-    AMB_SONG("The Blue Platform","Acid, dust drums","PLNT and LEFT"),
-    AMB_SONG("Ame no Oto","Rain song","Piano and brushes"),
-    AMB_SONG("Copper Dial","Dub bass and Wurli","KAZE and PLNT"),
-    AMB_SONG("Yoru ga Akeru","Dawn song","Harp and choir"),
-    AMB_SONG("Last Bus East","Acid and brushes","KODA drone"),
-    AMB_SONG("Lamps on the Water","Rhodes and tines","PRIS and DEEP"),
-    AMB_SONG("Rain on Glass","RAIN and PRIS drift","over H174 and DEEP"),
-    AMB_SONG("Low Tide Glass","Four drifting phrases","over a low D")
+    AMB_SONG("The Blue Platform","Acid bass skips on a dusty beat","beneath slow chords"),
+    AMB_SONG("Ame no Oto","Piano answers a rain song","over softly brushed drums"),
+    AMB_SONG("Copper Dial","Dub bass slips into the gaps","in a clipped Wurli riff"),
+    AMB_SONG("Yoru ga Akeru","Nylon harp ripples under","a voice singing of daybreak"),
+    AMB_SONG("Last Bus East","Brushes tick around an acid riff","over a low drone"),
+    AMB_SONG("Lamps on the Water","Bright tines answer the Rhodes","over a slow bass swell"),
+    AMB_SONG("Rain on Glass","Glassy phrases drift over","a rising tone and a deep drone"),
+    AMB_SONG("Low Tide Glass","Three notes fall between","a high pad and a low D")
 };
 #undef AMB_SONG
 #undef AMB_ARCHIVED
