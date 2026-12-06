@@ -9,7 +9,7 @@ static const char *const uta_phrases[] = {
     "umi wa shizuka", "yoru ga akeru"
 };
 static uint8_t uta_phrase __attribute__((section(".pool")));
-static uint8_t uta_form, uta_language, uta_draft_hold;
+static uint8_t uta_form, uta_language, uta_words, uta_draft_hold;
 static const char *const uta_es_phrases[] = {"la luz del mar", "vuelve la marea", "canta la lluvia", "bajo la luna"};
 static const char *const uta_songs[2][2] = {{"Sal y luz","Tras la lluvia"},{"Shio no uta","Ame no niwa"}};
 static const char *const uta_forms[] = {"Phrase", "Song", "Drift"};
@@ -17,9 +17,25 @@ static unsigned uta_form_index(void)
 {
     return uta_form == UTA_DRIFT ? 2 : !!uta_form;
 }
+static int uta_selection(void)
+{
+    return uta_form && uta_language != uta_words ? uta_form | 4 : uta_form;
+}
 static int uta_applied(unsigned k)
 {
-    return !ambr.handoff[k] && trk[k].p[P_VLYR]==uta_form && trk[k].p[P_VLANG]==uta_language;
+    return !ambr.handoff[k] && trk[k].p[P_VLYR]==uta_selection() && trk[k].p[P_VLANG]==uta_language;
+}
+static int uta_browse_line; /* -1 follows the singer */
+static unsigned uta_current_line(unsigned k)
+{
+    uint32_t next=sing[k].phr;
+    if (!next || sing[k].rst || sing[k].gen!=lyr_gen[k] || !uta_form ||
+        sing[k].lyr!=uta_program(uta_language, uta_selection()) || ambr.handoff[k]) return 0;
+    return uta_form==UTA_DRIFT ? next-1 : (next-1)&7u;
+}
+static int uta_read_line(unsigned now)
+{
+    return uta_browse_line<0 ? (int)now : uta_browse_line;
 }
 static uta_line_t uta_live[4] __attribute__((section(".pool")));
 static uta_line_t uta_pending[4] __attribute__((section(".pool")));
@@ -34,6 +50,20 @@ static int amb_uta(const amb_layer_t *l)
 static const char *uta_line(unsigned k)
 {
     return uta_live[k][0] ? uta_live[k] : uta_default;
+}
+
+static unsigned uta_length(void)
+{
+    unsigned n=UTA_CAP-1;
+    while(n && uta_draft[n-1]==' ') n--;
+    return n;
+}
+static int uta_changed(unsigned k)
+{
+    if(amb.layer[k].base[P_VLYR]!=uta_selection() || amb.layer[k].base[P_VLANG]!=uta_language) return 1;
+    if(uta_form) return 0;
+    unsigned n=uta_length();
+    return str_len(uta_line(k))!=n || memcmp(uta_line(k),uta_draft,n);
 }
 
 /* On disk only. These 32 mixer/matrix/operator baselines are byte-valued
@@ -79,7 +109,8 @@ static const char *uta_factory_phrase(unsigned i)
 static void uta_choose_phrase(unsigned k, int delta)
 {
     unsigned n = uta_factory_count();
-    unsigned index = uta_form ? n + uta_form : uta_phrase;
+    int index = uta_form ? (int)(n + uta_form) : uta_phrase==255 ? (delta>0?-1:0) : uta_phrase;
+    uta_words=uta_language;
     index = amb_wrap((int)index + delta, n + UTA_FORMS);
     uta_form = index > n ? index - n : UTA_TEXT;
     if (!uta_form) {
@@ -91,13 +122,16 @@ static void uta_open(unsigned k)
 {
     const char *line = uta_line(k);
     uta_language = amb.layer[k].base[P_VLANG] == LG_ES ? LG_ES : LG_JA;
-    uta_form = clamp(amb.layer[k].base[P_VLYR], UTA_TEXT, UTA_DRIFT);
+    unsigned selection=amb.layer[k].base[P_VLYR];
+    uta_form=selection & 3;
+    uta_words=uta_text_lang(uta_language,selection);
+    uta_browse_line=-1;
     for (uta_phrase = 0; uta_phrase < uta_factory_count(); uta_phrase++) {
         const char *preset = uta_factory_phrase(uta_phrase);
         unsigned n = str_len(preset);
         if (str_len(line) == n && !memcmp(line, preset, n)) break;
     }
-    uta_draft_hold = 0;
+    uta_draft_hold = uta_hold[k];
     uta_load_draft(line);
     uta_edit = (uint8_t)(k + 1);
     ambr.notice[0] = 0;
@@ -112,24 +146,25 @@ static void uta_letter(int delta)
 }
 static void uta_accept(unsigned k)
 {
-    unsigned n = UTA_CAP - 1;
-    while (n && uta_draft[n - 1] == ' ') n--;
+    if(!uta_changed(k))return;
+    unsigned n=uta_length();
     if (!uta_form && !n) {
         amb_say("ENTER A LYRIC FIRST");
         return;
     }
-    if (!uta_form) {
-        uta_draft[n] = 0;
-        memcpy(uta_live[k], uta_draft, n + 1);
+    unsigned selection=uta_selection();
+    if(!uta_form){
+        memcpy(uta_live[k],uta_draft,n);
+        uta_live[k][n]=0;
     }
-    amb.layer[k].base[P_VLANG] = uta_language;
-    amb.layer[k].base[P_VLYR] = uta_form;
-    if (!ambr.handoff[k] && (!uta_form || !uta_applied(k))) {
-        trk[k].p[P_VLANG] = uta_language;
-        trk[k].p[P_VLYR] = uta_form;
-        uta_hold[k] = uta_form && uta_draft_hold;
-        lyr_set(k, uta_line(k));
+    amb.layer[k].base[P_VLANG]=uta_language;
+    amb.layer[k].base[P_VLYR]=selection;
+    if(!ambr.handoff[k]){
+        trk[k].p[P_VLANG]=uta_language;
+        trk[k].p[P_VLYR]=selection;
+        uta_hold[k]=uta_form && uta_draft_hold;
+        if(!uta_form && (str_len(lyr_get(k))!=n || memcmp(lyr_get(k),uta_draft,n)))lyr_set(k,uta_line(k));
     }
-    uta_edit = 0;
+    uta_browse_line=-1;
     amb_say("LYRIC APPLIED");
 }

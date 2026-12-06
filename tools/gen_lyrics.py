@@ -475,13 +475,34 @@ def pack_bank_words(text, metadata):
         assert flags & 8 == 0  # syllable count fits three bits
         meta.append((len(word) << 4) | ((flags & 16) >> 1) | (flags & 7))
         letters.extend(c - 97 for c in word)
+    return pack_letters(letters), offsets, meta
+
+
+def pack_letters(letters):
     # Each letter can be read with a two-byte window, including the last one.
     packed = bytearray((len(letters) * 5 + 7) // 8 + 1)
     for i, value in enumerate(letters):
         pos, shift = divmod(i * 5, 8)
         packed[pos] |= (value << shift) & 255
         packed[pos + 1] |= (value << shift) >> 8
-    return packed, offsets, meta
+    return packed
+
+
+def uta_verses():
+    """Four fragments per line. Check every possible pairing fits the singer."""
+    rows = [row for row in (LY / "uta-verses.txt").read_text().splitlines()
+            if row and not row.startswith("#")]
+    assert len(rows) == 24
+    codes, starts = [], []
+    alphabet = "abcdefghijklmnopqrstuvwxyz |"
+    for row in rows:
+        a, b, c, d = row.split("|")
+        assert max(len(a), len(b)) + 1 + max(len(c), len(d)) <= 31
+        starts.append(len(codes) * 5)
+        codes.extend(alphabet.index(letter) for letter in row + "|")
+    data = pack_letters(codes)
+    return ["#if AMBPLUS", f"static const uint16_t UTA_VERSE_START[] = {{{c_bytes(starts)}}};",
+            f"static const uint8_t UTA_VERSE_DATA[] = {{{c_bytes(data)}}};", "#endif"]
 
 
 def main():
@@ -586,6 +607,7 @@ def main():
         else:
             rows_c = ",\n    ".join("{" + ", ".join(f"{{{a}, {b}}}" for a, b in t) + "}" for t in grp)
             L.append(f"static const uint16_t LY_{U}_GRP[{len(THEMES)}][{len(CATS)}][2] = {{\n    {rows_c}}};")
+    L.extend(uta_verses())
     out.write_text("\n".join(L) + "\n")
     print(f"lyrics: {len(PHONEMES)} phonemes; English dictionary {len(words)} words, "
           f"{len(blob) + 2 * len(idx) + len(tp) + len(tl) + len(th) + nlut} B (Huffman; {plain} B as bytes); "

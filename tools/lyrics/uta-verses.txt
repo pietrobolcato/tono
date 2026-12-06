@@ -1,0 +1,26 @@
+# Spanish then Japanese, four lines per scene: shore, home, garden.
+# Two openings and two compatible endings on each line.
+el mar|la marea|respira|despierta
+una ola|la espuma|me roza|se acerca
+mis pasos|mis huellas|bordean el mar|marcan la arena
+el agua|la espuma|borra mi huella|vuelve a la sal
+abro la puerta|entro en casa|al caer el sol|sin hacer ruido
+la luz|tu sombra|cruza la sala|toca la mesa
+tu taza|tu carta|sigue en su sitio|espera en la mesa
+cierro los ojos|me quedo|un rato contigo|hasta la noche
+tras la lluvia|al alba|salgo al patio|abro la verja
+la hiedra|la rama|roza mi mano|guarda una gota
+de hoja en hoja|bajo la hiedra|tiembla la luz|corre una gota
+el patio|la tierra|huele a lluvia|vuelve a respirar
+asa no umi ga|shio no iro ga|hikaru|kawaru
+nami ga|shio ga|ashi ni fureru|sotto michiru
+suna ni|nagisa ni|ato ga nokoru|sen o egaku
+shiroi nami ga|yuu no shio ga|ato o kesu|umi ni kaeru
+hi ga shizumu|yoru ga kuru|ie ni kaeru|doa o hiraku
+mado no hi ga|tsuki no hi ga|yuka ni ochiru|kabe o terasu
+heya ni|mado ni|kimi no koe|kimi no kage
+me o tojite|koko de|asa o matsu|oto o kiku
+ame no ato|asayake ni|niwa e deru|soto e deru
+wakaba ni|eda ni|tsuyu ga hikaru|shizuku ga yureru
+ha no ue o|ishi no ue o|kaze ga wataru|hikari ga suberu
+tsuchi ni|niwa ni|ame no nioi|natsu no nioi

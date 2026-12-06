@@ -54,7 +54,11 @@ static __attribute__((noinline)) void amb_footer(const amb_layer_t *l)
             counter[end]='/';fmt_int(counter+end+1,count);
             control=NC_SELECT;verb=counter;secondary=B_HOME;action="Close";}
     }
-    else if(uta_edit){control=NC_PRESETS;verb="Lyrics";secondary=B_REC;action="Apply";cancel=1;}
+    else if(uta_edit){
+        control=NC_PRESETS;verb="Lyrics";
+        if(uta_changed(uta_edit-1)){secondary=B_REC;action="Apply";cancel=1;}
+        else{secondary=B_HOME;action="Back";}
+    }
     else if(ambr.reset_pending || ambr.view==3 || (amb_generate_page() && ambr.local_preset>AMB_ALL_GENERATE)){
         if(ambr.reset_pending || ambr.overwrite){control=B_REC;verb=ambr.reset_pending?"Restore":"Replace";secondary=B_HOME;action="Cancel";}
         else{control=NC_SELECT;verb="Slot";secondary=B_REC;action="Save";cancel=1;}
@@ -118,14 +122,16 @@ static __attribute__((noinline)) void amb_footer(const amb_layer_t *l)
     int switch_lfo=!ambr.help && !amb_proposing() && ambr.view==1 && ambr.page==3;
     int show_seq=!ambr.help && !amb_proposing() && ambr.view==1 && ambr.page==4;
     const char *extra_key=switch_lfo?"LFO":"SEQ",*extra_action=switch_lfo?"Switch":l->generated?"Manual":"Auto";
-    int lfo_width=(switch_lfo || show_seq)?amb_nav_width(extra_key,extra_action,0):0;
+    int lyric_scroll=uta_edit && !ambr.help;
+    if(lyric_scroll){extra_key="SELECT";extra_action=uta_form?"Scroll":"Position";}
+    int lfo_width=(switch_lfo || show_seq || lyric_scroll)?amb_nav_width(extra_key,extra_action,lyric_scroll):0;
     int end=lfo_width+3+amb_nav_width(key,verb,knob);
     if(second)end+=amb_nav_width(second,action,second_knob);
     int y=end+cancel_width+page_width+hold_width+help_width>232?61:76;
     cv_rect(8,y-4,224,1,ALINE);
     int x=amb_nav_item(y,8,key,verb,knob,lit || amb_nav_active(control));
     if(second)x=amb_nav_item(y,x,second,action,second_knob,amb_nav_active(secondary));
-    if(lfo_width){if(x+lfo_width>232){y=76;x=8;}x=amb_nav_item(y,x,extra_key,extra_action,0,amb_nav_active(switch_lfo?B_LFO:B_SEQ));}
+    if(lfo_width){if(x+lfo_width>232){y=76;x=8;}x=amb_nav_item(y,x,extra_key,extra_action,lyric_scroll,!lyric_scroll && amb_nav_active(switch_lfo?B_LFO:B_SEQ));}
     if(cancel){
         if(x+cancel_width>232){y=76;x=8;}
         x=amb_nav_item(y,x,"HOME","Cancel",0,amb_nav_active(B_HOME));
@@ -165,7 +171,8 @@ static void amb_help_actions(int lower)
                 amb_help_shortcut(4,"OCT-","Delete character",0,0);
                 amb_help_shortcut(21,"OCT+","Insert space",0,0);
             }
-            amb_help_shortcut(38,"REC","Apply to layer",0,0);
+            else amb_help_shortcut(4,"SELECT","Scroll through lines",0,1);
+            if(uta_changed(uta_edit-1))amb_help_shortcut(38,"REC","Apply to layer",0,0);
         }
         return;
     }

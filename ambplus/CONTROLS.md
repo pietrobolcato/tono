@@ -20,6 +20,10 @@ The playable instrument is the real `.fwsc` package in Joakim Eriksson's FM1 har
 
 ## Interaction pattern for new features
 
+Start with the action a musician wants to take during a performance. Find a shipping page with the same action and reuse its navigation, button roles, four physical knob positions, typography, spacing, selection highlight and footer components. An unused knob keeps its column. Give every assigned knob a visible label and value.
+
+Keep browsing and playback independent. A live viewer follows the current item, lets SELECT inspect its neighbors, and makes the route back to following clear. Preserve the player’s work when changing an independent setting, such as pronunciation. For a staged edit, identify Current and Proposed, offer REC Apply and HOME Cancel while the draft differs, then make the applied result visible. Reserve SAVE for persistence.
+
 Keep button and encoder instructions in the footer. The body shows musical values, choices, and status. The dedicated Help screen explains controls in detail. Group shortcuts by task on titled pages. Introduce each role separately and start with the active role. Keep ranges and choices directly below their explanations. Separate the Help header and navigation from the body with dividers.
 
 Proposals own the display above the navigation footer. Show the proposed result there and hide the underlying page’s controls. HOME + ALGORITHM shows only the two actions for the selected layer. Turn ALGORITHM to keep its type and change its sound, or to change its type. REC triggers the Auto choice, at the next bar during playback.
@@ -252,6 +256,8 @@ SAVE writes a song to a user slot. To back up the Tono slots together, make a wh
 
 ### Uta Choir
 
-Choose **Pad → Sound → Uta Choir**, press REC, then EDIT on Sound to open **Sung Lyrics**. K3 selects Japanese or Spanish. PRESETS browses short phrases, your layer’s saved line, two complete songs and Drift in that language. K4 also selects the form. **Phrase** repeats the editable line. **Song** repeats its two four-line verses. **Drift** composes successive four-line verses about the shore, home and garden. Each new note sings the next syllable. REC applies and HOME cancels. Save the song to keep the language, form and editable line. Existing Japanese songs open in Phrase mode.
+Choose **Pad → Sound → Uta Choir**, press REC, then EDIT on Sound to open **Sung Lyrics**. K3 changes the singer’s pronunciation and keeps the words. For example, a Spanish voice can sing a Japanese lyric. PRESETS browses phrases, your saved line, two songs and Drift in the selected voice’s language. K4 selects **Phrase**, **Song** or **Drift**.
 
-In Song or Drift, turn **K2 HOLD** clockwise to **On**. The singer finishes the current sentence and repeats it while the melody keeps playing. Turn K2 counterclockwise to **Off** to finish the sentence and advance. Hold takes effect immediately on the playing lyrics, or with REC when applying a new selection. Hold is temporary. In Phrase mode, SELECT moves the cursor, K1 changes the letter, OCT+ inserts a space and OCT− deletes. Use up to 31 plain letters in Spanish or romaji in Japanese. A hyphen on its own sustains the preceding syllable. HOME + EDIT opens the on-device manual. EDIT continues to Engine.
+**Current** is the layer’s applied selection. **Proposed** is a draft. Press **REC · Apply** to sing that draft on this layer and stay in the viewer. **HOME · Cancel** returns to Current. From Current, **HOME · Back** leaves the viewer. Save the song to keep a change across recalls.
+
+**Phrase** repeats one editable line. SELECT moves the cursor, K1 edits a letter, OCT+ inserts a space and OCT− deletes. Enter up to 31 plain letters, using romaji for Japanese. A lone hyphen sustains the preceding syllable. **Song** repeats eight lines. **Drift** generates successive verses. Both show surrounding lines, with the current line highlighted. Turn SELECT to read back or ahead while playback continues. Scroll back to the current line to follow it again. Turn K2 HOLD on to repeat the sung line, then off to advance when it ends. Hold applies immediately to the current lyrics, or with REC for a proposed selection. Hold is temporary. HOME + EDIT opens MAN. EDIT continues to Engine.

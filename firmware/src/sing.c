@@ -542,7 +542,11 @@ typedef struct {
     uint8_t to, tl;              /* TEXT: the word's place and length in the text */
     uint8_t wsy, wns, mel;       /* the word's next syllable, its syllables; a "-" (hold the vowel) */
     uint8_t prem, tpl, tps, fem; /* GEN: syllables left in the phrase, the template, its place; a feminine noun */
-    uint16_t phr;                /* GEN: the phrase */
+#if AMBPLUS
+    uint32_t phr;                /* absolute line for the scrollable Drift score */
+#else
+    uint16_t phr;
+#endif
     uint32_t rng;                /* GEN: the dice */
     uint16_t nsy;                /* syllables sung since the start */
     uint8_t ph[SY_N], np, nu, cd;   /* the syllable: [the last one's coda] onset, its nucleus, its coda */
@@ -621,7 +625,6 @@ typedef struct {
     uint8_t wph[SW_MAX];
 #if AMBPLUS
     char verse[32];
-    volatile uint8_t verse_revision;
 #endif
 } sw_t;
 _Static_assert(__builtin_offsetof(sw_t, wph) == __builtin_offsetof(sw_t, wn) + 2u, "sw_t wn wnsy wph: an entry");
@@ -843,11 +846,8 @@ static int sy_word_next(const track_t *t, sing_t *s, uint32_t lang, uint32_t lyr
             unsigned next = s->to + s->tl;
             if (!next || !txt[next]) {
                 if (!s->phr || !uta_hold[ti]) {
-                    sw->verse_revision++;
-                    RING_PUBLISH();
-                    uta_next_line(ti, s, lang, lyr, sw->verse);
-                    RING_PUBLISH();
-                    sw->verse_revision++;
+                    s->tpl = uta_line_at(ti, uta_text_lang(lang, lyr), lyr & 3u, s->phr, sw->verse);
+                    s->phr++;
                 }
                 s->to = s->tl = 0;
             }
@@ -911,7 +911,7 @@ static uint32_t sy_take(uint32_t lang, const sing_t *s, const sw_t *sw, uint32_t
     uint8_t buf[SW_MAX];
     char nw[24];
     uint32_t ns, n, i = 0, a, m = 0, v;
-    if (sw->wok && sw->wlang == lang)                    /* (0.9.0) the word's, as sy_word_next resolved it */
+    if (sw->wok && (AMBPLUS || sw->wlang == lang))       /* finish the word with its original pronunciation */
         n = sy_take_entry(&sw->wn, buf, &ns);            /* (wn, wnsy, wph: an entry's layout) */
     else
         n = sy_word(lang, nw, sy_norm(s->w, sizeof s->w, nw, sizeof nw), buf, &ns);
@@ -1203,12 +1203,17 @@ static void sing_block(track_t *t)
         }
         return;
     }
-    if (lang != s->lang || lyr != s->lyr || lyr_gen[ti] != s->gen) {
-        s->lang = (uint8_t)lang;
-        s->lyr = (uint8_t)lyr;
+#if AMBPLUS
+    unsigned program = uta_program(lang, lyr);
+#else
+    unsigned program = lyr;
+#endif
+    if ((!AMBPLUS && lang != s->lang) || program != s->lyr || lyr_gen[ti] != s->gen) {
+        s->lyr = (uint8_t)program;
         s->gen = lyr_gen[ti];
         s->rst = 1;
     }
+    s->lang = (uint8_t)lang;
     if (song.playing != s->playing) {                    /* PLAY: from the start */
         s->playing = song.playing;
         s->loops = t->loops;

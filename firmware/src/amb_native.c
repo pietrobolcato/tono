@@ -524,6 +524,7 @@ static __attribute__((noinline)) int amb_move_release(unsigned k)
     }else if(from->engine==ENGI_DRUM){
         memcpy(drum_kit[dst],drum_kit[k],sizeof drum_kit[k]);
     }else if(from->engine==ENGI_VOICE){
+        uta_seed[dst]=uta_seed[k];
         uta_hold[dst]=uta_hold[k];
         sing[dst]=sing[k];sing_x[dst]=sing_x[k];sing_w[dst]=sing_w[k];
         memcpy(lyr_txt[dst],lyr_txt[k],sizeof lyr_txt[k]);lyr_gen[dst]=lyr_gen[k];
@@ -561,7 +562,7 @@ static void amb_apply_patch(unsigned k)
     t->preset=(uint8_t)amb_patch_preset(l);
     memcpy(t->p,l->base,sizeof t->p);fm6_track_loaded(t);
     uta_hold[k]=0;
-    if(amb_uta(l))lyr_set(k,uta_line(k));
+    if(amb_uta(l)){uta_seed[k]=amb_hash(fm1_ms+k*0x9e3779b9u+amb.policy.seed);lyr_set(k,uta_line(k));}
     panic_req|=(uint8_t)(1u<<k);load_end(t);ambr.handoff[k]=0;amb_filter_previous[k]=0;memset(&amb_synth_edge[k],0,sizeof amb_synth_edge[k]);memset(amb_bell_state[k],0,sizeof amb_bell_state[k]);memset(amb_filter_state[k],0,sizeof amb_filter_state[k]);
     amb_trem_dip[k][0]=amb_trem_dip[k][1]=0;
     amb_grain[k].mix=amb_grain[k].valid=amb_grain[k].phase=0;
@@ -3377,26 +3378,33 @@ static void amb_input(void)
     if(uta_edit){
         unsigned layer=uta_edit-1;
         if(!amb_uta(&amb.layer[layer]) || (!home && home0 && !ambr.home_used)){
-            uta_edit=0;ambr.home_used=1;
+            if(amb_uta(&amb.layer[layer]) && uta_changed(layer))uta_open(layer);
+            else uta_edit=0;
+            ambr.home_used=1;
         }else if(pressed&(1u<<panel.btn[B_EDIT])){
             uta_edit=0;ambr.bank=1;ambr.detail=0;
         }else if(pressed&(1u<<panel.btn[B_REC]))uta_accept(layer);
         else{
             if(deltas[2] && (deltas[2]&1)){
                 uta_language=uta_language==LG_ES?LG_JA:LG_ES;
-                uta_phrase=0;
-                uta_load_draft(uta_factory_phrase(0));
+                uta_phrase=255;
             }
             if(deltas[3]){
                 unsigned form=amb_wrap((int)uta_form_index()+deltas[3],3);
+                if(form!=uta_form_index())uta_words=uta_language;
                 uta_form=form==2?UTA_DRIFT:form==1?(uta_form==UTA_SONG2?UTA_SONG2:UTA_SONG1):UTA_TEXT;
             }
             if(pre)uta_choose_phrase(layer,pre);
-            if(pre || deltas[2] || deltas[3])uta_draft_hold=0;
+            if(pre || deltas[3]){uta_browse_line=-1;uta_draft_hold=uta_applied(layer)?uta_hold[layer]:0;}
             if(uta_form){
+                if(sel){
+                    unsigned now=uta_current_line(layer);
+                    int row=clamp(uta_read_line(now)+sel,0,uta_form==UTA_DRIFT?0x3fffffff:7);
+                    uta_browse_line=row==(int)now?-1:row;
+                }
                 if(deltas[1] && !ambr.handoff[layer]){
-                    if(uta_applied(layer))uta_hold[layer]=deltas[1]>0;
-                    else uta_draft_hold=deltas[1]>0;
+                    uta_draft_hold=deltas[1]>0;
+                    if(uta_applied(layer))uta_hold[layer]=uta_draft_hold;
                 }
             }else{
                 uta_cursor=(uint8_t)clamp((int)uta_cursor+sel,0,UTA_CAP-2);
@@ -3650,7 +3658,7 @@ static void amb_input(void)
 }
 static int amb_rec_action(void)
 {
-    if(uta_edit)return 1;
+    if(uta_edit)return !!uta_changed(uta_edit-1);
     if(ambr.evolve_open || ambr.local_preset || ambr.reset_pending || amb_mic_page())return 1;
     if(ambr.view==2 && ambr.page==2)return 0;
     if(amb_melody_editor() && amb_controls.manual_arp[ambr.edit_layer].enabled)return 0;
@@ -4635,27 +4643,43 @@ static void amb_draw(void)
             amb_text(173,35,AMB_ROLE[l->role],SCOPE_INK,8);
         }else cv_text(16,30,&AF_M,ambr.view==2?(ambr.page==7 && timing_tab==3?"TRAVEL / CALM BREAKS":AMB_GLO[ambr.page]):"SAVE",SCOPE_INK);
         cv_bg=ABG;
+        int lyric_top=72;
+        if(uta_edit){
+            unsigned k=uta_edit-1;
+            int proposed=uta_changed(k);
+            for(int row=0;row<=proposed;row++){
+                unsigned voice=row?uta_language:l->base[P_VLANG];
+                unsigned choice=row?uta_selection():l->base[P_VLYR];
+                unsigned form=choice & 3;
+                const char *name=form==UTA_SONG1 || form==UTA_SONG2 ?
+                    uta_songs[uta_text_lang(voice,choice)==LG_JA][form-1] : uta_forms[form==UTA_DRIFT?2:0];
+                int y=54+15*row;
+                amb_text(12,y,row?"PROPOSED":"CURRENT",row?AQUEUE:ADIM,9);
+                amb_text(78,y,name,AINK,24);
+                amb_text(179,y,voice==LG_ES?"Spanish":"Japanese",ADIM,12);
+            }
+            lyric_top+=proposed*15;
+        }
         if(uta_edit && uta_form){
             unsigned k=uta_edit-1;
-            int active=uta_applied(k);
-            const char *title=uta_form==UTA_DRIFT?"Drift":uta_songs[uta_language==LG_JA][uta_form-1];
-            cv_text(12,60,&AF_M,title,AINK);
-            char line[32]={0};
-            if(active && sing[k].phr && sing[k].lyr==uta_form && sing[k].lang==uta_language){
-                unsigned rev=sing_w[k].verse_revision;
-                RING_PUBLISH();
-                memcpy(line,sing_w[k].verse,sizeof line);
-                RING_PUBLISH();
-                if((rev&1u) || rev!=sing_w[k].verse_revision)line[0]=0;
+            unsigned now=uta_current_line(k);
+            int center=uta_read_line(now);
+            int first=clamp(center-1,0,uta_form==UTA_DRIFT?0x3fffffff:4);
+            for(int i=0;i<4;i++){
+                unsigned number=first+i;
+                int y=lyric_top+i*15;
+                char line[UTA_CAP];
+                uta_line_at(k,uta_words,uta_form,number,line);
+                if(number==now)cv_rect(8,y-1,224,14,SCOPE_BG);
+                if(number==(unsigned)center)cv_rect(8,y-1,2,14,AQUEUE);
+                cv_bg=number==now?SCOPE_BG:ABG;
+                amb_text(15,y+2,line,number==now?SCOPE_INK:ADIM,UTA_CAP-1);
+                cv_bg=ABG;
             }
-            if(line[0])amb_help_paragraph(87,line,125,0);
-            else amb_text(12,90,uta_form==UTA_DRIFT?"New verses":"Eight lines, then repeat",ADIM,30);
-            if(!active)amb_text(12,133,"REC to apply",ADIM,16);
         }else if(uta_edit){
-            amb_text(12,55,"UTA CHOIR",ADIM,12);
             unsigned end=UTA_CAP-1;
             while(end>uta_cursor+1u && uta_draft[end-1]==' ')end--;
-            int left=12,y=73;
+            int left=12,y=lyric_top;
             for(unsigned j=0;j<end;j++){
                 char letter[2]={uta_draft[j],0};
                 int width=letter[0]==' '?5:1+text_w(&AF_M,letter);
@@ -4670,9 +4694,6 @@ static void amb_draw(void)
                 if(j==uta_cursor)cv_rect(left,y+16,width,2,AQUEUE);
                 left+=width;
             }
-            int x=amb_nav_item(131,8,"SELECT","Position",1,0);
-            x=amb_nav_item(131,x,"OCT-","Delete",0,amb_nav_active(B_OCTDN));
-            amb_nav_item(131,x,"OCT+","Insert",0,amb_nav_active(B_OCTUP));
         }else if(ambr.view==1 && ambr.page==0) {
             cv_rect(12,97,83,1,ALINE);if(ambr.proposal!=255)cv_rect(130,97,83,2,TONO_ORANGE);
             amb_text(12,58,ambr.handoff[ambr.edit_layer]?"NEXT":"CURRENT",ADIM,12);amb_text(130,58,"PROPOSED",ADIM,12);
@@ -5093,11 +5114,12 @@ static void amb_draw(void)
             amb_number(x+7,23,i+1,selected?ABG:AINK);
             if(selected)cv_rect(x,41,22,3,TONO_ORANGE);
         }
-    }else if(!(ambr.view==2 && ambr.page==5))for(k=0;k<4;k++) {
+    }else if(!(ambr.view==2 && ambr.page==5))for(unsigned divider=1,k=0;k<4;k++) {
         char label[16]={0},value[24]={0};amb_knob_value(k,label,value);if(!label[0])continue;cv_bg=ABG;
         int width=amb_melody_editor() && !amb_controls.manual_arp[ambr.edit_layer].enabled?76:57;
         int left=9+k*width;
-        if(k)cv_rect(left-4,4,1,39,ALINE);
+        /* An unassigned knob still occupies its physical slot. */
+        for(;divider<=k;divider++)cv_rect(5+divider*width,4,1,39,ALINE);
         uint16_t accent=amb_theme()?amb_accent(k):TONO_ORANGE;
         amb_text(left,5,label,amb_theme()?amb_accent_text(k):ADIM,9);cv_rect(left,19,17,2,accent);
         if(text_w(&AF_M,value)<=width-3)cv_text(left,24,&AF_M,value,AINK);
