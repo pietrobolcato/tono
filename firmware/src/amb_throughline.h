@@ -65,6 +65,11 @@ static int through_choose(unsigned k,int direction,unsigned chapter,const amb_la
         if(bed && reg<55 && (r->engine==5 || (role==0 && n>=AMB_PAD_LOWER_CHOIR)))score-=150;
         if(bed && reg<55 && r->engine==7)score-=60;
         if(melody && count && r->engine==ENGI_AMB_A22 && r->preset>=8 && seat->count<2)score-=65;
+        if(vocals && seat->origin<measured){
+            int brighter=(int)through_colours[role][n]-through_colours[role][seat->origin];
+            score-=4*clamp(brighter-3,0,40);
+            if(role==3 && r->engine==ENGI_AMB_A22 && r->preset>=8)score-=60;
+        }
         if(vocals && reg>=48 && reg<=78){
             if(r->engine==ENGI_VOICE || r->engine==7)score-=85;
             if(r->color>88 && r->release>80)score-=30;
@@ -148,7 +153,7 @@ static void through_vocal_phrase(void)
         if(!(singers&(1u<<k)))continue;
         int responding=rank++!=turn;
         unsigned depth;
-        if(amb_opera(&amb.layer[k]))depth=responding?(section<4?39:19):section==7?13:0;
+        if(amb_opera(&amb.layer[k]))depth=responding?(section<4?36:17):section==7?12:0;
         else if(count==1)depth=(section==7 && backs)?58:section==3?28:0;
         else if(section==7 && backs)depth=74;
         else if(responding)depth=section==3?22:(ambr.step&8u)?53:77;
@@ -159,6 +164,10 @@ static void through_vocal_phrase(void)
 
 static void through_sing(unsigned k,track_t *t)
 {
+    if(amb_opera(&amb.layer[k])){
+        t->p[P_E1]=amb.layer[k].base[P_E1];
+        t->p[P_E3]=amb.layer[k].base[P_E3];
+    }
     if(amb_journey_style()!=WALK_THROUGHLINE || !travel.chapter || !song.playing)return;
     through_seat_t *seat=&through_seats[k];
     int current=seat->distance_q6;
@@ -169,5 +178,8 @@ static void through_sing(unsigned k,track_t *t)
     t->p[P_REV]=clamp(t->p[P_REV]+depth/2,0,127);
     t->p[P_DLY]=clamp(t->p[P_DLY]+depth/3,0,104);
     t->p[P_E4]=clamp(t->p[P_E4]-depth/4,0,127);
-    if(amb_opera(&amb.layer[k]))t->p[P_E1]=clamp(amb.layer[k].base[P_E1]+depth/2,0,127);
+    if(amb_opera(&amb.layer[k])){
+        t->p[P_E1]=clamp(t->p[P_E1]+depth/2,0,127);
+        t->p[P_E3]=clamp(t->p[P_E3]-depth/16,-24,24);
+    }
 }
