@@ -40,7 +40,8 @@ static void catalog(void)
         /* The Songbook includes hand-written melodies and drum lanes. */
         static const uint8_t manual_parts[]={
             9,9,1,8,8,0,3,15,1,1,1,
-            15,15,11,7,7,15 /* Ventanas through Compline */
+            15,15,11,7,7,15, /* Toni through Compline */
+            15,15,15,15 /* Trabalenguas through Yoru no Kippu */
         };
         _Static_assert(NELEM(manual_parts)==AMB_SCENE_COUNT-AMB_SCENE_BLUE_PLATFORM,
                        "manual layer expectations must cover every Songbook arrangement");

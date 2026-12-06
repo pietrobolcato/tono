@@ -52,12 +52,17 @@ int main(void)
         assert(found==1);
         scene=amb_next_piece(scene,1);
     }while(scene!=AMB_SCENE_GARDEN);
-    for(unsigned source=3;source<=6;source+=3){
+    for(unsigned source=2;source<=6;source++){
         const amb_recording_t *r=&amb_recordings[source];
         for(unsigned i=0;i<r->length;i++){
-            unsigned code=source==3?
-                reference_acoustic(amb_pcm_cello,amb_pcm_cello_offsets,amb_pcm_cello_widths,i,amb_pcm_cello_period):
-                reference_acoustic(amb_pcm_flute,amb_pcm_flute_offsets,amb_pcm_flute_widths,i,amb_pcm_flute_period);
+            unsigned code;
+            switch(source){
+            case 2: code=amb_pcm_violin[i];break;
+            case 3: code=reference_acoustic(amb_pcm_cello,amb_pcm_cello_offsets,amb_pcm_cello_widths,i,amb_pcm_cello_period);break;
+            case 4: code=reference_acoustic(amb_pcm_piano,amb_pcm_piano_offsets,amb_pcm_piano_widths,i,amb_pcm_piano_period);break;
+            case 5: code=amb_pcm_tenor[i];break;
+            default: code=reference_acoustic(amb_pcm_flute,amb_pcm_flute_offsets,amb_pcm_flute_widths,i,amb_pcm_flute_period);break;
+            }
             assert(amb_recorded_at(0,source,r->pcm,i)==amb_pcm_decode[code]);
         }
     }

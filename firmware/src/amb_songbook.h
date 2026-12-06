@@ -40,7 +40,7 @@ static const struct {
     {AMB_SCENE_FIRST_FERRY,63,0,0,7, /* Four at Compline */
         {{0,AMB_MEZZO_SLOT,84,0,3,100,-9,0},{0,AMB_MEZZO_SLOT,83,0,2,100,-34,0},{0,AMB_ARIA_SLOT,83,0,2,100,29,0},{0,AMB_ARIA_SLOT,87,0,2,100,6,0}}}
 };
-_Static_assert(NELEM(amb_songbook)==AMB_SCENE_COUNT-AMB_SCENE_BLUE_PLATFORM,"songbook count");
+_Static_assert(NELEM(amb_songbook)==AMB_SCENE_TRABALENGUAS-AMB_SCENE_BLUE_PLATFORM,"songbook count");
 
 #include "amb_vocal_songbook.h"
 

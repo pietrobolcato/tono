@@ -31,23 +31,28 @@ def block(samples, period):
             prev2, prev = prev, value
         cost = 0
         groups = []
-        for j in range(0, n, 32):
-            r = residuals[j:j+32]
+        # A period predictor can first refer to this block's own samples
+        # after lag+1 frames. Give that lead-in its own Rice width.
+        first = lag+1 if mode>=2 else period
+        assert 0 < first < 64
+        bounds = [0, min(first,n), *range(64,n,32), n]
+        for j,end in zip(bounds,bounds[1:]):
+            if j==end: continue
+            r = residuals[j:end]
             costs = [len(r)*(k+1) + sum(x >> k for x in r) for k in range(8)]
             costs.append(8*len(r))
             k = min(range(9), key=costs.__getitem__)
             cost += costs[k]
-            groups.append((k,r))
+            groups.append((k,r,j))
         if winner is None or cost < winner[0]:
             winner = (cost, mode, groups)
     _, mode, groups = winner
-    packed = bytearray([mode])
-    widths = sum(k << (4*j) for j,(k,r) in enumerate(groups))
-    packed.extend(widths.to_bytes(4,'little'))
+    widths = sum(k << (4*j) for j,(k,r,start) in enumerate(groups))
+    packed = bytearray()
     bits = count = 0
-    for j,(k,r) in enumerate(groups):
+    for j,(k,r,start) in enumerate(groups):
         if k == 8:
-            bits |= int.from_bytes(bytes(samples[j*32:j*32+len(r)]),'little') << count
+            bits |= int.from_bytes(bytes(samples[start:start+len(r)]),'little') << count
             count += 8*len(r)
             continue
         for x in r:
@@ -55,12 +60,16 @@ def block(samples, period):
             bits |= (1 | ((x % (1<<k))<<1)) << count
             count += 1+k
     packed.extend(bits.to_bytes((count+7)//8, 'little'))
-    return packed
+    return mode, widths, packed
 
 
 def main():
     out = io.StringIO()
     out.write('/* CC0 acoustic recordings, packed losslessly by tools/amb_pcm_rice.py. */\n')
+    # Many consecutive groups use the same Rice widths. Two byte-sized
+    # indices replace each five-byte header, without sharing sample history.
+    first_headers = {}
+    last_widths = {}
     for name, period, samples in assets(include_piano=True):
         if name not in ('tenor', 'piano', 'violin', 'cello'):
             continue
@@ -70,12 +79,20 @@ def main():
             offsets.append(len(data))
             chunk = samples[start:start+256]
             chunk += [chunk[-1]] * (-len(chunk) % 8)
-            data.extend(block(chunk, period))
+            mode, widths, payload = block(chunk, period)
+            low = mode | ((widths & 0xffff) << 8)
+            high = widths >> 16
+            data.extend((first_headers.setdefault(low, len(first_headers)),
+                         last_widths.setdefault(high, len(last_widths))))
+            data.extend(payload)
         data.extend(bytes(3))  # predictor bit lookahead
         assert len(data) < 65536
         write_array(out, 'uint16_t', 'amb_rice_'+name+'_offsets', offsets)
         write_array(out, 'uint8_t', 'amb_rice_'+name, data)
         print(name, len(samples), len(data) + 2*len(offsets), flush=True)
+    write_array(out, 'uint8_t', 'amb_rice_headers',
+                [byte for header in first_headers for byte in header.to_bytes(3, 'little')])
+    write_array(out, 'uint16_t', 'amb_rice_upper', list(last_widths))
     (SRC/'amb_pcm_rice_data.h').write_text(out.getvalue())
 
 

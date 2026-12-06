@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* Exercise all six arrangements through PRESETS, REC and PLAY. Optional
+/* Exercise the vocal arrangements through PRESETS, REC and PLAY. Optional
  * file output captures exactly the same factory playback for listening. */
 #define AMB_MAIN unused_amb_main
 #define AMB_TEST_PRODUCTION_LIBRARY 1
@@ -26,10 +26,18 @@ static void render_piece(unsigned index,unsigned alternate,unsigned solo,unsigne
     for(unsigned k=0;k<4;k++){
         amb_layer_t *l=&amb.layer[k];
         if(index<=1)assert(amb_uta(l) && !strcmp(uta_line(k),amb_vocal_text[index][k]));
-        if((index>=2 && k==0) || index==5)
+        if(((scene>=AMB_SCENE_LOGGIA && scene<=AMB_SCENE_COMPLINE) || scene==AMB_SCENE_WARM_ORBIT) && (k==0 || scene==AMB_SCENE_COMPLINE))
             assert(l->role==0 && (l->patch==AMB_ARIA_SLOT || l->patch==AMB_MEZZO_SLOT));
-        if(!l->generated)assert(amb_controls.melody[k]==(AMB_MELODY_DRIFT|(2u<<2)));
-        else for(unsigned j=0;j<16;j++)assert(!l->notes[j]);
+        if(scene==AMB_SCENE_TRABALENGUAS){
+            assert(amb_uta(l));
+            if(k==3)assert(l->speed==0 && amb_controls.manual_arp[k].enabled &&
+                           !strcmp(uta_line(k),"tsi ki te ke chi ki tu ku"));
+        }else if(scene>=AMB_SCENE_SUELA && k<2){
+            assert(amb_uta(l) && l->base[P_VLANG]==(scene==AMB_SCENE_SUELA?LG_ES:LG_JA));
+            assert(*uta_line(k) && amb_controls.manual_arp[k].enabled);
+        }
+        if(amb_melody_layer(l))assert(amb_controls.melody[k]==(AMB_MELODY_DRIFT|(2u<<2)));
+        if(l->generated)for(unsigned j=0;j<16;j++)assert(!l->notes[j]);
         printf("layer %u %s, %s\n",k+1,amb_patch_name(l),l->generated?"auto":amb_controls.manual_arp[k].enabled?"manual phrase arp":"manual drift");
     }
     if(alternate)amb.policy.seed^=0x563aa751u;
@@ -81,6 +89,10 @@ static void render_piece(unsigned index,unsigned alternate,unsigned solo,unsigne
             if(index==1)assert(max_gate[2] <= FS*60u/(4u*amb.global[G_BPM]));
         }
     }
+    if(!solo && scene>=AMB_SCENE_TRABALENGUAS){
+        assert(voice_kills==killed_at_start);
+        for(unsigned k=0;k<4;k++)assert(!missing[k]);
+    }
     assert(peak>32 && peak<32767);
     for(unsigned k=0;k<4;k++)if(!solo || solo==k+1)assert(starts[k]>0);
     if(f)fclose(f);
@@ -127,7 +139,7 @@ int main(int argc,char **argv)
     if(argc==1){
         /* Each song should start at a fresh power-on with no shared tail
          * or UI state left by the preceding check. */
-        for(unsigned i=0;i<6;i++){
+        for(unsigned i=0;i<AMB_SCENE_COUNT-AMB_SCENE_TONI;i++){
             pid_t pid=fork();assert(pid>=0);
             if(!pid){render_piece(i,0,0,20,NULL);fflush(stdout);_exit(0);}
             int status=0;assert(waitpid(pid,&status,0)==pid && WIFEXITED(status) && !WEXITSTATUS(status));
@@ -135,7 +147,7 @@ int main(int argc,char **argv)
         return 0;
     }
     if(argc!=6 && argc!=2){fprintf(stderr,"usage: %s index [alternate solo seconds WAV]\n",argv[0]);return 2;}
-    unsigned index=(unsigned)atoi(argv[1]);assert(index<6);
+    unsigned index=(unsigned)atoi(argv[1]);assert(index<AMB_SCENE_COUNT-AMB_SCENE_TONI);
     render_piece(index,argc==6?atoi(argv[2]):0,argc==6?atoi(argv[3]):0,argc==6?atoi(argv[4]):20,argc==6?argv[5]:NULL);
     return 0;
 }

@@ -189,7 +189,7 @@ static unsigned amb_global_index(unsigned page)
 static const char *const AMB_MOOD[7] = {"homeward","warmer","brighter","suspended","deeper","open","darker"};
 #include "amb_nostalgic.h"
 _Static_assert(sizeof(amb_piece_t)==1440 && AMB_VERSION==5, "upgrade embedded song before changing format");
-enum { AMB_SCENE_GARDEN = 11, AMB_SCENE_INN = 12, AMB_SCENE_TIDE_ATLAS = 14, AMB_SCENE_LAST_TRAM = 16, AMB_SCENE_FIRST_FERRY = 17, AMB_SCENE_EVENING_ARRAY, AMB_SCENE_FUMAROLE, AMB_SCENE_WINDOW_LIGHT, AMB_SCENE_LINEN_AND_BOW, AMB_SCENE_UMBRA_MERIDIAN, AMB_SCENE_LONG_LEE, AMB_SCENE_EMBER_MERIDIAN, AMB_SCENE_COLD_DESERT, AMB_SCENE_303_FELLOWS, AMB_SCENE_ANALOG_DAYS, AMB_SCENE_ANALOG_WARM, AMB_SCENE_NIGHT_WIRE, AMB_SCENE_BLUE_HOUR, AMB_SCENE_KILN, AMB_SCENE_PIECE_A, AMB_SCENE_PIECE_B, AMB_SCENE_GLASS_LANDING, AMB_SCENE_NIGHT_BUS, AMB_SCENE_BLUE_PLATFORM, AMB_SCENE_AME, AMB_SCENE_COPPER_DIAL, AMB_SCENE_YORU, AMB_SCENE_LAST_BUS_EAST, AMB_SCENE_LAMPS, AMB_SCENE_RAIN_ON_GLASS, AMB_SCENE_LOW_TIDE_GLASS, AMB_SCENE_SAL, AMB_SCENE_PATIO, AMB_SCENE_KAMI, AMB_SCENE_TONI, AMB_SCENE_LENGUA, AMB_SCENE_LOGGIA, AMB_SCENE_APHELION, AMB_SCENE_NEEDLE, AMB_SCENE_COMPLINE, AMB_SCENE_COUNT };
+enum { AMB_SCENE_GARDEN = 11, AMB_SCENE_INN = 12, AMB_SCENE_TIDE_ATLAS = 14, AMB_SCENE_LAST_TRAM = 16, AMB_SCENE_FIRST_FERRY = 17, AMB_SCENE_EVENING_ARRAY, AMB_SCENE_FUMAROLE, AMB_SCENE_WINDOW_LIGHT, AMB_SCENE_LINEN_AND_BOW, AMB_SCENE_UMBRA_MERIDIAN, AMB_SCENE_LONG_LEE, AMB_SCENE_EMBER_MERIDIAN, AMB_SCENE_COLD_DESERT, AMB_SCENE_303_FELLOWS, AMB_SCENE_ANALOG_DAYS, AMB_SCENE_ANALOG_WARM, AMB_SCENE_NIGHT_WIRE, AMB_SCENE_BLUE_HOUR, AMB_SCENE_KILN, AMB_SCENE_PIECE_A, AMB_SCENE_PIECE_B, AMB_SCENE_GLASS_LANDING, AMB_SCENE_NIGHT_BUS, AMB_SCENE_BLUE_PLATFORM, AMB_SCENE_AME, AMB_SCENE_COPPER_DIAL, AMB_SCENE_YORU, AMB_SCENE_LAST_BUS_EAST, AMB_SCENE_LAMPS, AMB_SCENE_RAIN_ON_GLASS, AMB_SCENE_LOW_TIDE_GLASS, AMB_SCENE_SAL, AMB_SCENE_PATIO, AMB_SCENE_KAMI, AMB_SCENE_TONI, AMB_SCENE_LENGUA, AMB_SCENE_LOGGIA, AMB_SCENE_APHELION, AMB_SCENE_NEEDLE, AMB_SCENE_COMPLINE, AMB_SCENE_TRABALENGUAS, AMB_SCENE_WARM_ORBIT, AMB_SCENE_SUELA, AMB_SCENE_KIPPU, AMB_SCENE_COUNT };
 /* Each factory title can carry two lines of preview copy. */
 #define AMB_SONG(name, line1, line2) name /* pack.py stores the two lines in the LCD text stream. */
 /* Archived recipes remain addressable by their original IDs in the host
@@ -242,10 +242,21 @@ static const char *const AMB_SCENE[] = {
     AMB_SONG("Under the Loggia","A mezzo climbs above the cello","as piano and harp trade notes"),
     AMB_SONG("Blue Aphelion","A lone high voice hangs above","glass pings and a low swell"),
     AMB_SONG("Thread the Needle","A voice leaps two octaves","over plucked bass and keys"),
-    AMB_SONG("Four at Compline","Four vowel lines enter in turn","and lean into the same chord")
+    AMB_SONG("Four at Compline","Four vowel lines enter in turn","and lean into the same chord"),
+    AMB_SONG("Trabalenguas","A fourth tongue doubles back","through the gaps in the beat"),
+    AMB_SONG("Warm Orbit","A low swell carries the aria","Soft tines echo in the gaps"),
+    AMB_SONG("Suela de Papel","A low voice scuffs the beat","a second voice talks back"),
+    AMB_SONG("Yoru no Kippu","Two voices trade moon tickets","over a plucked night train")
 };
 #undef AMB_SONG
 #undef AMB_ARCHIVED
+/* A variation inherits its parent score and seed. The picker keeps the two
+ * titles distinct and saved songs still contain all four realized layers. */
+static unsigned amb_score_parent(unsigned scene)
+{
+    if(scene<AMB_SCENE_TRABALENGUAS)return scene;
+    return scene==AMB_SCENE_WARM_ORBIT?AMB_SCENE_APHELION:AMB_SCENE_LENGUA;
+}
 static unsigned amb_scene_catalog_index(unsigned scene)
 {
     return scene>=AMB_SCENE_LAST_TRAM?scene-AMB_SCENE_LAST_TRAM+2:(scene==AMB_SCENE_INN);
@@ -747,6 +758,7 @@ static void amb_auto_tick(void)
 #include "amb_analog_days.h"
 #include "amb_memory_songs.h"
 #include "amb_songbook.h"
+static void amb_encore_score(amb_piece_t *p,unsigned scene);
 static void amb_make_scene(amb_piece_t *p,unsigned scene)
 {
 #ifdef AMB_RETAIN_ARCHIVED_SCENES
@@ -794,6 +806,8 @@ static void amb_make_scene(amb_piece_t *p,unsigned scene)
 #else
     unsigned requested=scene;
 #endif
+    unsigned variation=requested;
+    requested=amb_score_parent(requested);
     unsigned songbook=requested-AMB_SCENE_BLUE_PLATFORM;
     if(songbook<NELEM(amb_songbook))requested=amb_songbook[songbook].scene;
     scene=requested;
@@ -900,6 +914,7 @@ static void amb_make_scene(amb_piece_t *p,unsigned scene)
         amb_analog_days(p,requested==AMB_SCENE_ANALOG_WARM);
     if(requested>=AMB_SCENE_NIGHT_WIRE)amb_memory_song(p,requested-AMB_SCENE_NIGHT_WIRE);
     if(songbook<NELEM(amb_songbook))amb_songbook_parts(p,songbook);
+    if(variation>=AMB_SCENE_TRABALENGUAS)amb_encore_score(p,variation);
 }
 static const uint8_t recall_mix_ids[]={
     G_BPM,G_SWING,G_DFDBK,G_DCOLOR,G_DMIX,G_RSIZE,G_RDAMP,G_CRATE,G_CDEPTH,
@@ -1020,6 +1035,23 @@ static int amb_melody_layer(const amb_layer_t *l)
     return !l->generated && l->role!=4 && l->role!=5;
 }
 enum { AMB_MELODY_DRIFT = 3 };
+#include "amb_warm_orbit.h"
+#include "amb_rap_scores.h"
+static void amb_encore_score(amb_piece_t *p,unsigned scene)
+{
+    if(scene==AMB_SCENE_WARM_ORBIT){amb_warm_orbit(p);return;}
+    if(scene>=AMB_SCENE_SUELA){amb_rap_score(p,scene-AMB_SCENE_SUELA);return;}
+    static const uint8_t tongue[]={67,67,0,64,67,0,67,67,0,64,67,0,67,67,64,0};
+    static const uint8_t accents[]={106,45,0,67,90,0,63,40,0,100,51,0,81,43,67,0};
+    amb_layer_t *l=&p->layer[3];
+    static const amb_score_param_t mouth[]={
+        {P_VLANG,LG_JA},{P_VLYR,0},{P_E2,5},{P_E3,5},{P_E4,52},{P_E5,37},{P_E6,83},
+        {P_ATK,0},{P_DEC,18},{P_SUS,32},{P_REL,11},{P_CHOR,0},{P_DLY,0},{P_REV,9}
+    };
+    amb_score_params(l->base,mouth,NELEM(mouth));
+    l->level=110;l->speed=0;l->swing=8;
+    memcpy(l->notes,tongue,sizeof tongue);memcpy(l->velocity,accents,sizeof accents);
+}
 /* Factory arrangements can start with their own editable Travel choices.
  * The same staged control record is used for immediate and bar-boundary recalls. */
 static void amb_stage_factory(unsigned scene)
@@ -1039,12 +1071,13 @@ static void amb_stage_factory(unsigned scene)
         }
     }
     if(scene>=AMB_SCENE_TONI && scene<AMB_SCENE_COUNT){
-        if(scene<=AMB_SCENE_LENGUA){
+        unsigned parent=amb_score_parent(scene);
+        if(parent<=AMB_SCENE_LENGUA){
             for(unsigned k=0;k<4;k++){
-                str_cpy(uta_pending[k],amb_vocal_text[scene-AMB_SCENE_TONI][k],UTA_CAP);
+                str_cpy(uta_pending[k],amb_vocal_text[parent-AMB_SCENE_TONI][k],UTA_CAP);
                 /* Phrase Arp gates each attack for one cell, so the tongues
                  * actually release in the spaces between written notes. */
-                if(k==1 || (scene==AMB_SCENE_LENGUA && k<3)){
+                if(k==1 || (parent==AMB_SCENE_LENGUA && k<3)){
                     amb_pending_song.compact.manual_arp[k].enabled=1;
                     amb_pending_song.compact.manual_arp[k].order=ARP_PLAYED;
                 }
@@ -1054,6 +1087,11 @@ static void amb_stage_factory(unsigned scene)
             if(amb_melody_layer(&amb_pending.layer[k]))
                 amb_pending_song.compact.melody[k]=AMB_MELODY_DRIFT | (2u<<2);
     }
+    if(scene==AMB_SCENE_TRABALENGUAS){
+        str_cpy(uta_pending[3],"tsi ki te ke chi ki tu ku",UTA_CAP);
+        amb_pending_song.compact.manual_arp[3].enabled=1;
+        amb_pending_song.compact.manual_arp[3].order=ARP_PLAYED;
+    }else if(scene>=AMB_SCENE_SUELA && scene<AMB_SCENE_COUNT)amb_rap_stage(scene-AMB_SCENE_SUELA);
     if(scene==AMB_SCENE_RAIN_ON_GLASS || scene==AMB_SCENE_LOW_TIDE_GLASS){
         /* The first quartet layer drifts every 16 loops, the others every four. */
         for(unsigned k=0;k<4;k++)
