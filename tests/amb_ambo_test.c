@@ -5,11 +5,13 @@
 static void check_browser(unsigned role)
 {
     unsigned first=amb_bank[role].count;
-    assert(amb_sound_count(role)==first+16+(role==0));
+    assert(amb_sound_count(role)==first+16+(role==0?3:0));
     for(unsigned pos=0;pos<amb_sound_count(role);pos++){
         unsigned patch=amb_sound_from_browser(role,pos);
         assert(amb_playable_position(role,patch)==pos);
-        assert((amb_recipe(role,patch)->engine==ENGI_AMBO)==(pos>=first && !(role==0 && pos==first+1)));
+        int singer=role==0 && (pos==first+1 || pos>=first+17);
+        assert((amb_recipe(role,patch)->engine==ENGI_AMBO)==(pos>=first && !singer));
+        if(role==0 && pos>=first+17)assert(patch==AMB_MEZZO_SLOT+pos-(first+17));
     }
     char overview[HELP_TEXT_CAP],cue[HELP_TEXT_CAP],prior[16][HELP_TEXT_CAP];
     unsigned voices=0;

@@ -26,9 +26,23 @@ static const struct {
     {AMB_SCENE_BLUE_HOUR,86,9,0,9,
         {{0,AMB_UTA_SLOT,84,3,1,93,0,0},{3,0,94,2,1,90,-3,-12},{2,2,78,1,2,75,20,0},{4,2,69,0,0,82,-17,0}}},
     {AMB_SCENE_KILN,93,4,1,11,
-        {{0,AMB_UTA_SLOT,78,2,1,92,-4,0},{2,10,122,AMB_ARP,1,73,25,12},{3,16,114,2,1,81,-2,-12},{2,5,106,3,3,61,-31,0}}}
+        {{0,AMB_UTA_SLOT,78,2,1,92,-4,0},{2,10,122,AMB_ARP,1,73,25,12},{3,16,114,2,1,81,-2,-12},{2,5,106,3,3,61,-31,0}}},
+    {AMB_SCENE_FIRST_FERRY,104,2,0,2, /* Toni, Pino, Gino, Nino */
+        {{0,AMB_UTA_SLOT,95,0,2,100,-6,0},{0,AMB_UTA_SLOT,106,0,1,100,-35,0},{0,AMB_UTA_SLOT,97,0,1,100,7,0},{0,AMB_UTA_SLOT,90,0,2,100,36,0}}},
+    {AMB_SCENE_BLUE_HOUR,119,9,0,3, /* Lengua de Madera */
+        {{0,AMB_UTA_SLOT,99,0,1,100,0,0},{0,AMB_UTA_SLOT,115,0,0,100,-36,0},{0,AMB_UTA_SLOT,115,0,0,100,30,0},{0,AMB_UTA_SLOT,76,0,1,100,8,0}}},
+    {AMB_SCENE_FIRST_FERRY,69,2,0,4, /* Under the Loggia */
+        {{0,AMB_MEZZO_SLOT,94,0,2,100,1,0},{1,13,101,0,3,100,-10,0},{2,9,100,2,2,75,28,0},{2,14,104,2,2,76,-29,0}}},
+    {AMB_SCENE_EVENING_ARRAY,58,4,0,5, /* Blue Aphelion */
+        {{0,AMB_ARIA_SLOT,92,0,2,100,-9,0},{2,0,99,2,2,79,35,0},{1,0,78,0,3,100,0,0},{2,5,109,2,2,74,-35,0}}},
+    {AMB_SCENE_BLUE_HOUR,88,9,0,6, /* Thread the Needle */
+        {{0,AMB_ARIA_SLOT,96,0,1,100,3,0},{3,0,83,0,2,100,-3,0},{2,8,82,0,2,100,-25,0},{2,9,98,2,2,74,28,0}}},
+    {AMB_SCENE_FIRST_FERRY,63,0,0,7, /* Four at Compline */
+        {{0,AMB_MEZZO_SLOT,84,0,3,100,-9,0},{0,AMB_MEZZO_SLOT,83,0,2,100,-34,0},{0,AMB_ARIA_SLOT,83,0,2,100,29,0},{0,AMB_ARIA_SLOT,87,0,2,100,6,0}}}
 };
 _Static_assert(NELEM(amb_songbook)==AMB_SCENE_COUNT-AMB_SCENE_BLUE_PLATFORM,"songbook count");
+
+#include "amb_vocal_songbook.h"
 
 static __attribute__((noinline,minsize)) void amb_songbook_parts(amb_piece_t *p,unsigned i)
 {
@@ -51,7 +65,9 @@ static __attribute__((noinline,minsize)) void amb_songbook_parts(amb_piece_t *p,
         l->level=part->gain;l->mode=part->mode;l->speed=part->speed;
         l->density=part->density;l->generated=1;
     }
-    if(i>=AMB_SCENE_SAL-AMB_SCENE_BLUE_PLATFORM){
+    if(i>=AMB_SCENE_TONI-AMB_SCENE_BLUE_PLATFORM){
+        amb_vocal_songbook(p,i-(AMB_SCENE_TONI-AMB_SCENE_BLUE_PLATFORM));
+    }else if(i>=AMB_SCENE_SAL-AMB_SCENE_BLUE_PLATFORM){
         unsigned verse=i-(AMB_SCENE_SAL-AMB_SCENE_BLUE_PLATFORM);
         amb_layer_t *singer=&p->layer[0];
         /* A short sung contour leaves room for the answering layers. Stage

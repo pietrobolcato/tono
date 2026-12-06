@@ -15,6 +15,7 @@ static unsigned amb_param_hint(const amb_layer_t *l,unsigned id)
         if(d==&LOFI_VAR)return H_vary_the_formula;
         if(d==&LOFI_FALGO || d==&LOFI_ALGO)return H_choose_a_sound_formula;
     }
+    if(amb_opera(l) && id==P_E1)return H_opera_swell;
     if(amb_uta(l)){
         if(id==P_E0)return H_uta_position;
         if(id==P_E2)return H_uta_articulation;
@@ -27,6 +28,8 @@ static unsigned amb_param_hint(const amb_layer_t *l,unsigned id)
     }
     if(id>=P_E0)return engines[l->engine]+id-P_E0;
     switch(id){
+    case P_ATK:return H_time_to_full_level;
+    case P_REL:return H_time_to_full_level+3;
     case P_FTYPE:return H_filter_response_shape;
     case P_FCUT:return H_filter_cutoff;
     case P_FRES:return H_emphasize_cutoff;
@@ -59,7 +62,7 @@ static unsigned amb_macro_card(const amb_layer_t *l,unsigned knob)
         {H_darken_the_noise,H_chorus_and_filter_motion,H_noise_drift_and_release,H_room_and_echo_sends},
         {H_transpose_the_sample,H_smooth_loop_boundaries,H_stereo_movement,H_room_and_echo_sends}
     };
-    if(!knob && amb_uta(l))return H_glottal_brightness;
+    if(!knob && (amb_uta(l) || amb_opera(l)))return H_glottal_brightness;
     if(!knob && l->engine==ENGI_VOICE)return H_shift_the_starting_vowel;
     if(amb_acid(l))return H_acid+knob;
     return macro[l->role==7?3:l->role][knob];

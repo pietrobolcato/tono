@@ -51,6 +51,10 @@ static int amb_uta(const amb_layer_t *l)
 {
     return l->role == 0 && l->patch == AMB_UTA_SLOT && l->engine == ENGI_VOICE;
 }
+static int amb_opera(const amb_layer_t *l)
+{
+    return l->engine==ENGI_VOICE && !l->role && l->patch>=AMB_MEZZO_SLOT && l->patch<=AMB_ARIA_SLOT;
+}
 static const char *uta_line(unsigned k)
 {
     return uta_live[k][0] ? uta_live[k] : uta_default;

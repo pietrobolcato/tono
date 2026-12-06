@@ -87,3 +87,9 @@ Choose **Pad → Sound → Uta Choir**, press REC, then EDIT on Sound to open **
 **Current** is the layer’s applied selection. **Proposed** is a draft. A song shows its form and title, for example **Song - Shio no uta**. REC pulses when you can apply the draft. Press **REC · Apply** to sing that draft on this layer and stay in the viewer. **HOME · Cancel** returns to Current. From Current, **HOME · Back** leaves the viewer. Save the song to keep a change across recalls.
 
 **Phrase** repeats one editable line. SELECT moves the cursor, K1 edits a letter, OCT+ inserts a space and OCT− deletes. Enter up to 31 plain letters, using romaji for Japanese. A lone hyphen sustains the preceding syllable. **Song** repeats eight lines. **Drift** generates successive verses. Both show surrounding lines, with the current line in the theme accent. Turn SELECT to read back or ahead while playback continues. In Drift you can read up to four lines ahead of the singer. Scroll back to the current line to follow it again. Turn K4 HOLD on to repeat the sung line, then off to advance when it ends. Hold applies immediately to the current lyrics, or with REC for a proposed selection. Hold is temporary. HOME + EDIT opens MAN. EDIT continues to Engine.
+
+### Opera voices
+
+Choose **Pad → Veiled Mezzo** or **Pad → Open Aria** in any layer. The mezzo opens gradually into a narrow vibrato. The aria projects a brighter vowel and wider vibrato. Hold a key to hear the whole swell. Each layer plays one soloist, so four Pad layers can make a quartet. Uta Choir sings editable Spanish and Japanese lyrics.
+
+On **EDIT → SOUND**, the four knobs set the length of the swell, glottal buzz, breath noise and resonance shift. SWELL follows the gate time of a short sequenced note. Attack, release, cutoff and the reverb send are available on the second sound bank.

@@ -105,8 +105,13 @@ static const amb_recipe_t amb_texture_patches[] = {
 #define AMBO_RECIPE(i,n) AR("AMBO " n,ENGI_AMBO,i,47,124,91,24,0,106),
 static const amb_recipe_t amb_ambo_patches[]={ AMBO_PATCHES(AMBO_RECIPE) };
 #undef AMBO_RECIPE
-enum { AMB_UTA_SLOT = NELEM(amb_pad_patches) + AMBO_PRIS_SLOT + 1 };
+enum { AMB_UTA_SLOT = NELEM(amb_pad_patches) + AMBO_PRIS_SLOT + 1,
+       AMB_MEZZO_SLOT = NELEM(amb_pad_patches) + AMBO_OLD_SLOTS + NELEM(amb_ambo_patches)-1, AMB_ARIA_SLOT };
 static const amb_recipe_t amb_uta_patch=AR("Uta Choir",ENGI_VOICE,10,18,64,94,35,22,94);
+static const amb_recipe_t amb_opera_patches[]={
+    AR("Veiled Mezzo",ENGI_VOICE,FMT_MEZZO,18,64,89,0,0,94),
+    AR("Open Aria",ENGI_VOICE,FMT_ARIA,18,64,89,0,0,94)
+};
 #undef A22
 #undef AR
 static const struct { const amb_recipe_t *patches; unsigned count; } amb_bank[] = {
@@ -125,17 +130,18 @@ static unsigned amb_texture_current(unsigned patch)
 static unsigned amb_patch_count(unsigned role)
 {
     /* SAMPLE historically stores a recipe index, its source lives in E0. */
-    if(role<2)return amb_bank[role].count + AMBO_OLD_SLOTS + NELEM(amb_ambo_patches)-1;
+    if(role<2)return amb_bank[role].count + AMBO_OLD_SLOTS + NELEM(amb_ambo_patches)-1+(!role?2:0);
     if(role==7)return NELEM(amb_lead_patches);
     return role<NELEM(amb_bank)?amb_bank[role].count:8;
 }
 /* The picker is contiguous. Saved songs retain the historical PRIS slot. */
 static unsigned amb_playable_patch_count(unsigned role)
-{return role<2?amb_bank[role].count+NELEM(amb_ambo_patches)+(role==0):amb_patch_count(role);}
+{return role<2?amb_bank[role].count+NELEM(amb_ambo_patches)+(!role?3:0):amb_patch_count(role);}
 static unsigned amb_playable_patch(unsigned role,unsigned index)
 {
     if(role>=2 || index<amb_bank[role].count)return index;
     unsigned first=amb_bank[role].count;
+    if(!role && index>=amb_playable_patch_count(role)-2)return AMB_MEZZO_SLOT+index-(amb_playable_patch_count(role)-2);
     if(index==first)return first+AMBO_PRIS_SLOT;
     if(!role && index==first+1)return AMB_UTA_SLOT;
     return index+AMBO_OLD_SLOTS-1-(role==0);
@@ -143,6 +149,7 @@ static unsigned amb_playable_patch(unsigned role,unsigned index)
 static unsigned amb_playable_position(unsigned role,unsigned patch)
 {
     if(role>=2 || patch<amb_bank[role].count)return patch;
+    if(!role && patch>=AMB_MEZZO_SLOT)return amb_playable_patch_count(role)-2+(patch-AMB_MEZZO_SLOT);
     if(!role && patch==AMB_UTA_SLOT)return amb_bank[0].count+1;
     if(patch>=amb_bank[role].count+AMBO_OLD_SLOTS)return patch-AMBO_OLD_SLOTS+1+(role==0);
     return amb_bank[role].count;
@@ -150,6 +157,7 @@ static unsigned amb_playable_position(unsigned role,unsigned patch)
 static const amb_recipe_t *amb_recipe(unsigned role,unsigned patch)
 {
     if(!role && patch==AMB_UTA_SLOT)return &amb_uta_patch;
+    if(!role && patch>=AMB_MEZZO_SLOT && patch<=AMB_ARIA_SLOT)return &amb_opera_patches[patch-AMB_MEZZO_SLOT];
     if(role<2 && patch>=amb_bank[role].count){
         unsigned offset=patch-amb_bank[role].count;
         return &amb_ambo_patches[offset<AMBO_OLD_SLOTS?0:offset-AMBO_OLD_SLOTS+1];

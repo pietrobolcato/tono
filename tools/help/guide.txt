@@ -654,3 +654,13 @@ A bright octave swells above the note.
 A dark pedal holds as a fifth swells.
 Two low tones trade places as they swell.
 A clear note floats over shifting lows.
+
+[opera_sound]
+Hold a single note. SWELL sets how long the singer takes to open the vowel. BUZZ adds edge, BREATH adds air and SHIFT moves the resonance.
+[opera_swell]
+Turn right for a slower swell. Long notes bloom into vibrato. Short sequenced gates open sooner.
+[opera_cues]
+A rounded vowel opens into a narrow vibrato.
+A close mezzo leaves a short tail.
+A bright open vowel grows a wide vibrato.
+A close aria brings the vowel forward.

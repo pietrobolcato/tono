@@ -6,7 +6,7 @@ import numpy as np
 from ambo_tuning import MIX_VOICING, modal_gain, pitch_fields, shimmer_step
 
 PATCHES = "PRIS ZERO PLNT RAIN DEEP LAMP KODA LEFT A432 H174 H639 H741 H963 OMNS JAHO KAZE".split()
-FULL = {"PRIS","A432","H963","DEEP","ZERO"}
+FULL = {"PRIS","A432","H963","DEEP"}
 
 
 def emit(fp,typ,name,items):
