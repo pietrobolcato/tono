@@ -631,10 +631,10 @@ FREE continues through the words. Choose a loop interval to restart the line wit
 EDIT opens Sung Lyrics. Each note sings the next syllable.
 [uta_lyrics]
 PRESETS browses phrases, two songs and Drift. REC applies. HOME cancels. Save the song to keep the choice.
-K1 edits a letter. A lone hyphen holds the vowel.
-SELECT or K2 moves. OCT+ inserts a space. OCT- deletes.
+SELECT moves the cursor. K1 edits the letter. OCT+ inserts a space. OCT- deletes. A lone hyphen holds the vowel.
+Turn K2 right to hold the current line. Turn left to finish the line and continue.
 K3 chooses Japanese or Spanish. Type romaji or plain Spanish letters.
-K4 chooses Phrase, Song or Drift. Songs repeat after eight lines. Drift writes new verses. In either, reopen lyrics and tap OCT+ to hold or resume the current line.
+K4 chooses Phrase, Song or Drift. Songs repeat after eight lines. Drift writes new verses.
 
 
 # Base sounds after PRIS in AMBO_PATCHES. Pad and Drone share these cards.

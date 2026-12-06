@@ -3392,11 +3392,14 @@ static void amb_input(void)
                 uta_form=form==2?UTA_DRIFT:form==1?(uta_form==UTA_SONG2?UTA_SONG2:UTA_SONG1):UTA_TEXT;
             }
             if(pre)uta_choose_phrase(layer,pre);
+            if(pre || deltas[2] || deltas[3])uta_draft_hold=0;
             if(uta_form){
-                if((pressed&(1u<<panel.btn[B_OCTUP])) && uta_applied(layer))
-                    uta_hold[layer]^=1;
+                if(deltas[1] && !ambr.handoff[layer]){
+                    if(uta_applied(layer))uta_hold[layer]=deltas[1]>0;
+                    else uta_draft_hold=deltas[1]>0;
+                }
             }else{
-                uta_cursor=(uint8_t)clamp((int)uta_cursor+sel+deltas[1],0,UTA_CAP-2);
+                uta_cursor=(uint8_t)clamp((int)uta_cursor+sel,0,UTA_CAP-2);
                 if(deltas[0])uta_letter(deltas[0]);
                 if(pressed&(1u<<panel.btn[B_OCTDN])){
                     for(unsigned i=uta_cursor;i<UTA_CAP-2;i++)uta_draft[i]=uta_draft[i+1];
@@ -3758,8 +3761,10 @@ static const param_desc_t *amb_knob_value(unsigned knob,char *label,char *value)
             str_cpy(label,"LETTER",16);
             if(uta_draft[uta_cursor]==' ')str_cpy(value,"Space",24);
             else {value[0]=uta_draft[uta_cursor];value[1]=0;}
-        }else if(knob==1 && !uta_form){
-            str_cpy(label,"POSITION",16);fmt_int(value,uta_cursor+1);
+        }else if(knob==1 && uta_form && !ambr.handoff[uta_edit-1]){
+            unsigned k=uta_edit-1;
+            str_cpy(label,"HOLD",16);
+            str_cpy(value,(uta_applied(k)?uta_hold[k]:uta_draft_hold)?"On":"Off",24);
         }else if(knob==2){
             str_cpy(label,"LANGUAGE",16);str_cpy(value,uta_language==LG_ES?"Spanish":"Japanese",24);
         }else if(knob==3){
@@ -4638,8 +4643,7 @@ static void amb_draw(void)
             }
             if(line[0])amb_help_paragraph(87,line,125,0);
             else amb_text(12,90,uta_form==UTA_DRIFT?"New verses":"Eight lines, then repeat",ADIM,30);
-            if(active)amb_nav_item(131,8,"OCT+",uta_hold[k]?"Resume":"Hold line",0,amb_nav_active(B_OCTUP));
-            else amb_text(12,133,"REC to apply",ADIM,16);
+            if(!active)amb_text(12,133,"REC to apply",ADIM,16);
         }else if(uta_edit){
             amb_text(12,55,"UTA CHOIR",ADIM,12);
             unsigned end=UTA_CAP-1;
@@ -4659,9 +4663,9 @@ static void amb_draw(void)
                 if(j==uta_cursor)cv_rect(left,y+16,width,2,AQUEUE);
                 left+=width;
             }
-            int x=amb_nav_item(131,8,"OCT-","Delete",0,amb_nav_active(B_OCTDN));
-            x=amb_nav_item(131,x,"OCT+","Insert",0,amb_nav_active(B_OCTUP));
-            amb_nav_item(131,x,"EDIT","Engine",0,amb_nav_active(B_EDIT));
+            int x=amb_nav_item(131,8,"SELECT","Position",1,0);
+            x=amb_nav_item(131,x,"OCT-","Delete",0,amb_nav_active(B_OCTDN));
+            amb_nav_item(131,x,"OCT+","Insert",0,amb_nav_active(B_OCTUP));
         }else if(ambr.view==1 && ambr.page==0) {
             cv_rect(12,97,83,1,ALINE);if(ambr.proposal!=255)cv_rect(130,97,83,2,TONO_ORANGE);
             amb_text(12,58,ambr.handoff[ambr.edit_layer]?"NEXT":"CURRENT",ADIM,12);amb_text(130,58,"PROPOSED",ADIM,12);

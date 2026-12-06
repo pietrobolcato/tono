@@ -9,7 +9,7 @@ static const char *const uta_phrases[] = {
     "umi wa shizuka", "yoru ga akeru"
 };
 static uint8_t uta_phrase __attribute__((section(".pool")));
-static uint8_t uta_form, uta_language;
+static uint8_t uta_form, uta_language, uta_draft_hold;
 static const char *const uta_es_phrases[] = {"la luz del mar", "vuelve la marea", "canta la lluvia", "bajo la luna"};
 static const char *const uta_songs[2][2] = {{"Sal y luz","Tras la lluvia"},{"Shio no uta","Ame no niwa"}};
 static const char *const uta_forms[] = {"Phrase", "Song", "Drift"};
@@ -97,6 +97,7 @@ static void uta_open(unsigned k)
         unsigned n = str_len(preset);
         if (str_len(line) == n && !memcmp(line, preset, n)) break;
     }
+    uta_draft_hold = 0;
     uta_load_draft(line);
     uta_edit = (uint8_t)(k + 1);
     ambr.notice[0] = 0;
@@ -123,10 +124,10 @@ static void uta_accept(unsigned k)
     }
     amb.layer[k].base[P_VLANG] = uta_language;
     amb.layer[k].base[P_VLYR] = uta_form;
-    if (!ambr.handoff[k]) {
+    if (!ambr.handoff[k] && (!uta_form || !uta_applied(k))) {
         trk[k].p[P_VLANG] = uta_language;
         trk[k].p[P_VLYR] = uta_form;
-        uta_hold[k] = 0;
+        uta_hold[k] = uta_form && uta_draft_hold;
         lyr_set(k, uta_line(k));
     }
     uta_edit = 0;

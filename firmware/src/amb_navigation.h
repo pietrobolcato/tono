@@ -161,8 +161,7 @@ static void amb_help_actions(int lower)
 {
     if(uta_edit){
         if(lower){
-            if(uta_form)amb_help_shortcut(21,"OCT+","Hold / resume line",0,0);
-            else{
+            if(!uta_form){
                 amb_help_shortcut(4,"OCT-","Delete character",0,0);
                 amb_help_shortcut(21,"OCT+","Insert space",0,0);
             }

@@ -24,10 +24,11 @@ int main(void)
     assert(!memcmp(uta_draft,"hoshi no uta",12) && !strcmp(lyr_get(0),uta_default));
     turn(EN_PRESET,-1);
     assert(!memcmp(uta_draft,uta_default,strlen(uta_default)));
-    turn(EN_K1,1);turn(EN_K1+1,1);
+    turn(EN_K1,1);turn(EN_K2,1);assert(uta_cursor==0);
+    turn(EN_SELECT,1);
     assert(uta_cursor==1);
     btn_down(B_HOME);frame();press(B_EDIT);btn_up(B_HOME);frame();
-    assert(uta_edit && ambr.help==1 && amb_help_pages(0)==5 && amb_screen_card(&amb.layer[0])==H_uta_lyrics);
+    assert(uta_edit && ambr.help==1 && amb_help_pages(0)==4 && amb_screen_card(&amb.layer[0])==H_uta_lyrics);
     turn(EN_SELECT,1);assert(ambr.help==2 && uta_cursor==1);
     turn(EN_SELECT,1);assert(ambr.help==3 && uta_cursor==1);
     press(B_HOME);assert(!ambr.help && uta_edit && uta_draft[0]=='i');
@@ -65,9 +66,10 @@ int main(void)
     ambr.view=1;ambr.page=1;ambr.bank=0;ambr.edit_layer=1;
     press(B_EDIT);turn(EN_K3,1);uta_load_draft("la luz del mar");press(B_REC);
     assert(trk[1].p[P_VLANG]==LG_ES && !trk[1].p[P_VLYR]);
-    press(B_EDIT);turn(EN_K4,2);press(B_HOME);
-    assert(!trk[1].p[P_VLYR]);
-    press(B_EDIT);turn(EN_K4,2);press(B_REC);
+    press(B_EDIT);turn(EN_K4,2);turn(EN_K2,1);press(B_HOME);
+    assert(!trk[1].p[P_VLYR] && !uta_hold[1]);
+    press(B_EDIT);turn(EN_K4,2);turn(EN_K2,1);press(B_REC);
+    assert(uta_hold[1] && !uta_hold[0]);
     assert(trk[1].p[P_VLANG]==LG_ES && trk[1].p[P_VLYR]==UTA_DRIFT);
     assert(trk[0].p[P_VLANG]==LG_JA && !trk[0].p[P_VLYR]);
     ambr.slot=2;amb_save();assert(amb_stage_slot(2));amb_install(&amb_pending);amb_render(FS);
@@ -108,14 +110,25 @@ int main(void)
                 else if(form!=UTA_DRIFT)assert(!strcmp(stanza[i%8],sing_w[1].verse));
             }
             char held[32];strcpy(held,sing_w[1].verse);
+            char label[16]={0},value[24]={0};
+            amb_knob_value(1,label,value);assert(!strcmp(label,"HOLD") && !strcmp(value,"Off"));
+            press(B_OCTUP);assert(!uta_hold[1]);
+            turn(EN_K2,1);turn(EN_K2,1);assert(uta_hold[1] && !uta_hold[0]);
+            amb_knob_value(1,label,value);assert(!strcmp(value,"On"));
+            unsigned generation=lyr_gen[1];
+            press(B_REC);assert(uta_hold[1] && generation==lyr_gen[1]);press(B_EDIT);
             press(B_OCTUP);assert(uta_hold[1]);
             for(unsigned i=0;i<24;i++){
                 assert(sy_word_next(&trk[1],&voice,lang,form));
                 assert(!strcmp(held,sing_w[1].verse));
             }
-            press(B_OCTUP);assert(!uta_hold[1]);
-            for(unsigned i=0;i<10 && !strcmp(held,sing_w[1].verse);i++)
+            turn(EN_K2,-1);turn(EN_K2,-1);assert(!uta_hold[1]);
+            amb_knob_value(1,label,value);assert(!strcmp(value,"Off"));
+            while(held[voice.to+voice.tl]){
                 assert(sy_word_next(&trk[1],&voice,lang,form));
+                assert(!strcmp(held,sing_w[1].verse));
+            }
+            assert(sy_word_next(&trk[1],&voice,lang,form));
             assert(strcmp(held,sing_w[1].verse));press(B_HOME);
         }
     }
