@@ -2,6 +2,7 @@
 /* Keep each control and its action together. A second row carries navigation when needed. */
 static int amb_nav_active(unsigned control)
 {
+    if(control==B_REC && amb_rec_action()==REC_CONFIRM)return 1;
     if(control<NB)
         return ((ambr.control_activity|fm1_in.buttons)>>panel.btn[control])&1u;
     return (ambr.control_activity>>control)&1u;
@@ -56,8 +57,9 @@ static __attribute__((noinline)) void amb_footer(const amb_layer_t *l)
     }
     else if(uta_edit){
         control=NC_PRESETS;verb="Lyrics";
-        if(uta_changed(uta_edit-1)){secondary=B_REC;action="Apply";cancel=1;}
-        else{secondary=B_HOME;action="Back";}
+        int draft=uta_draft_state(uta_edit-1);
+        if(draft==UTA_READY){secondary=B_REC;action="Apply";cancel=1;}
+        else{secondary=B_HOME;action=draft==UTA_BLANK?"Cancel":"Back";}
     }
     else if(ambr.reset_pending || ambr.view==3 || (amb_generate_page() && ambr.local_preset>AMB_ALL_GENERATE)){
         if(ambr.reset_pending || ambr.overwrite){control=B_REC;verb=ambr.reset_pending?"Restore":"Replace";secondary=B_HOME;action="Cancel";}
@@ -66,7 +68,7 @@ static __attribute__((noinline)) void amb_footer(const amb_layer_t *l)
     else if(ambr.local_preset || ambr.piece_preview!=255 || ambr.proposal!=255 || ambr.evolve_open){
         cancel=1;control=ambr.local_preset || ambr.piece_preview!=255?NC_PRESETS:NC_ALGO;verb=ambr.evolve_open?"Choose":ambr.local_preset?"Pick":"Browse";secondary=B_REC;action=ambr.evolve_open?"Trigger":ambr.piece_preview!=255?"Recall":"Apply";
         if(ambr.evolve_open && ambr.evolve_role==255){secondary=B_HOME;action="Cancel";cancel=0;}
-        if(amb_generate_page() && ambr.local_preset>AMB_FACTORY_GENERATE && !amb_recipe_used(amb_user_recipe(ambr.local_preset-1-AMB_FACTORY_GENERATE))){secondary=B_HOME;action="Cancel";cancel=0;}
+        if(amb_generate_page() && ambr.local_preset && !amb_rec_action()){secondary=B_HOME;action="Cancel";cancel=0;}
     }else if(ambr.view==0){control=NC_SELECT;verb="Target";secondary=B_EDIT;action=ambr.target?"Open":"FX";}
     else if(ambr.view==4){control=NC_SELECT;verb="Layer";secondary=B_REC;action=(ensemble_stop_mask&(1u<<ensemble_row))?"Resume":"Stop";}
     else if(ambr.view==1){
@@ -172,7 +174,7 @@ static void amb_help_actions(int lower)
                 amb_help_shortcut(21,"OCT+","Insert space",0,0);
             }
             else amb_help_shortcut(4,"SELECT","Scroll through lines",0,1);
-            if(uta_changed(uta_edit-1))amb_help_shortcut(38,"REC","Apply to layer",0,0);
+            if(uta_draft_state(uta_edit-1)==UTA_READY)amb_help_shortcut(38,"REC","Apply to layer",0,0);
         }
         return;
     }

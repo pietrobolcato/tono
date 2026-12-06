@@ -3,6 +3,14 @@
 #define AMB_TEST_PRODUCTION_LIBRARY 1
 #include "amb_native_test.c"
 
+static void expect_rec_pulse(int expected)
+{
+    amb_leds();
+    unsigned pos=led_pos[panel.btn[B_REC]];
+    assert(pos!=255);
+    assert(!!(fm1_led_breath[pos>>3] & (1u<<(pos&7)))==expected);
+}
+
 int main(void)
 {
     memset(amb_nor,255,sizeof amb_nor);
@@ -20,11 +28,12 @@ int main(void)
     press(B_REC);assert(!uta_edit);
     press(B_EDIT);assert(uta_edit==1);
     assert(!memcmp(uta_draft,uta_default,strlen(uta_default)));
-    turn(EN_PRESET,1);
+    expect_rec_pulse(0);turn(EN_PRESET,1);expect_rec_pulse(1);
     assert(!memcmp(uta_draft,"hoshi no uta",12) && !strcmp(lyr_get(0),uta_default));
-    turn(EN_PRESET,-1);
+    turn(EN_PRESET,-1);expect_rec_pulse(0);
+    uta_load_draft("");assert(uta_draft_state(0)==UTA_BLANK);expect_rec_pulse(0);press(B_HOME);
     assert(!memcmp(uta_draft,uta_default,strlen(uta_default)));
-    turn(EN_K1,1);turn(EN_K2,1);assert(uta_cursor==0);
+    turn(EN_K1,1);turn(EN_K4,1);assert(uta_cursor==0);
     turn(EN_SELECT,1);
     assert(uta_cursor==1);
     btn_down(B_HOME);frame();press(B_EDIT);btn_up(B_HOME);frame();
@@ -33,12 +42,12 @@ int main(void)
     turn(EN_SELECT,1);assert(ambr.help==3 && uta_cursor==1);
     press(B_HOME);assert(!ambr.help && uta_edit && uta_draft[0]=='i');
     press(B_HOME);
-    assert(uta_edit && !uta_changed(0));press(B_HOME);
+    assert(uta_edit && !uta_draft_state(0));press(B_HOME);
     assert(!uta_edit && !strcmp(lyr_get(0),uta_default));
     ambr.view=1;ambr.page=1;ambr.bank=0;ambr.edit_layer=0;
     press(B_EDIT);assert(uta_edit==1);
     turn(EN_K1,1);turn(EN_SELECT,1);press(B_OCTUP);press(B_OCTDN);
-    press(B_REC);assert(uta_edit && !uta_changed(0) && !strcmp(lyr_get(0),"ii ga shizumu tsuki ga noboru"));
+    press(B_REC);assert(uta_edit && !uta_draft_state(0) && !strcmp(lyr_get(0),"ii ga shizumu tsuki ga noboru"));
     press(B_HOME);press(B_EDIT);assert(uta_edit==1);
     turn(EN_PRESET,1);turn(EN_PRESET,-1);
     assert(!memcmp(uta_draft,uta_line(0),strlen(uta_line(0))));
@@ -69,9 +78,9 @@ int main(void)
     assert(uta_cursor==2 && !memcmp(uta_draft,"hoshi no uta",12));
     turn(EN_PRESET,1);assert(!memcmp(uta_draft,"la luz del mar",14));press(B_REC);
     assert(trk[1].p[P_VLANG]==LG_ES && !trk[1].p[P_VLYR]);
-    turn(EN_K4,2);turn(EN_K2,1);press(B_HOME);
+    turn(EN_K2,2);turn(EN_K4,1);press(B_HOME);
     assert(!trk[1].p[P_VLYR] && !uta_hold[1]);
-    turn(EN_K4,2);turn(EN_K2,1);press(B_REC);
+    turn(EN_K2,2);turn(EN_K4,1);press(B_REC);
     assert(uta_hold[1] && !uta_hold[0]);
     assert(trk[1].p[P_VLANG]==LG_ES && trk[1].p[P_VLYR]==UTA_DRIFT);
     assert(trk[0].p[P_VLANG]==LG_JA && !trk[0].p[P_VLYR]);
@@ -93,7 +102,7 @@ int main(void)
         strcpy(previous,line);
         lines++;
     }
-    press(B_EDIT);turn(EN_K4,1);press(B_REC);
+    press(B_EDIT);turn(EN_K2,1);press(B_REC);
     assert(!trk[1].p[P_VLYR] && !strcmp(lyr_get(1),"la luz del mar"));press(B_HOME);
     for(unsigned pass=0;pass<2;pass++){
         unsigned lang=pass?LG_JA:LG_ES;
@@ -115,10 +124,10 @@ int main(void)
             }
             char held[32];strcpy(held,sing_w[1].verse);
             char label[16]={0},value[24]={0};
-            amb_knob_value(1,label,value);assert(!strcmp(label,"HOLD") && !strcmp(value,"Off"));
+            amb_knob_value(3,label,value);assert(!strcmp(label,"HOLD") && !strcmp(value,"Off"));
             press(B_OCTUP);assert(!uta_hold[1]);
-            turn(EN_K2,1);turn(EN_K2,1);assert(uta_hold[1] && !uta_hold[0]);
-            amb_knob_value(1,label,value);assert(!strcmp(value,"On"));
+            turn(EN_K4,1);turn(EN_K4,1);assert(uta_hold[1] && !uta_hold[0]);
+            amb_knob_value(3,label,value);assert(!strcmp(value,"On"));
             unsigned generation=lyr_gen[1];
             press(B_REC);assert(uta_edit && uta_hold[1] && generation==lyr_gen[1]);
             press(B_OCTUP);assert(uta_hold[1]);
@@ -126,8 +135,8 @@ int main(void)
                 assert(sy_word_next(&trk[1],&voice,lang,form));
                 assert(!strcmp(held,sing_w[1].verse));
             }
-            turn(EN_K2,-1);turn(EN_K2,-1);assert(!uta_hold[1]);
-            amb_knob_value(1,label,value);assert(!strcmp(value,"Off"));
+            turn(EN_K4,-1);turn(EN_K4,-1);assert(!uta_hold[1]);
+            amb_knob_value(3,label,value);assert(!strcmp(value,"Off"));
             while(held[voice.to+voice.tl]){
                 assert(sy_word_next(&trk[1],&voice,lang,form));
                 assert(!strcmp(held,sing_w[1].verse));
@@ -144,13 +153,15 @@ int main(void)
     sing_t *v=&sing[1];sing_block(&trk[1]);sy_reset(v);v->rst=0;
     while(v->phr<7)assert(sy_word_next(&trk[1],v,LG_JA,UTA_DRIFT));
     assert(uta_current_line(1)==6);
-    turn(EN_SELECT,2);assert(uta_browse_line==8 && v->phr==7 && !uta_changed(1));
+    turn(EN_SELECT,20);turn(EN_SELECT,1);assert(uta_read_line(6)==10);
+    turn(EN_SELECT,-4);assert(uta_browse_line==-1);
+    turn(EN_SELECT,2);assert(uta_browse_line==8 && v->phr==7 && !uta_draft_state(1));
     char ahead[32];uta_line_at(1,uta_words,uta_form,uta_browse_line,ahead);
     turn(EN_SELECT,-2);assert(uta_browse_line==-1);
-    turn(EN_K3,1);assert(uta_words==LG_JA && uta_changed(1));
+    turn(EN_K3,1);assert(uta_words==LG_JA && uta_draft_state(1));
     assert(uta_current_line(1)==6);
-    press(B_REC);sing_block(&trk[1]);
-    assert(v->lang==LG_ES && !v->rst && v->phr==7 && !uta_changed(1));
+    expect_rec_pulse(1);press(B_REC);expect_rec_pulse(0);sing_block(&trk[1]);
+    assert(v->lang==LG_ES && !v->rst && v->phr==7 && !uta_draft_state(1));
     unsigned mixed=trk[1].p[P_VLYR];assert(mixed==(UTA_DRIFT|4));
     while(v->phr<9)assert(sy_word_next(&trk[1],v,LG_ES,mixed));
     assert(!strcmp(ahead,sing_w[1].verse));

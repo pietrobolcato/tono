@@ -630,11 +630,11 @@ FREE continues through the words. Choose a loop interval to restart the line wit
 [uta_sound]
 EDIT opens Sung Lyrics. Each note sings the next syllable.
 [uta_lyrics]
-PRESETS browses lyrics. REC applies Proposed to this layer. HOME cancels. Save the song to keep edits.
-In Phrase, SELECT moves the cursor. K1 edits. OCT+ inserts. OCT- deletes. A lone hyphen holds the vowel.
-K2 holds this line in Song or Drift. Turn left to continue. SELECT scrolls while the singer plays.
-K3 changes pronunciation and keeps the words. PRESETS browses words in the selected language.
-K4 picks Phrase, Song or Drift. Song loops eight lines. Drift writes new verses. The highlight follows the singer.
+PRESETS browses lyrics. A pulsing REC applies the draft. HOME cancels. Save to keep edits.
+Phrase: SELECT moves the cursor. K1 edits. OCT+ inserts. OCT- deletes. A lone hyphen holds the vowel.
+K2 picks Phrase, Song or Drift. Songs loop eight lines. Drift shows up to four lines ahead.
+K3 changes pronunciation. PRESETS picks words in that language.
+K4 Hold repeats the sung line. Turn left to continue. SELECT scrolls.
 
 
 # Base sounds after PRIS in AMBO_PATCHES. Pad and Drone share these cards.

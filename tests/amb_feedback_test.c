@@ -9,7 +9,12 @@ int main(void)
     memset(amb_nor,255,sizeof amb_nor);ui_power_on();amb_init();song.playing=0;
     amb_leds();assert(lamp(fm1_led,panel.btn[B_EDIT]));assert(lamp(fm1_led,panel.btn[B_GLO]));
     ambr.view=2;ambr.page=2;amb_leds();assert(!lamp(fm1_led,panel.btn[B_REC]));
+    ambr.evolve_open=1;ambr.evolve_role=255;amb_leds();assert(!lamp(fm1_led_breath,panel.btn[B_REC]));
+    ambr.evolve_role=0;amb_leds();assert(lamp(fm1_led_breath,panel.btn[B_REC]));
+    ambr.evolve_queued=1;amb_leds();assert(!lamp(fm1_led_breath,panel.btn[B_REC]));
+    ambr.evolve_open=ambr.evolve_queued=0;
     amb_fixture_scene(0);ambr.edit_layer=2;ambr.view=1;ambr.page=4;amb_rec();
+    amb_leds();assert(lamp(fm1_led,panel.btn[B_REC]) && !lamp(fm1_led_breath,panel.btn[B_REC]));
     for(i=k=0;i<16;i++)k+=amb.layer[2].notes[i]!=0;assert(k>0);
     turn(EN_SELECT,5);unsigned slot=ambr.cursor;
     for(unsigned key=0;key<27;key++){
@@ -36,7 +41,8 @@ int main(void)
     ambr.view=3;ambr.slot=0;amb_save();pool=amb_pool();amb_fixture_scene(2);assert(amb_recall(0));assert(amb_pool()==pool);
     amb_fixture_scene(0);saved=amb.layer[1];amb.layer[1].macro[0]=0;amb.layer[1].notes[2]=72;amb.layer[0].level=17;
     ambr.edit_layer=1;ambr.view=1;ambr.page=0;btn_down(B_HOME);frame();press(B_SAVE);btn_up(B_HOME);frame();assert(ambr.reset_pending);
-    press(B_REC);assert(!memcmp(&saved,&amb.layer[1],sizeof saved));assert(amb.layer[0].level==17);
+    amb_leds();assert(lamp(fm1_led_breath,panel.btn[B_REC]));
+    press(B_REC);amb_leds();assert(!lamp(fm1_led_breath,panel.btn[B_REC]));assert(!memcmp(&saved,&amb.layer[1],sizeof saved));assert(amb.layer[0].level==17);
     trk[1].lfo_ph=0x12345678;ambr.step=999;ph=amb_lfo_phase(1);assert(ph==0x12345678);
     amb_fixture_scene(0);saved=amb.layer[0];for(i=0;i<4;i++)ambr.macro_smooth[0][i]=64*256;
     amb_prepare();assert(trk[0].p[P_E4]==saved.base[P_E4]);
