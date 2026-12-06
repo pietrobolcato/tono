@@ -152,6 +152,10 @@ def main(src, dst):
         for caller in body.values():
             for callee in IR_REF.findall(caller):
                 refs[callee] = refs.get(callee, 0) + 1
+        # Cold code can share helper bodies without touching the audio interrupt.
+        cold = {n for n in body if n not in isr and not n.startswith("llvm.")}
+        names.update(cold)
+        out.update(n for n in cold if refs.get(n, 0) >= 2 and body[n].count("\n") >= 8)
         cold_ui = {n for n in body if n.startswith(("amb_", "cv_", "ed_", "ui_", "proj_"))} - isr
         names.update(cold_ui)
         for file in ("amb_live_plots.h", "amb_panel_help.h", "amb_zen.h", "gfx.c"):

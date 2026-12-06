@@ -672,7 +672,7 @@ static const struct { const char *lab; int8_t min, max; uint8_t fmt, nm; } GX_K[
 static const char *const *const GX_NAMES[5] = {0, GX_GSZ, GX_TIME, GX_SSZ, GX_FSZ};
 static param_desc_t gx_desc(uint32_t x, uint32_t k)    /* (as a page's parameter: param_format, RATIO) */
 {
-    param_desc_t d = {GX_K[x][k].lab, GX_K[x][k].fmt, GX_K[x][k].min, GX_K[x][k].max, 0, GX_NAMES[GX_K[x][k].nm], 0};
+    param_desc_t d = {GX_K[x][k].lab, GX_K[x][k].fmt, 0, GX_K[x][k].min, GX_K[x][k].max, 0, GX_NAMES[GX_K[x][k].nm]};
     return d;
 }
 static const uint8_t GX_IC[4][4] = {{ICON_PROB, ICON_PITCH, ICON_LENGTH, ICON_SHAPE}, {ICON_SWEEP, ICON_TIME, ICON_SHAPE, ICON_NONE},

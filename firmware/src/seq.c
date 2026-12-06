@@ -1206,8 +1206,14 @@ static void keyboard_block(void)
 
 /* (0.6.62) a JUMP's or REV's TIMES: how often it has turned the track this pass (a step each; a pass ends where the
  * pattern wraps by itself, not by a jump) and the passes since PLAY (1:2) */
-static uint8_t fl_cnt[NTRK][NSTEP], fl_pass[NTRK];
-static void fl_reset(uint32_t ti) { memset(fl_cnt[ti % NTRK], 0, NSTEP); }
+/* TIMES is two bits. Value 3 means one turn on alternate passes. */
+static uint8_t fl_cnt[NTRK][(NSTEP+3)/4]
+#if AMBPLUS && FELUCCA_FLASH
+    __attribute__((section(".pool")))
+#endif
+    ;
+static uint8_t fl_pass[NTRK];
+static void fl_reset(uint32_t ti) { memset(fl_cnt[ti % NTRK], 0, sizeof fl_cnt[0]); }
 static int fl_ok(const track_t *t, uint32_t c, uint32_t a)   /* it turns the track now (and counts it) */
 {
     uint32_t ti = (uint32_t)(t - trk) % NTRK, k = t->seq_idx % NSTEP, m = CP_TIMES(c, a);
@@ -1216,10 +1222,13 @@ static int fl_ok(const track_t *t, uint32_t c, uint32_t a)   /* it turns the tra
             return 0;
         m = 1u;
     }
-    if (m && fl_cnt[ti][k] >= m)
-        return 0;
-    if (m)
-        fl_cnt[ti][k]++;
+    if (m) {
+        unsigned shift = (k & 3u) * 2u;
+        uint8_t *counts = &fl_cnt[ti][k >> 2];
+        if (((*counts >> shift) & 3u) >= m)
+            return 0;
+        *counts += 1u << shift;
+    }
     return 1;
 }
 /* -------------------------------------------------------- sequencer --- */

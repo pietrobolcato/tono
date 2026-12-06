@@ -30,7 +30,7 @@ static const amb_recording_t amb_recordings[]={
     {amb_rice_cello,amb_oct_cello_length,60,17833,12},
     {amb_rice_piano,amb_pcm_piano_length,72,17833,29},
     {amb_rice_tenor,amb_oct_tenor_length,72,14861,29},
-    {amb_oct_flute,amb_oct_flute_length,72,14861,15},
+    {amb_rice_flute,amb_oct_flute_length,72,14861,15},
     /* Six phrase maps, each addressing grains of its own percussion take. */
     {amb_texture_frames[0],24576,60,8025,9},{amb_texture_frames[1],24576,60,8025,11},
     {amb_texture_frames[2],24576,60,8025,7},{amb_texture_frames[3],24576,60,8025,13},
@@ -58,7 +58,6 @@ static amb_seek_t amb_speech_block(const uint8_t *block,amb_seek_t state,int16_t
 static void amb_sample_seek_init(void)
 {
     for(unsigned k=0;k<NTRK;k++)amb_pcm_invalidate(k);
-    AMB_INIT_OFFSETS(flute);
     {
         const amb_recording_t *r=&amb_recordings[14];
         amb_seek_t state={0,1};
@@ -81,7 +80,7 @@ static int amb_recorded_at(unsigned track,unsigned source,const uint8_t *src,uns
     case 3: code=amb_rice_code(track,source,src,amb_rice_cello_offsets,amb_oct_cello_period,at);break;
     case 4: code=amb_rice_code(track,source,src,amb_rice_piano_offsets,amb_pcm_piano_period,at);break;
     case 5: code=amb_rice_code(track,source,src,amb_rice_tenor_offsets,amb_oct_tenor_period,at);break;
-    case 6: code=amb_octet_code(src,amb_oct_flute_offsets,amb_oct_flute_widths,at,amb_oct_flute_period);break;
+    case 6: code=amb_rice_code(track,source,src,amb_rice_flute_offsets,amb_oct_flute_period,at);break;
     default: return amb_pcm_at(src,at);
     }
     return amb_pcm_decode[code];
@@ -246,10 +245,10 @@ static const preset_t AMB_SAMPLE_PRESETS[]={
 };
 static const engine_t ENG_AMB_SAMPLE={
  .name="SAMPLE",.page_title={"SOURCE","PLAYBACK"},
- .edit={{"SOURCE",F_ENUM,0,NELEM(N_AS_SOURCE)-1,0,N_AS_SOURCE,0},{"STYLE",F_ENUM,0,4,0,N_AS_STYLE,0},
-        {"PITCH",F_SEMI,-24,24,0,0,0},{"LOOP",F_ENUM,0,3,1,N_AS_LOOP,0},
-        {"START",F_PCT,0,99,0,0,0},{"END",F_PCT,1,100,100,0,0},
-        {"XFADE",F_PCT,0,100,40,0,0},{"COLOR",F_PCT,0,127,85,0,0}},
+ .edit={{"SOURCE",F_ENUM,0,0,NELEM(N_AS_SOURCE)-1,0,N_AS_SOURCE},{"STYLE",F_ENUM,0,0,4,0,N_AS_STYLE},
+        {"PITCH",F_SEMI,0,-24,24,0,0},{"LOOP",F_ENUM,0,0,3,1,N_AS_LOOP},
+        {"START",F_PCT,0,0,99,0,0},{"END",F_PCT,0,1,100,100,0},
+        {"XFADE",F_PCT,0,0,100,40,0},{"COLOR",F_PCT,0,0,127,85,0}},
  .presets=AMB_SAMPLE_PRESETS,.npresets=NELEM(AMB_SAMPLE_PRESETS),.knob={P_E2,P_E6,P_LD_PIT,P_REV},
  .poly=2,.sampled=1,.note_on=amb_sample_on,.render=amb_sample_render
 };

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""Losslessly pack the piano, sax, violin and cello in seekable 256-frame blocks."""
+"""Losslessly pack the piano, sax, violin, cello and flute in seekable 256-frame blocks."""
 import io
 from amb_pcm_octets import SRC, assets
 from amb_pcm_pack import write_array
@@ -71,7 +71,7 @@ def main():
     first_headers = {}
     last_widths = {}
     for name, period, samples in assets(include_piano=True):
-        if name not in ('tenor', 'piano', 'violin', 'cello'):
+        if name not in ('tenor', 'piano', 'violin', 'cello', 'flute'):
             continue
         data = bytearray()
         offsets = []
