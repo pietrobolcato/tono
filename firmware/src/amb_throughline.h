@@ -1,6 +1,14 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Throughline changes the instrument while the rest of the phrase carries on. */
 #include "amb_through_levels.h"
+/* The extended pad/drone slots follow these measured factory banks. */
+_Static_assert(NELEM(through_level_0)==NELEM(amb_pad_patches) && NELEM(through_colour_0)==NELEM(through_level_0), "pad calibration");
+_Static_assert(NELEM(through_level_1)==NELEM(amb_drone_patches) && NELEM(through_colour_1)==NELEM(through_level_1), "drone calibration");
+_Static_assert(NELEM(through_level_2)==NELEM(amb_bells_patches) && NELEM(through_colour_2)==NELEM(through_level_2), "bells calibration");
+_Static_assert(NELEM(through_level_3)==NELEM(amb_bass_patches) && NELEM(through_colour_3)==NELEM(through_level_3), "bass calibration");
+_Static_assert(NELEM(through_level_4)==NELEM(amb_drums_patches) && NELEM(through_colour_4)==NELEM(through_level_4), "drums calibration");
+_Static_assert(NELEM(through_level_7)==NELEM(amb_lead_patches) && NELEM(through_colour_7)==NELEM(through_level_7), "lead calibration");
+_Static_assert(NELEM(through_level_5)==22 && NELEM(through_colour_5)==22 && NELEM(amb_texture_patches)>=22, "texture calibration");
 static int through_abs(int n){return n<0?-n:n;}
 typedef struct {
     uint8_t count, recent[5];
@@ -164,10 +172,6 @@ static void through_vocal_phrase(void)
 
 static void through_sing(unsigned k,track_t *t)
 {
-    if(amb_opera(&amb.layer[k])){
-        t->p[P_E1]=amb.layer[k].base[P_E1];
-        t->p[P_E3]=amb.layer[k].base[P_E3];
-    }
     if(amb_journey_style()!=WALK_THROUGHLINE || !travel.chapter || !song.playing)return;
     through_seat_t *seat=&through_seats[k];
     int current=seat->distance_q6;
