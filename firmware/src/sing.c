@@ -40,7 +40,7 @@ enum { LG_OFF, LG_ES, LG_EN, LG_JA, LG_N };
 static unsigned sing_language(int value)
 {
 #if AMBPLUS
-    return value == LG_JA ? LG_JA : LG_OFF;
+    return value == LG_JA || value == LG_ES ? (unsigned)value : LG_OFF;
 #else
     return (unsigned)clamp(value, 0, LG_N - 1);
 #endif
@@ -145,7 +145,7 @@ static int ph_sonorant(uint32_t c)
 #include "sing_letter_rules.h"
 
 /* Spanish letters -> tokens (tools/gen_lyrics.py es_tokens: the same) */
-static uint32_t sy_es_tok(const char *w, uint32_t n, uint8_t *tc, uint8_t *tk)
+static __attribute__((noinline,minsize)) uint32_t sy_es_tok(const char *w, uint32_t n, uint8_t *tc, uint8_t *tk)
 {
     uint32_t i, m = 0;
     for (i = 0; i < n && m + 2u <= SW_MAX; i++) {
@@ -203,7 +203,7 @@ static uint32_t sy_es_tok(const char *w, uint32_t n, uint8_t *tc, uint8_t *tk)
     return m;
 }
 /* Japanese romaji -> morae (gen_lyrics.py ja_nmora counts the same) */
-static uint32_t sy_ja(const char *w, uint32_t n, uint8_t *out, uint32_t *ns)
+static __attribute__((noinline,minsize)) uint32_t sy_ja(const char *w, uint32_t n, uint8_t *out, uint32_t *ns)
 {
     uint32_t i = 0, m = 0, k = 0, gem = 0, lastv = PH_A;
     static const uint8_t JV[5] = {PH_A, PH_I, PH_UJ, PH_E, PH_O};   /* a i u e o */
@@ -389,7 +389,7 @@ static uint32_t sy_en_find(const char *key, uint32_t kn, uint8_t *out)
 static uint32_t sy_word(uint32_t lang, const char *w, uint32_t n, uint8_t *out, uint32_t *ns)
 {
 #if AMBPLUS
-    lang = LG_JA;
+    lang = lang == LG_ES ? LG_ES : LG_JA;
 #endif
     uint8_t tc[SW_MAX], tk[SW_MAX];
     uint32_t m;
@@ -619,6 +619,10 @@ static lyc_t lyc[NTRK] __attribute__((section(".pool")));
 typedef struct {
     uint8_t wok, wlang, wn, wnsy;   /* wph holds the word's (sing_t.w's) phonemes in wlang: n, ns, then them */
     uint8_t wph[SW_MAX];
+#if AMBPLUS
+    char verse[32];
+    volatile uint8_t verse_revision;
+#endif
 } sw_t;
 _Static_assert(__builtin_offsetof(sw_t, wph) == __builtin_offsetof(sw_t, wn) + 2u, "sw_t wn wnsy wph: an entry");
 static sw_t sing_w[NTRK] __attribute__((section(".pool")));
@@ -810,29 +814,48 @@ static uint32_t sy_gen_word(const track_t *t, sing_t *s, uint32_t lang, uint32_t
     return (uint32_t)j;                                  /* (English: the bank's word j, as it is) */
 }
 
+#if AMBPLUS
+#include "amb_sung_verses.h"
+#endif
+
 /* the next word (or "-") of the lyric into s: its text, its syllables; 0 = none */
 static int sy_word_next(const track_t *t, sing_t *s, uint32_t lang, uint32_t lyr)
 {
-#if AMBPLUS
-    lang = LG_JA;
-#endif
     uint32_t ns = 0, n = 0, tries, ti = (uint32_t)(t - trk) % NTRK;
     char nw[24];
     const char *txt = lyr_txt[ti];
+#if !AMBPLUS
     const lyc_t *c = &lyc[ti];
+#endif
     sw_t *sw = &sing_w[ti];
     sw->wok = 0;
     for (tries = 0; tries < 48u; tries++) {
         const uint8_t *e = 0;
-        uint32_t seq = 0, p = 0, q = 0, mel = 0;
+        uint32_t p = 0, q = 0, mel = 0;
 #if !AMBPLUS
-        seq = *(const volatile uint32_t *)&c->seq;
+        uint32_t seq = *(const volatile uint32_t *)&c->seq;
 #endif
         RING_PUBLISH();
         s->mel = 0;
-        if (!lyr && txt[0]) {                            /* TEXT: its next token */
+#if AMBPLUS
+        if (lyr) {
+            txt = sw->verse;
+            unsigned next = s->to + s->tl;
+            if (!next || !txt[next]) {
+                if (!s->phr || !uta_hold[ti]) {
+                    sw->verse_revision++;
+                    RING_PUBLISH();
+                    uta_next_line(ti, s, lang, lyr, sw->verse);
+                    RING_PUBLISH();
+                    sw->verse_revision++;
+                }
+                s->to = s->tl = 0;
+            }
+        }
+#endif
+        if (AMBPLUS || (!lyr && txt[0])) {
             if (!sy_tok(txt, (uint32_t)s->to + s->tl, &p, &q, &mel) && !sy_tok(txt, 0, &p, &q, &mel))
-                return 0;                                /* (no word in the whole text) */
+                return 0;
             s->mel = (uint8_t)mel;
             s->to = (uint8_t)p;
             s->tl = (uint8_t)(q - p);
@@ -850,6 +873,7 @@ static int sy_word_next(const track_t *t, sing_t *s, uint32_t lang, uint32_t lyr
                     s->w[m++] = txt[i];
                 s->w[m] = 0;
             }
+#if !AMBPLUS
             if (lang == LG_EN && !(seq & 1u) && c->at[p] && c->ph[c->at[p] - 1u] == q)
                 e = &c->ph[c->at[p]];                    /* (its words resolved with the text: lyr_set) */
         } else {
@@ -863,6 +887,9 @@ static int sy_word_next(const track_t *t, sing_t *s, uint32_t lang, uint32_t lyr
             if (!lyr && txt[0] && *(const volatile uint32_t *)&c->seq != seq)
                 e = 0;                                   /* (the text changed meanwhile: as before) */
         }
+#else
+        }
+#endif
         if (!e)
             n = sy_word(lang, nw, sy_norm(s->w, sizeof s->w, nw, sizeof nw), sw->wph, &ns);
         sw->wn = (uint8_t)n;
@@ -1166,6 +1193,9 @@ static void sing_block(track_t *t)
     int32_t pos = clamp(t->p[P_E0], 0, 127);
     sing_t *s = &sing[ti];
     sing_x_t *x = &sing_x[ti];
+#if AMBPLUS
+    if (lyr) pos = 0; /* continuous lyrics follow note onsets, independent of pattern looping and scrubbing */
+#endif
     if (!lang) {
         if (s->lang) {
             memset(s, 0, sizeof *s);
@@ -1187,7 +1217,11 @@ static void sing_block(track_t *t)
     } else if (song.playing && t->loops != s->loops) {   /* LOOP: back to the start every so many loops */
         uint32_t L = LOOP_N[((uint32_t)clamp(t->p[P_E7], 0, 127) * 5u) >> 7];
         s->loops = t->loops;
-        if (L && t->loops % L == 0u)
+        if (L && t->loops % L == 0u
+#if AMBPLUS
+            && !lyr
+#endif
+        )
             s->rst = 1;
     }
     for (i = 0; i < NVOICE; i++)

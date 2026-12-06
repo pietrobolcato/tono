@@ -2,15 +2,16 @@
 /* AMBO motion bank. All oscillators follow the voice's pitch clock. The
  * slow envelope keys describe synthesized motion; they contain no PCM. */
 typedef struct {
-    uint32_t ratio, shimmer, phase, beat, delta_flags;
+    uint32_t ratio_packed, phase, beat, delta_flags;
     uint16_t vib, attack;
 } ambo_mode_t;
 typedef struct {
     const ambo_mode_t *mode;
+    const uint8_t *pitch_low;
     const uint8_t *gain;
     const int8_t *gain_residue;
     const uint8_t *motion;
-    const uint16_t *motion_off;
+    const int8_t *motion_off;
     const uint8_t *factors;
     const int8_t *weights;
     const uint16_t *means;
@@ -172,12 +173,18 @@ static void pris_upsample(pris_pair_t *data,unsigned n)
         fine[n>>(grid-1)].side+=coarse[n>>grid].side;
     }
 }
+static unsigned ambo_motion_at(const ambo_model_t *model, unsigned block)
+{
+    const int8_t *index = model->motion_off;
+    return (int)block * index[0] + index[1 + block];
+}
+
 /* Walk forward from the row already decoded for interpolation. For a new
  * note, reverse motion or a seek, restart at the block keyframe. */
 static __attribute__((noinline)) void pris_read_rows(const ambo_model_t *model,unsigned frame,ambo_voice_controls_t *state,int cold)
 {
     unsigned shift=model->block==4?2:4, bytes=model->axes/2;
-    const uint8_t *src=model->motion+model->motion_off[frame>>shift];
+    const uint8_t *src=model->motion+ambo_motion_at(model,frame>>shift);
     unsigned pos=frame&(model->block-1u),bit=0;
     uint8_t (*rows)[8]=state->pris.rows;
     unsigned first=0;
@@ -191,7 +198,7 @@ static __attribute__((noinline)) void pris_read_rows(const ambo_model_t *model,u
         if(step==pos){
             memcpy(rows[0],rows[1],bytes);
             if(frame==30u*model->axes)return;
-            if(pos+1==model->block){memcpy(rows[1],model->motion+model->motion_off[(frame+1)>>shift],bytes);return;}
+            if(pos+1==model->block){memcpy(rows[1],model->motion+ambo_motion_at(model,(frame+1)>>shift),bytes);return;}
         }
         for(unsigned d=0;d<model->axes;d++){
             unsigned byte=bit>>3;
@@ -303,7 +310,7 @@ static void pris_synthesize(const int16_t *p,voice_t *v,int32_t *out,int32_t *sp
             if(rank>=8)atten=trim;
         }
         const ambo_mode_t *mode=&model->mode[k];
-        unsigned f=mode->ratio;
+        unsigned f=mode->ratio_packed & 0x03ffffffu;
         int env;
         if(!cold && (!v->gate || (k&3u)!=group)){
             env=scratch->pris.lo[k]+(((scratch->pris.hi[k>>3]>>(k&7u))&1u)<<8);
@@ -339,7 +346,7 @@ static void pris_synthesize(const int16_t *p,voice_t *v,int32_t *out,int32_t *sp
         }
         if(atten)env=env*(128-(int)atten)>>7;
         if(!env)continue;
-        uint32_t beat=mode->beat+elapsed*(mode->delta_flags & 0xffffffu);
+        uint32_t beat=mode->beat+elapsed*(mode->delta_flags & 0x7ffffu);
         int sn=SINE[beat>>22],cs=SINE[(beat>>22)+256];
         uint32_t vib=mode->phase+elapsed*mode->vib;
         uint32_t bend=(uint32_t)(SINE[vib>>22]*8344);
@@ -367,7 +374,10 @@ static void pris_synthesize(const int16_t *p,voice_t *v,int32_t *out,int32_t *sp
             int a=pris_scale_gain(w[0]*env), b=pris_scale_gain(w[1]*env);
             int c=pris_scale_gain(w[2]*env), d=pris_scale_gain(w[3]*env);
             if(!(a|b|c|d))continue;
-            unsigned ratio=mode->shimmer;
+            /* Restore the original octave residual exactly (tools/gen_ambo_bank.py). */
+            unsigned residual = model->pitch_low[k] | ((mode->ratio_packed >> 26) << 8)
+                                | (((mode->delta_flags >> 19) & 15u) << 14);
+            unsigned ratio = 2u*f + residual - (1u << 17);
             if(image){
                 int shift=(int)(mode->delta_flags>>28)-4;
                 int rem=(int)((mode->delta_flags>>24)&15)-8;

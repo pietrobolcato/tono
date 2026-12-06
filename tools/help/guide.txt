@@ -628,11 +628,14 @@ Raise articulation to make sung consonants clearer, or lower it for a softer lin
 FREE continues through the words. Choose a loop interval to restart the line with the pattern.
 
 [uta_sound]
-EDIT opens Japanese lyrics first. PRESETS browses phrases there. Each new note sings the next syllable.
+EDIT opens Sung Lyrics. Each note sings the next syllable.
 [uta_lyrics]
-PRESETS chooses a phrase. Edit up to 31 romaji characters. REC applies, HOME cancels. EDIT skips to Engine and discards the draft. Save the song to keep the line.
-Turn K1 for a letter, space or hyphen. A hyphen on its own holds the previous syllable.
-Move with SELECT or K2. OCT+ inserts a space at the cursor. OCT- removes the character and moves the rest of the line left.
+PRESETS browses phrases, two songs and Drift. REC applies. HOME cancels. Save the song to keep the choice.
+K1 edits a letter. A lone hyphen holds the vowel.
+SELECT or K2 moves. OCT+ inserts a space. OCT- deletes.
+K3 chooses Japanese or Spanish. Type romaji or plain Spanish letters.
+K4 chooses Phrase, Song or Drift. Songs repeat after eight lines. Drift writes new verses. In either, reopen lyrics and tap OCT+ to hold or resume the current line.
+
 
 # Base sounds after PRIS in AMBO_PATCHES. Pad and Drone share these cards.
 [ambo_cues]

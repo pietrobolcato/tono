@@ -524,6 +524,7 @@ static __attribute__((noinline)) int amb_move_release(unsigned k)
     }else if(from->engine==ENGI_DRUM){
         memcpy(drum_kit[dst],drum_kit[k],sizeof drum_kit[k]);
     }else if(from->engine==ENGI_VOICE){
+        uta_hold[dst]=uta_hold[k];
         sing[dst]=sing[k];sing_x[dst]=sing_x[k];sing_w[dst]=sing_w[k];
         memcpy(lyr_txt[dst],lyr_txt[k],sizeof lyr_txt[k]);lyr_gen[dst]=lyr_gen[k];
     }
@@ -559,6 +560,7 @@ static void amb_apply_patch(unsigned k)
     load_begin(t,LOAD_SOUND);t->eng_req=l->engine;
     t->preset=(uint8_t)amb_patch_preset(l);
     memcpy(t->p,l->base,sizeof t->p);fm6_track_loaded(t);
+    uta_hold[k]=0;
     if(amb_uta(l))lyr_set(k,uta_line(k));
     panic_req|=(uint8_t)(1u<<k);load_end(t);ambr.handoff[k]=0;amb_filter_previous[k]=0;memset(&amb_synth_edge[k],0,sizeof amb_synth_edge[k]);memset(amb_bell_state[k],0,sizeof amb_bell_state[k]);memset(amb_filter_state[k],0,sizeof amb_filter_state[k]);
     amb_trem_dip[k][0]=amb_trem_dip[k][1]=0;
@@ -3380,16 +3382,30 @@ static void amb_input(void)
             uta_edit=0;ambr.bank=1;ambr.detail=0;
         }else if(pressed&(1u<<panel.btn[B_REC]))uta_accept(layer);
         else{
-            if(pre)uta_choose_phrase(layer,pre);
-            uta_cursor=(uint8_t)clamp((int)uta_cursor+sel+deltas[1],0,UTA_CAP-2);
-            if(deltas[0])uta_letter(deltas[0]);
-            if(pressed&(1u<<panel.btn[B_OCTDN])){
-                for(unsigned i=uta_cursor;i<UTA_CAP-2;i++)uta_draft[i]=uta_draft[i+1];
-                uta_draft[UTA_CAP-2]=' ';
+            if(deltas[2] && (deltas[2]&1)){
+                uta_language=uta_language==LG_ES?LG_JA:LG_ES;
+                uta_phrase=0;
+                uta_load_draft(uta_factory_phrase(0));
             }
-            if(pressed&(1u<<panel.btn[B_OCTUP])){
-                for(unsigned i=UTA_CAP-2;i>uta_cursor;i--)uta_draft[i]=uta_draft[i-1];
-                uta_draft[uta_cursor]=' ';
+            if(deltas[3]){
+                unsigned form=amb_wrap((int)uta_form_index()+deltas[3],3);
+                uta_form=form==2?UTA_DRIFT:form==1?(uta_form==UTA_SONG2?UTA_SONG2:UTA_SONG1):UTA_TEXT;
+            }
+            if(pre)uta_choose_phrase(layer,pre);
+            if(uta_form){
+                if((pressed&(1u<<panel.btn[B_OCTUP])) && uta_applied(layer))
+                    uta_hold[layer]^=1;
+            }else{
+                uta_cursor=(uint8_t)clamp((int)uta_cursor+sel+deltas[1],0,UTA_CAP-2);
+                if(deltas[0])uta_letter(deltas[0]);
+                if(pressed&(1u<<panel.btn[B_OCTDN])){
+                    for(unsigned i=uta_cursor;i<UTA_CAP-2;i++)uta_draft[i]=uta_draft[i+1];
+                    uta_draft[UTA_CAP-2]=' ';
+                }
+                if(pressed&(1u<<panel.btn[B_OCTUP])){
+                    for(unsigned i=UTA_CAP-2;i>uta_cursor;i--)uta_draft[i]=uta_draft[i-1];
+                    uta_draft[uta_cursor]=' ';
+                }
             }
         }
         ambr.dirty|=activity!=0 || !uta_edit;home0=(uint8_t)home;play0=(uint8_t)play;return;
@@ -3738,12 +3754,16 @@ static const param_desc_t *amb_knob_value(unsigned knob,char *label,char *value)
     amb_layer_t *l=&amb.layer[ambr.edit_layer]; const param_desc_t *d=0;int v=0;unsigned id=0;
     const char *unit=0;
     if(uta_edit){
-        if(knob==0){
+        if(knob==0 && !uta_form){
             str_cpy(label,"LETTER",16);
             if(uta_draft[uta_cursor]==' ')str_cpy(value,"Space",24);
             else {value[0]=uta_draft[uta_cursor];value[1]=0;}
-        }else if(knob==1){
+        }else if(knob==1 && !uta_form){
             str_cpy(label,"POSITION",16);fmt_int(value,uta_cursor+1);
+        }else if(knob==2){
+            str_cpy(label,"LANGUAGE",16);str_cpy(value,uta_language==LG_ES?"Spanish":"Japanese",24);
+        }else if(knob==3){
+            str_cpy(label,"LYRICS",16);str_cpy(value,uta_forms[uta_form_index()],24);
         }
         return 0;
     }
@@ -4051,7 +4071,7 @@ static const char *amb_edit_title(const amb_layer_t *l)
 }
 static const char *amb_guide_title(const amb_layer_t *l)
 {
-    if(uta_edit)return "Japanese lyrics";
+    if(uta_edit)return "Sung lyrics";
     if(amb_proposing())return "Preview";
     if(ambr.view==1)return ambr.page==5?amb_layer_fx_names[ambr.fx%8]:amb_edit_title(l);
     if(ambr.view==2)return ambr.page==3?amb_master_fx_names[ambr.fx%5]:
@@ -4598,24 +4618,41 @@ static void amb_draw(void)
     } else {
         amb_display(29,20);
         if(ambr.view==1){
-            cv_text(16,30,&AF_M,uta_edit?"JAPANESE LYRICS":amb_edit_title(l),SCOPE_INK);
+            cv_text(16,30,&AF_M,uta_edit?"SUNG LYRICS":amb_edit_title(l),SCOPE_INK);
             amb_text(151,35,"L",SCOPE_INK,1);amb_number(158,35,ambr.edit_layer+1,SCOPE_INK);
             amb_text(173,35,AMB_ROLE[l->role],SCOPE_INK,8);
         }else cv_text(16,30,&AF_M,ambr.view==2?(ambr.page==7 && timing_tab==3?"TRAVEL / CALM BREAKS":AMB_GLO[ambr.page]):"SAVE",SCOPE_INK);
         cv_bg=ABG;
-        if(uta_edit){
+        if(uta_edit && uta_form){
+            unsigned k=uta_edit-1;
+            int active=uta_applied(k);
+            const char *title=uta_form==UTA_DRIFT?"Drift":uta_songs[uta_language==LG_JA][uta_form-1];
+            cv_text(12,60,&AF_M,title,AINK);
+            char line[32]={0};
+            if(active && sing[k].phr && sing[k].lyr==uta_form && sing[k].lang==uta_language){
+                unsigned rev=sing_w[k].verse_revision;
+                RING_PUBLISH();
+                memcpy(line,sing_w[k].verse,sizeof line);
+                RING_PUBLISH();
+                if((rev&1u) || rev!=sing_w[k].verse_revision)line[0]=0;
+            }
+            if(line[0])amb_help_paragraph(87,line,125,0);
+            else amb_text(12,90,uta_form==UTA_DRIFT?"New verses":"Eight lines, then repeat",ADIM,30);
+            if(active)amb_nav_item(131,8,"OCT+",uta_hold[k]?"Resume":"Hold line",0,amb_nav_active(B_OCTUP));
+            else amb_text(12,133,"REC to apply",ADIM,16);
+        }else if(uta_edit){
             amb_text(12,55,"UTA CHOIR",ADIM,12);
             unsigned end=UTA_CAP-1;
             while(end>uta_cursor+1u && uta_draft[end-1]==' ')end--;
             int left=12,y=73;
             for(unsigned j=0;j<end;j++){
                 char letter[2]={uta_draft[j],0};
-                int width=letter[0]==' '?5:text_w(&AF_M,letter);
+                int width=letter[0]==' '?5:1+text_w(&AF_M,letter);
                 if(letter[0]!=' ' && (!j || uta_draft[j-1]==' ')){
                     char word[UTA_CAP];unsigned n=0;
                     while(j+n<end && uta_draft[j+n]!=' '){word[n]=uta_draft[j+n];n++;}
                     word[n]=0;
-                    if(left>12 && left+text_w(&AF_M,word)>227){left=12;y+=22;}
+                    if(left>12 && left+text_w(&AF_M,word)+(int)n>227){left=12;y+=22;}
                 }
                 if(left+width>227){left=12;y+=22;}
                 cv_text(left,y,&AF_M,letter,j==uta_cursor?AQUEUE:AINK);

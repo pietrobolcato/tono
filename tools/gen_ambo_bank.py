@@ -16,6 +16,15 @@ def emit(fp,typ,name,items):
     fp.write("};\n")
 
 
+def pack_pitch(ratio, shimmer, flags):
+    # Shimmer is close to the carrier's octave. Its 18-bit signed residual
+    # fits in spare bits of the carrier and beat increment plus one byte.
+    delta = shimmer - 2 * ratio + (1 << 17)
+    assert 0 <= delta < 1 << 18 and 0 <= ratio < 1 << 26
+    assert flags & 0x00f80000 == 0
+    return ratio | (((delta >> 8) & 63) << 26), flags | ((delta >> 14) << 19), delta & 255
+
+
 def pack_gains(row):
     # Each quadrature quartet uses the minimum signed width of its largest value.
     # An index per oscillator gives both cores immediate random access.
@@ -35,10 +44,10 @@ def pack_gains(row):
     return bytes([widths[0]|(widths[1]<<4),widths[2]|(widths[3]<<4),widths[4]])+payload.to_bytes((pos+7)//8,"little")
 
 
-def gain_index(offsets):
+def stride_index(offsets):
     # Store the exact deviation from the closest constant record stride.
     # This keeps random access to any oscillator at audio rate.
-    stride=min(range(1,40),key=lambda n:max(abs(v-k*n) for k,v in enumerate(offsets)))
+    stride=min(range(1,128),key=lambda n:max(abs(v-k*n) for k,v in enumerate(offsets)))
     residues=[v-k*stride for k,v in enumerate(offsets)]
     assert all(-128 <= v <= 127 for v in residues)
     return stride,residues
@@ -75,7 +84,7 @@ def main(study,outfile):
             qscale=np.rint(scales*65536).astype(int)
             assert max(qscale)<=255
             prefix=f"ab{slot}_"
-            meta=[]; gains=bytearray(); gain_offsets=[]; powers=[]; balance=[]
+            pitch_low=[]; meta=[]; gains=bytearray(); gain_offsets=[]; powers=[]; balance=[]
             step=(2/.109)/hzroot*2**20;step0=int(step)
             # Select the same two shimmer sidebands as the stereo model.
             for i,(hz,images) in enumerate(zip(model["frequency"],images_by_mode)):
@@ -94,8 +103,10 @@ def main(study,outfile):
                 assert quant<1<<24
                 ratio,r1=pitch_fields(name,len(meta),ratio,r1)
                 balance.append(modal_gain(name,ratio))
-                data=[ratio,r1,round(phase/(2*np.pi)*2**32),round(beat/(2*np.pi)*2**32),
-                      quant|(flags<<24),round(speed/44100*2**32),round(4096*65536/(44100*np.clip(.24+85/(hz+90),.20,.87)))]
+                packed_ratio,packed_flags,low=pack_pitch(ratio,r1,quant|(flags<<24))
+                pitch_low.append(low)
+                data=[packed_ratio,round(phase/(2*np.pi)*2**32),round(beat/(2*np.pi)*2**32),
+                      packed_flags,round(speed/44100*2**32),round(4096*65536/(44100*np.clip(.24+85/(hz+90),.20,.87)))]
                 meta.append("{"+",".join(str(x)+"u" for x in data)+"}")
             # Set voicing in the stored stereo coefficients. Match estimated
             # energy with at most 3 dB of makeup, without changing motion.
@@ -106,15 +117,17 @@ def main(study,outfile):
                 gain_offsets.append(len(gains))
                 gains.extend(pack_gains(np.rint(row*gain)))
             strongest=np.argsort(powers*balance**2)[::-1]
-            stride_bytes,residues=gain_index(gain_offsets)
+            stride_bytes,residues=stride_index(gain_offsets)
+            motion_stride,motion_residues=stride_index(offsets)
             gains.extend(b'\0\0')
             emit(fp,"ambo_mode_t",prefix+"mode",meta)
+            emit(fp,"uint8_t",prefix+"pitch_low",pitch_low)
             for typ,var,data in (("uint8_t","gain",gains),("int8_t","go",residues),
-                    ("uint8_t","motion",stream),("uint16_t","mo",offsets),("uint8_t","scale",qscale),
+                    ("uint8_t","motion",stream),("int8_t","mo",[motion_stride,*motion_residues]),("uint8_t","scale",qscale),
                     ("int8_t","weights",np.rint(factors/scales).astype(int).flatten()),
                     ("uint16_t","means",np.rint(mean*1024).astype(int)),("uint8_t","chord",strongest[:20])):
                 emit(fp,typ,prefix+var,data)
-            desc.append("{"+",".join(prefix+k for k in ("mode","gain","go","motion","mo","scale","weights","means","chord"))
+            desc.append("{"+",".join(prefix+k for k in ("mode","pitch_low","gain","go","motion","mo","scale","weights","means","chord"))
                         +f",{shimmer_step(name,step0)},{len(ids)},{axes},{block},{stride_bytes}"+"}")
     with outfile.open("a") as fp:emit(fp,"ambo_model_t","ambo_models",desc)
 

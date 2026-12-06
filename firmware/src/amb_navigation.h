@@ -54,7 +54,7 @@ static __attribute__((noinline)) void amb_footer(const amb_layer_t *l)
             counter[end]='/';fmt_int(counter+end+1,count);
             control=NC_SELECT;verb=counter;secondary=B_HOME;action="Close";}
     }
-    else if(uta_edit){control=NC_PRESETS;verb="Phrase";secondary=B_REC;action="Apply";cancel=1;}
+    else if(uta_edit){control=NC_PRESETS;verb="Lyrics";secondary=B_REC;action="Apply";cancel=1;}
     else if(ambr.reset_pending || ambr.view==3 || (amb_generate_page() && ambr.local_preset>AMB_ALL_GENERATE)){
         if(ambr.reset_pending || ambr.overwrite){control=B_REC;verb=ambr.reset_pending?"Restore":"Replace";secondary=B_HOME;action="Cancel";}
         else{control=NC_SELECT;verb="Slot";secondary=B_REC;action="Save";cancel=1;}
@@ -161,8 +161,11 @@ static void amb_help_actions(int lower)
 {
     if(uta_edit){
         if(lower){
-            amb_help_shortcut(4,"OCT-","Delete character",0,0);
-            amb_help_shortcut(21,"OCT+","Insert space",0,0);
+            if(uta_form)amb_help_shortcut(21,"OCT+","Hold / resume line",0,0);
+            else{
+                amb_help_shortcut(4,"OCT-","Delete character",0,0);
+                amb_help_shortcut(21,"OCT+","Insert space",0,0);
+            }
             amb_help_shortcut(38,"REC","Apply to layer",0,0);
         }
         return;

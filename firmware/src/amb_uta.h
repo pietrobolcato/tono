@@ -9,7 +9,18 @@ static const char *const uta_phrases[] = {
     "umi wa shizuka", "yoru ga akeru"
 };
 static uint8_t uta_phrase __attribute__((section(".pool")));
-static uint8_t uta_phrase_count __attribute__((section(".pool")));
+static uint8_t uta_form, uta_language;
+static const char *const uta_es_phrases[] = {"la luz del mar", "vuelve la marea", "canta la lluvia", "bajo la luna"};
+static const char *const uta_songs[2][2] = {{"Sal y luz","Tras la lluvia"},{"Shio no uta","Ame no niwa"}};
+static const char *const uta_forms[] = {"Phrase", "Song", "Drift"};
+static unsigned uta_form_index(void)
+{
+    return uta_form == UTA_DRIFT ? 2 : !!uta_form;
+}
+static int uta_applied(unsigned k)
+{
+    return !ambr.handoff[k] && trk[k].p[P_VLYR]==uta_form && trk[k].p[P_VLANG]==uta_language;
+}
 static uta_line_t uta_live[4] __attribute__((section(".pool")));
 static uta_line_t uta_pending[4] __attribute__((section(".pool")));
 static uta_line_t uta_reset[4] __attribute__((section(".pool")));
@@ -56,20 +67,36 @@ static void uta_load_draft(const char *line)
     uta_cursor = 0;
 }
 
+static unsigned uta_factory_count(void)
+{
+    return uta_language == LG_JA ? NELEM(uta_phrases) : NELEM(uta_es_phrases);
+}
+static const char *uta_factory_phrase(unsigned i)
+{
+    return uta_language == LG_JA ? uta_phrases[i] : uta_es_phrases[i];
+}
+/* A layer's editable line stays available even while a full song or Drift is selected. */
 static void uta_choose_phrase(unsigned k, int delta)
 {
-    uta_phrase = (uint8_t)amb_wrap((int)uta_phrase + delta, uta_phrase_count);
-    uta_load_draft(uta_phrase < NELEM(uta_phrases) ? uta_phrases[uta_phrase] : uta_line(k));
+    unsigned n = uta_factory_count();
+    unsigned index = uta_form ? n + uta_form : uta_phrase;
+    index = amb_wrap((int)index + delta, n + UTA_FORMS);
+    uta_form = index > n ? index - n : UTA_TEXT;
+    if (!uta_form) {
+        uta_phrase = index;
+        uta_load_draft(index == n ? uta_line(k) : uta_factory_phrase(index));
+    }
 }
-
 static void uta_open(unsigned k)
 {
     const char *line = uta_line(k);
-    for (uta_phrase = 0; uta_phrase < NELEM(uta_phrases); uta_phrase++) {
-        unsigned n = str_len(uta_phrases[uta_phrase]);
-        if (str_len(line) == n && !memcmp(line, uta_phrases[uta_phrase], n)) break;
+    uta_language = amb.layer[k].base[P_VLANG] == LG_ES ? LG_ES : LG_JA;
+    uta_form = clamp(amb.layer[k].base[P_VLYR], UTA_TEXT, UTA_DRIFT);
+    for (uta_phrase = 0; uta_phrase < uta_factory_count(); uta_phrase++) {
+        const char *preset = uta_factory_phrase(uta_phrase);
+        unsigned n = str_len(preset);
+        if (str_len(line) == n && !memcmp(line, preset, n)) break;
     }
-    uta_phrase_count = NELEM(uta_phrases) + (uta_phrase == NELEM(uta_phrases));
     uta_load_draft(line);
     uta_edit = (uint8_t)(k + 1);
     ambr.notice[0] = 0;
@@ -86,13 +113,22 @@ static void uta_accept(unsigned k)
 {
     unsigned n = UTA_CAP - 1;
     while (n && uta_draft[n - 1] == ' ') n--;
-    if (!n) {
+    if (!uta_form && !n) {
         amb_say("ENTER A LYRIC FIRST");
         return;
     }
-    uta_draft[n] = 0;
-    memcpy(uta_live[k], uta_draft, n + 1);
-    if (!ambr.handoff[k]) lyr_set(k, uta_live[k]);
+    if (!uta_form) {
+        uta_draft[n] = 0;
+        memcpy(uta_live[k], uta_draft, n + 1);
+    }
+    amb.layer[k].base[P_VLANG] = uta_language;
+    amb.layer[k].base[P_VLYR] = uta_form;
+    if (!ambr.handoff[k]) {
+        trk[k].p[P_VLANG] = uta_language;
+        trk[k].p[P_VLYR] = uta_form;
+        uta_hold[k] = 0;
+        lyr_set(k, uta_line(k));
+    }
     uta_edit = 0;
     amb_say("LYRIC APPLIED");
 }

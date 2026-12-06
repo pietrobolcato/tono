@@ -27,7 +27,7 @@ int main(void)
     turn(EN_K1,1);turn(EN_K1+1,1);
     assert(uta_cursor==1);
     btn_down(B_HOME);frame();press(B_EDIT);btn_up(B_HOME);frame();
-    assert(uta_edit && ambr.help==1 && amb_help_pages(0)==3 && amb_screen_card(&amb.layer[0])==H_uta_lyrics);
+    assert(uta_edit && ambr.help==1 && amb_help_pages(0)==5 && amb_screen_card(&amb.layer[0])==H_uta_lyrics);
     turn(EN_SELECT,1);assert(ambr.help==2 && uta_cursor==1);
     turn(EN_SELECT,1);assert(ambr.help==3 && uta_cursor==1);
     press(B_HOME);assert(!ambr.help && uta_edit && uta_draft[0]=='i');
@@ -62,6 +62,64 @@ int main(void)
     assert(amb_stage_slot(1) && amb_load_take);
     assert(!strcmp(uta_pending[1],"hoshi no uta"));
     assert(!memcmp(&amb_pending_song.legacy.take,take,sizeof *take));
+    ambr.view=1;ambr.page=1;ambr.bank=0;ambr.edit_layer=1;
+    press(B_EDIT);turn(EN_K3,1);uta_load_draft("la luz del mar");press(B_REC);
+    assert(trk[1].p[P_VLANG]==LG_ES && !trk[1].p[P_VLYR]);
+    press(B_EDIT);turn(EN_K4,2);press(B_HOME);
+    assert(!trk[1].p[P_VLYR]);
+    press(B_EDIT);turn(EN_K4,2);press(B_REC);
+    assert(trk[1].p[P_VLANG]==LG_ES && trk[1].p[P_VLYR]==UTA_DRIFT);
+    assert(trk[0].p[P_VLANG]==LG_JA && !trk[0].p[P_VLYR]);
+    ambr.slot=2;amb_save();assert(amb_stage_slot(2));amb_install(&amb_pending);amb_render(FS);
+    assert(trk[1].p[P_VLANG]==LG_ES && trk[1].p[P_VLYR]==UTA_DRIFT);
+    assert(!strcmp(lyr_get(1),"la luz del mar"));
+    sing_t cursor={0};
+    char previous[32]={0};
+    unsigned last_scene=3, lines=0;
+    while(lines<200){
+        unsigned before=cursor.phr;
+        assert(sy_word_next(&trk[1],&cursor,LG_ES,UTA_DRIFT) && cursor.wns);
+        if(cursor.phr==before)continue;
+        const char *line=sing_w[1].verse;
+        assert(strlen(line)<32 && strcmp(line,previous));
+        if(!(lines%4))assert(cursor.tpl!=last_scene);
+        else assert(cursor.tpl==last_scene);
+        last_scene=cursor.tpl;
+        strcpy(previous,line);
+        lines++;
+    }
+    press(B_EDIT);turn(EN_K4,1);press(B_REC);
+    assert(!trk[1].p[P_VLYR] && !strcmp(lyr_get(1),"la luz del mar"));
+    for(unsigned pass=0;pass<2;pass++){
+        unsigned lang=pass?LG_JA:LG_ES;
+        for(unsigned form=UTA_SONG1;form<=UTA_DRIFT;form++){
+            ambr.view=1;ambr.page=1;ambr.bank=0;ambr.edit_layer=1;
+            press(B_EDIT);
+            if(uta_language!=lang)turn(EN_K3,1);
+            for(unsigned i=0;uta_form!=form && i<16;i++)turn(EN_PRESET,1);
+            assert(uta_form==form);press(B_REC);
+            assert(trk[1].p[P_VLYR]==form);
+            press(B_EDIT);
+            sing_t voice={0}; char stanza[8][32];
+            for(unsigned i=0;i<16;i++){
+                unsigned before=voice.phr;
+                do {assert(sy_word_next(&trk[1],&voice,lang,form));}while(before==voice.phr);
+                if(i<8)strcpy(stanza[i],sing_w[1].verse);
+                else if(form!=UTA_DRIFT)assert(!strcmp(stanza[i%8],sing_w[1].verse));
+            }
+            char held[32];strcpy(held,sing_w[1].verse);
+            press(B_OCTUP);assert(uta_hold[1]);
+            for(unsigned i=0;i<24;i++){
+                assert(sy_word_next(&trk[1],&voice,lang,form));
+                assert(!strcmp(held,sing_w[1].verse));
+            }
+            press(B_OCTUP);assert(!uta_hold[1]);
+            for(unsigned i=0;i<10 && !strcmp(held,sing_w[1].verse);i++)
+                assert(sy_word_next(&trk[1],&voice,lang,form));
+            assert(strcmp(held,sing_w[1].verse));press(B_HOME);
+        }
+    }
+    puts("Spanish and Japanese Phrase, Song, Drift, Hold, navigation, help and save/recall OK");
     puts("Japanese Pad picker, panel edit/apply/cancel, independent layers and saved lyrics OK");
     return 0;
 }
