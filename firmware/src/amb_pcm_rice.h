@@ -63,9 +63,9 @@ static unsigned amb_rice_code(unsigned track, unsigned source, const uint8_t *da
         while(i<end){
             unsigned group=i<64?(i>lag):i>>5;
             unsigned k=(b->widths>>(4*group))&15u;
-            /* Eight-frame reads only straddle a width change at the end of
-             * the first predictor period. Keep the width outside the hot loop. */
-            unsigned limit=group==0 && lag+1<end?lag+1:end;
+            /* A seek may need to decode the entire prefix of a fresh block. */
+            unsigned next=group?(group+1)*32:lag+1;
+            unsigned limit=next<end?next:end;
             do {
                 const uint8_t *p=b->bits+(bit>>3);
                 unsigned bits=p[0]|((unsigned)p[1]<<8)|((unsigned)p[2]<<16);
