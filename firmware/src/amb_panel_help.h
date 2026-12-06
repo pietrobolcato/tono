@@ -3,7 +3,7 @@
 /* Each engine group follows its eight physical parameter slots. */
 static unsigned amb_param_hint(const amb_layer_t *l,unsigned id)
 {
-    static const uint8_t engines[]={
+    static const uint16_t engines[]={
         [0]=H_oscillator_waveform, [2]=H_first_phase_waveform, [3]=H_chip_model, [5]=H_starting_vowel_a_e_i_o_u, [7]=H_drawbar_registration, [10]=H_morph_the_drum_kit, [11]=H_noise_generator, [12]=H_operator_routing, [15]=H_bundled_audio_source, [16]=H_modulator_pitch_ratio, [17]=H_metal_in_the_hats
     };
     if(l->role==4 && id>=P_LN0 && id<=P_LN7)return H_level_of_this_drum_voice;
@@ -50,7 +50,7 @@ static unsigned amb_param_hint(const amb_layer_t *l,unsigned id)
 }
 static unsigned amb_macro_card(const amb_layer_t *l,unsigned knob)
 {
-    static const uint8_t macro[][4]={
+    static const uint16_t macro[][4]={
         {H_drive_attack_and_tone,H_chorus_and_filter_motion,H_hold_notes_raise_sustain,H_room_and_echo_sends},
         {H_drive_attack_and_tone,H_chorus_and_filter_motion,H_hold_notes_raise_sustain,H_room_and_echo_sends},
         {H_round_off_the_attack_tone,H_chorus_and_filter_motion,H_lengthen_the_ring,H_room_and_echo_sends},

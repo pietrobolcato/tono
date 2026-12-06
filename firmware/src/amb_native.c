@@ -189,9 +189,9 @@ static unsigned amb_global_index(unsigned page)
 static const char *const AMB_MOOD[7] = {"homeward","warmer","brighter","suspended","deeper","open","darker"};
 #include "amb_nostalgic.h"
 _Static_assert(sizeof(amb_piece_t)==1440 && AMB_VERSION==5, "upgrade embedded song before changing format");
-enum { AMB_SCENE_GARDEN = 11, AMB_SCENE_INN = 12, AMB_SCENE_TIDE_ATLAS = 14, AMB_SCENE_LAST_TRAM = 16, AMB_SCENE_FIRST_FERRY = 17, AMB_SCENE_EVENING_ARRAY, AMB_SCENE_FUMAROLE, AMB_SCENE_WINDOW_LIGHT, AMB_SCENE_LINEN_AND_BOW, AMB_SCENE_UMBRA_MERIDIAN, AMB_SCENE_LONG_LEE, AMB_SCENE_EMBER_MERIDIAN, AMB_SCENE_COLD_DESERT, AMB_SCENE_303_FELLOWS, AMB_SCENE_ANALOG_DAYS, AMB_SCENE_ANALOG_WARM, AMB_SCENE_NIGHT_WIRE, AMB_SCENE_BLUE_HOUR, AMB_SCENE_KILN, AMB_SCENE_PIECE_A, AMB_SCENE_PIECE_B, AMB_SCENE_GLASS_LANDING, AMB_SCENE_NIGHT_BUS, AMB_SCENE_BLUE_PLATFORM, AMB_SCENE_AME, AMB_SCENE_COPPER_DIAL, AMB_SCENE_YORU, AMB_SCENE_LAST_BUS_EAST, AMB_SCENE_LAMPS, AMB_SCENE_RAIN_ON_GLASS, AMB_SCENE_LOW_TIDE_GLASS, AMB_SCENE_COUNT };
+enum { AMB_SCENE_GARDEN = 11, AMB_SCENE_INN = 12, AMB_SCENE_TIDE_ATLAS = 14, AMB_SCENE_LAST_TRAM = 16, AMB_SCENE_FIRST_FERRY = 17, AMB_SCENE_EVENING_ARRAY, AMB_SCENE_FUMAROLE, AMB_SCENE_WINDOW_LIGHT, AMB_SCENE_LINEN_AND_BOW, AMB_SCENE_UMBRA_MERIDIAN, AMB_SCENE_LONG_LEE, AMB_SCENE_EMBER_MERIDIAN, AMB_SCENE_COLD_DESERT, AMB_SCENE_303_FELLOWS, AMB_SCENE_ANALOG_DAYS, AMB_SCENE_ANALOG_WARM, AMB_SCENE_NIGHT_WIRE, AMB_SCENE_BLUE_HOUR, AMB_SCENE_KILN, AMB_SCENE_PIECE_A, AMB_SCENE_PIECE_B, AMB_SCENE_GLASS_LANDING, AMB_SCENE_NIGHT_BUS, AMB_SCENE_BLUE_PLATFORM, AMB_SCENE_AME, AMB_SCENE_COPPER_DIAL, AMB_SCENE_YORU, AMB_SCENE_LAST_BUS_EAST, AMB_SCENE_LAMPS, AMB_SCENE_RAIN_ON_GLASS, AMB_SCENE_LOW_TIDE_GLASS, AMB_SCENE_SAL, AMB_SCENE_PATIO, AMB_SCENE_KAMI, AMB_SCENE_COUNT };
 /* Each factory title can carry two lines of preview copy. */
-#define AMB_SONG(name, line1, line2) name "\0" line1 "\0" line2
+#define AMB_SONG(name, line1, line2) name /* pack.py stores the two lines in the LCD text stream. */
 /* Archived recipes remain addressable by their original IDs in the host
  * regression harness. Their titles never appear on the device. */
 #ifdef AMB_RETAIN_ARCHIVED_SCENES
@@ -233,18 +233,23 @@ static const char *const AMB_SCENE[] = {
     AMB_SONG("Last Bus East","Brushes tick around an acid riff","over a low drone"),
     AMB_SONG("Lamps on the Water","Bright tines answer the Rhodes","over a slow bass swell"),
     AMB_SONG("Rain on Glass","Glassy phrases drift over","a rising tone and a deep drone"),
-    AMB_SONG("Low Tide Glass","Three notes fall between","a high pad and a low D")
+    AMB_SONG("Low Tide Glass","Three notes fall between","a high pad and a low D"),
+    AMB_SONG("Sal en la Ventana","Nylon strings answer the voice","above a bowed low note"),
+    AMB_SONG("Patio de Hojalata","A wooden knock skips around","a low voice and rounded bass"),
+    AMB_SONG("Radio de Papel","A voice bends around glass","while hollow bass taps answer")
 };
 #undef AMB_SONG
 #undef AMB_ARCHIVED
+static unsigned amb_scene_catalog_index(unsigned scene)
+{
+    return scene>=AMB_SCENE_LAST_TRAM?scene-AMB_SCENE_LAST_TRAM+2:(scene==AMB_SCENE_INN);
+}
 static const char *amb_scene_text(unsigned scene)
 {
 #ifdef AMB_RETAIN_ARCHIVED_SCENES
     return AMB_SCENE[scene];
 #else
-    if(scene>=AMB_SCENE_LAST_TRAM)
-        return AMB_SCENE[scene-AMB_SCENE_LAST_TRAM+2];
-    return AMB_SCENE[scene==AMB_SCENE_INN];
+    return AMB_SCENE[amb_scene_catalog_index(scene)];
 #endif
 }
 static const char *const AMB_MACRO[][4] = {
@@ -4572,7 +4577,10 @@ static void amb_draw(void)
         amb_help_read(overview,hint,first,second);
 
     }
-    if(!ambr.help && ambr.view==1 && ambr.page==1 && (ambr.local_preset || ambr.proposal!=255)){
+    if(!ambr.help && ambr.piece_preview<AMB_SCENE_COUNT){
+        unsigned index=amb_scene_catalog_index(ambr.piece_preview);
+        amb_help_read(overview,hint,1+2*index,2+2*index);
+    }else if(!ambr.help && ambr.view==1 && ambr.page==1 && (ambr.local_preset || ambr.proposal!=255)){
         unsigned patch=l->role==6?l->base[P_E0]:l->patch,index=0;
         if(ambr.local_preset){
             index=ambr.local_preset-1;
@@ -5052,12 +5060,9 @@ static void amb_draw(void)
         amb_text(16,44,"PRESET",ADIM,30);
         if(preview<AMB_SCENE_COUNT){
             const char *name=amb_scene_text(preview);
-            const char *line=name;
-            while(*line++){}
             cv_text(16,64,&AF_M,name,AINK);
-            amb_text(16,96,line,ADIM,39);
-            while(*line++){}
-            amb_text(16,112,line,ADIM,39);
+            amb_text(16,96,overview,ADIM,39);
+            amb_text(16,112,hint,ADIM,39);
         }else{
             cv_text(16,64,&AF_M,"USER SLOT",AINK);
             amb_number(113,69,preview-AMB_SCENE_COUNT+1,AINK);

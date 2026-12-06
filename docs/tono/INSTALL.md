@@ -18,4 +18,4 @@ Keep USB and power connected through verification. After restart, check the vers
 
 ## USB backup and editing
 
-Use a whole-flash FM-SWITCH backup to capture Tono’s saved songs and recorded takes stored with them. The JIANT object archive uses a different song format. Tono 0.96-opt retains its archive transfers, device identification and preference commands. A legacy restore skips empty entries that overlap saved Tono songs and refuses a conflicting write. Edit Tono songs, patches and steps on the FM-1.
+Use a whole-flash FM-SWITCH backup to capture Tono’s saved songs and recorded takes stored with them. The JIANT object archive uses a different song format. Tono 0.97-opt retains its archive transfers, device identification and preference commands. A legacy restore skips empty entries that overlap saved Tono songs and refuses a conflicting write. Edit Tono songs, patches and steps on the FM-1.

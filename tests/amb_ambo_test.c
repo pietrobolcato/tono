@@ -58,21 +58,27 @@ static void check_old_song(unsigned role,unsigned offset)
 
 static void check_factory_songbook(void)
 {
-    static const uint8_t bpm[]={88,70,80,64,82,76,68,66};
+    static const uint8_t bpm[]={88,70,80,64,82,76,68,66,68,86,93};
     static const char *const titles[]={"The Blue Platform","Ame no Oto","Copper Dial",
-                                      "Yoru ga Akeru","Last Bus East","Lamps on the Water","Rain on Glass","Low Tide Glass"};
+                                      "Yoru ga Akeru","Last Bus East","Lamps on the Water","Rain on Glass","Low Tide Glass",
+                                      "Sal en la Ventana","Patio de Hojalata","Radio de Papel"};
     unsigned previous=AMB_SCENE_NIGHT_BUS, writes=amb_writes;
     for(unsigned i=0;i<NELEM(bpm);i++){
         unsigned id=amb_next_piece(previous,1);
         assert(id==AMB_SCENE_BLUE_PLATFORM+i && !strcmp(amb_scene_text(id),titles[i]));
         amb_factory(id);
         assert(amb_valid(&amb) && amb.global[G_BPM]==bpm[i] && !amb_controls.walk[0]);
+        if(id>=AMB_SCENE_SAL){
+            static const unsigned forms[]={UTA_SONG1,UTA_SONG2,UTA_DRIFT|4};
+            assert(amb_uta(&amb.layer[0]) && amb.layer[0].base[P_VLANG]==LG_ES);
+            assert(amb.layer[0].base[P_VLYR]==forms[id-AMB_SCENE_SAL]);
+        }
         if(id==AMB_SCENE_AME)assert(!strcmp(uta_line(0),"ame no oto"));
         if(id==AMB_SCENE_YORU)assert(!strcmp(uta_line(3),"yoru ga akeru"));
         for(unsigned k=0;k<4;k++){
             int rain=id==AMB_SCENE_RAIN_ON_GLASS;
             int tide=id==AMB_SCENE_LOW_TIDE_GLASS;
-            int manual_lead=tide || (rain?k<2:i<4 && k==(i==3?3u:0u));
+            int manual_lead=(id>=AMB_SCENE_SAL && !k) || tide || (rain?k<2:i<4 && k==(i==3?3u:0u));
             assert(amb_melody_layer(&amb.layer[k])==manual_lead);
             if(rain){
                 static const char *const parts[]={"AMBO RAIN","AMBO PRIS","AMBO H174","AMBO DEEP"};

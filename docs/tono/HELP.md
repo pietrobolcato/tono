@@ -80,6 +80,8 @@ SAVE writes a song to a user slot. To back up the Tono slots together, make a wh
 
 ### Uta Choir
 
+**Sung factory songs.** After Low Tide Glass, Sal en la Ventana sings the Spanish shore song over nylon harp and cello. Patio de Hojalata sets the Spanish garden song to wooden plucks, bass and brushes. Radio de Papel uses Japanese Drift verses with Spanish pronunciation over a porcelain arpeggio. The singer is on layer 1 in all three. Its editable melody starts in Drift.
+
 Choose **Pad → Sound → Uta Choir**, press REC, then EDIT on Sound to open **Sung Lyrics**. K3 changes the singer’s pronunciation and keeps the words. For example, a Spanish voice can sing a Japanese lyric. PRESETS browses phrases, your saved line, two songs and Drift in the selected voice’s language. K2 selects **Phrase**, **Song** or **Drift**.
 
 **Current** is the layer’s applied selection. **Proposed** is a draft. A song shows its form and title, for example **Song - Shio no uta**. REC pulses when you can apply the draft. Press **REC · Apply** to sing that draft on this layer and stay in the viewer. **HOME · Cancel** returns to Current. From Current, **HOME · Back** leaves the viewer. Save the song to keep a change across recalls.

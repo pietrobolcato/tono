@@ -630,7 +630,7 @@ FREE continues through the words. Choose a loop interval to restart the line wit
 [uta_sound]
 EDIT opens Sung Lyrics. Each note sings the next syllable.
 [uta_lyrics]
-PRESETS browses lyrics. A pulsing REC applies the draft. HOME cancels. Save to keep edits.
+PRESETS browses lyrics. A pulsing REC applies the draft. HOME cancels. Try the Spanish singer on layer 1 of Sal en la Ventana, Patio de Hojalata or Radio de Papel.
 Phrase: SELECT moves the cursor. K1 edits. OCT+ inserts. OCT- deletes. A lone hyphen holds the vowel.
 K2 picks Phrase, Song or Drift. Songs loop eight lines. Drift shows up to four lines ahead.
 K3 changes pronunciation. PRESETS picks words in that language.

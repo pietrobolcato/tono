@@ -8,6 +8,7 @@ beat a longer but distant match. Only the decoder ships on the instrument.
 """
 from argparse import ArgumentParser
 import csv
+import re
 from collections import Counter, defaultdict
 from heapq import heapify, heappop, heappush
 from pathlib import Path
@@ -143,6 +144,15 @@ def main():
     parser.add_argument("--check", action="store_true", help="verify the checked-in firmware catalog")
     args = parser.parse_args()
     names, entries = read_cards()
+    # Decode song descriptions at the start of the stream so the PRESETS
+    # browser only expands a small prefix, even at the end of the song bank.
+    catalog = (HERE.parent.parent / 'firmware/src/amb_native.c').read_text()
+    rows = re.findall(r'^    AMB_SONG\("([^"]+)",\s*"([^"]*)",\s*"([^"]*)"\)', catalog, re.M)
+    if not rows or len(rows) != catalog.count('    AMB_SONG('):
+        raise ValueError("Unreadable AMB_SONG preview")
+    previews = [line.encode('ascii') for _, a, b in rows for line in (a, b)]
+    entries[1:1] = previews
+    names = {name: n + len(previews) for name, n in names.items()}
     guide_count = len(entries)
     starts, roles = [], []
     with (HERE / 'sound-cues.tsv').open() as source:

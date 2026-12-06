@@ -20,7 +20,13 @@ static const struct {
     {AMB_SCENE_GLASS_LANDING,68,2,2,0,
         {{0,62,86,AMB_ARP,1,100,-19,0},{0,32,85,0,2,100,18,0},{0,68,76,1,1,79,10,0},{1,47,92,0,2,79,0,0}}},
     {AMB_SCENE_FIRST_FERRY,66,2,0,0,
-        {{1,47,85,2,2,100,-3,0},{0,61,71,2,2,100,-20,0},{0,64,90,2,1,100,14,0},{1,50,62,0,2,100,19,0}}}
+        {{1,47,85,2,2,100,-3,0},{0,61,71,2,2,100,-20,0},{0,64,90,2,1,100,14,0},{1,50,62,0,2,100,19,0}}},
+    {AMB_SCENE_FIRST_FERRY,68,2,1,7,
+        {{0,AMB_UTA_SLOT,85,2,1,94,0,0},{2,9,79,3,2,74,-22,0},{1,13,76,0,3,65,8,-12},{2,12,51,1,3,58,24,0}}},
+    {AMB_SCENE_BLUE_HOUR,86,9,0,9,
+        {{0,AMB_UTA_SLOT,84,3,1,93,0,0},{3,0,94,2,1,90,-3,-12},{2,2,78,1,2,75,20,0},{4,2,69,0,0,82,-17,0}}},
+    {AMB_SCENE_KILN,93,4,1,11,
+        {{0,AMB_UTA_SLOT,89,2,1,92,-4,0},{2,10,68,AMB_ARP,1,73,22,0},{3,16,86,2,1,81,-16,-12},{2,5,53,3,3,61,15,0}}}
 };
 _Static_assert(NELEM(amb_songbook)==AMB_SCENE_COUNT-AMB_SCENE_BLUE_PLATFORM,"songbook count");
 
@@ -44,6 +50,31 @@ static __attribute__((noinline,minsize)) void amb_songbook_parts(amb_piece_t *p,
         l->base[P_MUTE]=0;l->base[P_PAN]=part->pan;l->base[P_TRANS]=part->transpose;
         l->level=part->gain;l->mode=part->mode;l->speed=part->speed;
         l->density=part->density;l->generated=1;
+    }
+    if(i>=AMB_SCENE_SAL-AMB_SCENE_BLUE_PLATFORM){
+        unsigned verse=i-(AMB_SCENE_SAL-AMB_SCENE_BLUE_PLATFORM);
+        amb_layer_t *singer=&p->layer[0];
+        /* A short sung contour leaves room for the answering layers. Stage
+         * these like other hand-played parts so the player can edit or drift them. */
+        static const uint8_t melody[][16]={
+            {62,0,64,66,0,0,64,0,0,0,57,0,62,0,0,0},
+            {57,0,0,60,62,0,0,60,0,0,57,0,55,0,0,0},
+            {59,0,0,64,63,0,0,0,56,0,0,59,0,66,0,0}
+        };
+        singer->generated=0;
+        memcpy(singer->notes,melody[verse],sizeof singer->notes);
+        for(unsigned j=0;j<16;j++)singer->velocity[j]=j%4?74:91;
+        singer->base[P_ATK]=verse==1?26:33;
+        singer->base[P_FCUT]=verse==2?83:76;
+        singer->base[P_VLANG]=LG_ES;
+        static const uint8_t texts[]={UTA_SONG1,UTA_SONG2,UTA_DRIFT|4};
+        singer->base[P_VLYR]=texts[verse];
+        singer->base[P_VOICE]=V_MONO;
+        static const uint8_t vocal_release[]={83,57,44};
+        static const uint8_t vocal_reverb[]={49,29,44};
+        singer->base[P_REL]=vocal_release[verse];
+        singer->base[P_REV]=vocal_reverb[verse];
+        singer->base[P_DLY]=verse==2?26:7;
     }
     if(i<4){
         static const uint8_t motif[][16]={
