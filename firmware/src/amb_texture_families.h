@@ -28,5 +28,18 @@ static unsigned amb_texture_member(unsigned id,unsigned index)
 }
 static unsigned amb_sound_from_browser(unsigned role,unsigned index)
 {
+    index=amb_picker_lookup(amb_picker_sounds[role],index,0,0);
     return role==6?amb_sample_choices[index]:role==5?amb_texture_members[amb_texture_starts[index]]:amb_playable_patch(role,index);
+}
+
+static unsigned amb_browser_position(unsigned role,unsigned patch)
+{
+    unsigned id=role==6?amb_sample_position(patch):role==5?amb_texture_family(patch):amb_playable_position(role,patch);
+    return amb_picker_lookup(amb_picker_sounds[role],id,1,0);
+}
+static const char *amb_sound_group(unsigned role,unsigned index)
+{
+    const char *label;
+    amb_picker_lookup(amb_picker_sounds[role],index,0,&label);
+    return label;
 }

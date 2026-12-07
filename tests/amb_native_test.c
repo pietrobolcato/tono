@@ -145,10 +145,13 @@ int AMB_MAIN(int argc,char **argv)
     assert(!memcmp(&before.policy,&amb.policy,sizeof amb.policy));
     ambr.view=0;amb_target(1);press(B_EDIT);assert(ambr.view==1 && ambr.page==0);
     turn(EN_ALGO,2);turn(EN_SELECT,1);assert(ambr.proposal==2 && amb.layer[0].role==0);press(B_REC);assert(amb.layer[0].role==2);
-    press(B_SCL);assert(ambr.page==1);before=amb;turn(EN_SELECT,1);assert(ambr.proposal==255);turn(EN_ALGO,1);turn(EN_SELECT,1);
-    assert(ambr.proposal==1 && !memcmp(&amb,&before,sizeof amb));
+    press(B_SCL);assert(ambr.page==1);before=amb;turn(EN_SELECT,1);assert(ambr.proposal==255);
+    unsigned chime=amb_browser_position(2,1);
+    int to_chime=(int)chime-(int)amb_browser_position(2,before.layer[0].patch);
+    turn(EN_ALGO,to_chime);turn(EN_SELECT,1);
+    assert(ambr.proposal==chime && !memcmp(&amb,&before,sizeof amb));
     press(B_HOME);assert(ambr.proposal==255 && ambr.view==1 && ambr.page==1 && !memcmp(&amb,&before,sizeof amb));
-    turn(EN_ALGO,1);press(B_REC);assert(amb.layer[0].patch==1 && ambr.proposal==255);
+    turn(EN_ALGO,to_chime);press(B_REC);assert(amb.layer[0].patch==1 && ambr.proposal==255);
     before=amb;turn(EN_PRESET,2);assert(ambr.local_preset && ambr.view==1 && !memcmp(&before,&amb,sizeof amb));
     press(B_REC);assert(!ambr.local_preset && amb.layer[0].patch==before.layer[0].patch && amb.layer[0].base[P_REV]!=before.layer[0].base[P_REV]);
     turn(EN_PRESET,1);press(B_LFO);assert(!ambr.local_preset && ambr.page==3);
@@ -195,7 +198,11 @@ int AMB_MAIN(int argc,char **argv)
     for(i=1;i<8;i++) {ambr.slot=(uint8_t)i;ambr.overwrite=0;amb_save();if(ambr.overwrite)amb_save();assert(amb_occupied(i));}
     for(i=0;i<8;i++) assert(amb_recall(i));
     amb.magic=0;assert(!amb_valid(&amb));amb=before;
-    amb_fixture_scene(AMB_SCENE_GARDEN);ambr.view=0;turn(EN_PRESET,1);press(B_REC);
+    amb_fixture_scene(AMB_SCENE_GARDEN);ambr.view=0;
+    for(i=0;ambr.piece_preview!=AMB_SCENE_INN;i++){
+        assert(i<AMB_SCENE_COUNT);turn(EN_PRESET,1);
+    }
+    press(B_REC);
     assert(st_crc32(&amb,sizeof amb)==0x99937c93u);
     for(scene=0;scene<NELEM(AMB_SCENE);scene++) {
         energy=0;amb_fixture_scene(scene);amb.master=650;assert(amb_valid(&amb));seq_start();

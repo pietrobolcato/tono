@@ -6,33 +6,30 @@ static void check_browser(unsigned role)
 {
     unsigned first=amb_bank[role].count;
     assert(amb_sound_count(role)==first+16+(role==0?3:0));
-    for(unsigned pos=0;pos<amb_sound_count(role);pos++){
-        unsigned patch=amb_sound_from_browser(role,pos);
-        assert(amb_playable_position(role,patch)==pos);
-        int singer=role==0 && (pos==first+1 || pos>=first+17);
-        assert((amb_recipe(role,patch)->engine==ENGI_AMBO)==(pos>=first && !singer));
-        if(role==0 && pos>=first+17)assert(patch==AMB_MEZZO_SLOT+pos-(first+17));
-    }
     char overview[HELP_TEXT_CAP],cue[HELP_TEXT_CAP],prior[16][HELP_TEXT_CAP];
     unsigned voices=0;
-    for(unsigned pos=first;pos<amb_sound_count(role);pos++){
+    for(unsigned pos=0;pos<amb_sound_count(role);pos++){
         unsigned patch=amb_sound_from_browser(role,pos);
-        if(amb_recipe(role,patch)->engine!=ENGI_AMBO)continue;
+        int ambo=!strcmp(amb_sound_group(role,pos),"AMBO");
+        assert(ambo==(amb_recipe(role,patch)->engine==ENGI_AMBO));
+        if(!ambo)continue;
         unsigned card=amb_sound_cue_card(role,patch,0);
         amb_help_read(overview,cue,card,card);
         assert(*cue && !strstr(cue,"Hold a note"));
         for(unsigned i=0;i<voices;i++)assert(strcmp(prior[i],cue));
-        strcpy(prior[voices++],cue);
+        assert(voices<NELEM(prior));strcpy(prior[voices++],cue);
         card=amb_sound_cue_card(role,patch,1);
         amb_help_read(overview,cue,card,card);
         assert(!strcmp(cue,"A brighter octave above the original"));
     }
     assert(voices==16);
-    amb_patch(0,role,first-1);
+    unsigned pris_pos=amb_browser_position(role,first+AMBO_PRIS_SLOT);
+    assert(pris_pos>0);
+    amb_patch(0,role,amb_sound_from_browser(role,pris_pos-1));
     amb_target(1);
     ambr.view=1;ambr.page=1;ambr.bank=0;
     turn(EN_ALGO,1);
-    assert(ambr.proposal==first);
+    assert(ambr.proposal==pris_pos);
     press(B_REC);
     assert(amb.layer[0].engine==ENGI_AMBO && amb.layer[0].patch==first+AMBO_PRIS_SLOT);
     assert(!strcmp(amb_recipe(role,amb.layer[0].patch)->name,"AMBO PRIS"));
@@ -64,10 +61,10 @@ static void check_factory_songbook(void)
     static const char *const titles[]={"The Blue Platform","Ame no Oto","Copper Dial",
                                       "Yoru ga Akeru","Last Bus East","Lamps on the Water","Rain on Glass","Low Tide Glass",
                                       "Sal en la Ventana","Patio de Hojalata","Radio de Papel"};
-    unsigned previous=AMB_SCENE_NIGHT_BUS, writes=amb_writes;
+    unsigned writes=amb_writes;
     for(unsigned i=0;i<NELEM(bpm);i++){
-        unsigned id=amb_next_piece(previous,1);
-        assert(id==AMB_SCENE_BLUE_PLATFORM+i && !strcmp(amb_scene_text(id),titles[i]));
+        unsigned id=AMB_SCENE_BLUE_PLATFORM+i;
+        assert(!strcmp(amb_scene_text(id),titles[i]));
         amb_factory(id);
         assert(amb_valid(&amb) && amb.global[G_BPM]==bpm[i] && !amb_controls.walk[0]);
         if(id>=AMB_SCENE_SAL){
@@ -107,7 +104,6 @@ static void check_factory_songbook(void)
                 assert(changed==1 && !memcmp(amb.layer[k].notes,original,sizeof original));
             }
         }
-        previous=id;
     }
     assert(amb_writes==writes);
 }
@@ -179,6 +175,7 @@ int main(void)
     for(unsigned i=0;i<NELEM(retired);i++){
         assert(amb_sample_source(retired[i])==replacement[i]);
         assert(amb_sample_choices[amb_sample_position(retired[i])]==replacement[i]);
+        assert(amb_sound_from_browser(6,amb_browser_position(6,retired[i]))==replacement[i]);
     }
     for(unsigned i=0;i<NELEM(amb_sample_choices);i++)
         assert(amb_sample_source(amb_sample_choices[i])==amb_sample_choices[i]);

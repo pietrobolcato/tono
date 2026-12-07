@@ -208,7 +208,17 @@ static void amb_help_read(char *overview,char *hint,unsigned first,unsigned seco
         unsigned id=k?second:first;
         const char *p=(const char *)text+help_blocks[id/HELP_BLOCK_SIZE];
         for(unsigned skip=id%HELP_BLOCK_SIZE;skip;skip--)while(*p++){}
-        str_cpy(k?hint:overview,p,HELP_TEXT_CAP);
+        /* Expand only the two requested cards. HELP_TEXT_CAP counts the
+         * original, displayed ASCII bytes, including the terminating NUL. */
+        char *out=k?hint:overview;
+        unsigned upper=0;
+        for(unsigned c;(c=(unsigned char)*p++);){
+            if(c<=3){upper=c==3?0:c;continue;}
+            if(c<'a' || c>'z')upper=0;
+            if(upper){c-='a'-'A';if(upper==1)upper=0;}
+            *out++=(char)c;
+        }
+        *out=0;
     }
 }
 

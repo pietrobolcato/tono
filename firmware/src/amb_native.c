@@ -2465,31 +2465,20 @@ static void amb_scan_slots(void)
             amb_occupied(i)?AMB_UNREADABLE:AMB_EMPTY;
     }
 }
-/* Swap these positions when browsing so the two desert pieces sit together.
- * Recipe IDs still determine the factory seeds. */
-static unsigned amb_bank_order(unsigned scene)
+#include "amb_picker_groups.h"
+static unsigned amb_next_piece(unsigned scene,int clicks)
 {
-    _Static_assert(AMB_SCENE_COLD_DESERT==(AMB_SCENE_EMBER_MERIDIAN^1u),"adjacent bank IDs");
-    if(scene-AMB_SCENE_EMBER_MERIDIAN<2u)return scene^1u;
-    return scene;
-}
-static unsigned amb_next_piece(unsigned p,int clicks)
-{
-    p=amb_bank_order(p);
-    /* Recipes keep their IDs for reproducible playback. These recipes
-     * appear in the factory bank before the existing user slots. */
+    if(!clicks)return scene;
+    unsigned pos=scene<AMB_SCENE_COUNT?amb_picker_lookup(pg_songs,scene,1,0):
+        AMB_PICKER_SONGS+scene-AMB_SCENE_COUNT;
     int dir=clicks<0?-1:1;
     while(clicks){
         do {
-            p+=dir;
-            if(p>=AMB_SCENE_COUNT+AMB_SLOTS)
-                p=dir>0?0:AMB_SCENE_COUNT+AMB_SLOTS-1;
-        }
-        while(p<AMB_SCENE_COUNT ? (p<AMB_SCENE_LAST_TRAM && p!=AMB_SCENE_GARDEN && p!=AMB_SCENE_INN) :
-              amb_slot_state[p-AMB_SCENE_COUNT]!=AMB_SAVED);
+            pos=amb_wrap((int)pos+dir,AMB_PICKER_SONGS+AMB_SLOTS);
+        } while(pos>=AMB_PICKER_SONGS && amb_slot_state[pos-AMB_PICKER_SONGS]!=AMB_SAVED);
         clicks-=dir;
     }
-    return amb_bank_order(p);
+    return pos<AMB_PICKER_SONGS?amb_picker_lookup(pg_songs,pos,0,0):AMB_SCENE_COUNT+pos-AMB_PICKER_SONGS;
 }
 static void amb_commit_snapshot(void)
 {
@@ -3359,7 +3348,7 @@ static void amb_browse_proposal(int delta)
         const amb_layer_t *l=&amb.layer[ambr.edit_layer];
         unsigned current=l->role==6?(l->base[P_E0]):l->patch;
         unsigned count=amb_sound_count(l->role);
-        unsigned position=l->role==6?amb_sample_position(current):l->role==5?amb_texture_family(current):amb_playable_position(l->role,current);
+        unsigned position=amb_browser_position(l->role,current);
         unsigned next=amb_wrap((ambr.proposal==255?position:ambr.proposal)+delta,count+1);
         if(next==count)amb_auto_sound=amb_pick_auto_sound(ambr.edit_layer,current);
         ambr.proposal=(next==position)?255:(uint8_t)next;
@@ -4734,6 +4723,10 @@ static void amb_draw(void)
         amb_display(29,20);
         if(ambr.view==1){
             cv_text(16,30,&AF_M,uta_edit?"SUNG LYRICS":amb_edit_title(l),SCOPE_INK);
+            if(amb_sound_picker() && !uta_edit && !ambr.local_preset){
+                unsigned index=ambr.proposal==255?amb_browser_position(l->role,l->role==6?l->base[P_E0]:l->patch):ambr.proposal;
+                amb_text(83,35,amb_sound_group(l->role,index),amb_accent_text(0),14);
+            }
             amb_text(151,35,"L",SCOPE_INK,1);amb_number(158,35,ambr.edit_layer+1,SCOPE_INK);
             amb_text(173,35,AMB_ROLE[l->role],SCOPE_INK,8);
         }else cv_text(16,30,&AF_M,ambr.view==2?(ambr.page==7 && timing_tab==3?"TRAVEL / CALM BREAKS":AMB_GLO[ambr.page]):"SAVE",SCOPE_INK);
@@ -5135,6 +5128,7 @@ static void amb_draw(void)
         cv_bg=ABG;
         unsigned preview=ambr.piece_preview;
         amb_text(16,44,"PRESET",ADIM,30);
+        amb_text(62,44,amb_piece_group(preview),AQUEUE,14);
         if(preview<AMB_SCENE_COUNT){
             const char *name=amb_scene_text(preview);
             cv_text(16,64,&AF_M,name,AINK);

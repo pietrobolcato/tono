@@ -14,6 +14,39 @@ static void compare_focused_with_auto(unsigned style,int direction)
     for(unsigned i=0;i<18 && amb.layer[0].patch==start;i++)amb_landscape_turn(direction);
     assert(amb.layer[0].patch==proposed);
 }
+static void grouped_sound_order(void)
+{
+    for(unsigned role=0;role<NELEM(AMB_ROLE);role++){
+        unsigned count=amb_sound_count(role);
+        unsigned char seen[256]={0};
+        const char *groups[256];
+        unsigned used=0;
+        for(unsigned pos=0;pos<count;pos++){
+            unsigned patch=amb_sound_from_browser(role,pos);
+            const char *group=amb_sound_group(role,pos);
+            assert(patch<NELEM(seen) && !seen[patch] && group && *group);
+            seen[patch]=1;
+            assert(amb_browser_position(role,patch)==pos);
+            if(!used || strcmp(group,groups[used-1])){
+                for(unsigned g=0;g<used;g++)assert(strcmp(group,groups[g]));
+                groups[used++]=group;
+            }
+        }
+        assert(!strcmp(amb_sound_group(role,count),"AUTO"));
+        for(unsigned i=0;i<count;i++){
+            unsigned old=role==6?amb_sample_choices[i]:role==5?
+                amb_texture_members[amb_texture_starts[i]]:amb_playable_patch(role,i);
+            assert(seen[old]);
+        }
+    }
+    const unsigned singers[]={AMB_UTA_SLOT,AMB_MEZZO_SLOT,AMB_ARIA_SLOT};
+    unsigned pos=amb_browser_position(0,AMB_UTA_SLOT);
+    for(unsigned i=0;i<NELEM(singers);i++){
+        assert(amb_sound_from_browser(0,pos+i)==singers[i]);
+        assert(!strcmp(amb_sound_group(0,pos+i),"VOICE"));
+    }
+    assert(!strcmp(amb_sound_group(0,pos+NELEM(singers)),"A22"));
+}
 static void auto_sound_browser(void)
 {
     amb_fixture_scene(AMB_SCENE_GARDEN);
@@ -83,7 +116,7 @@ static void texture_family_browser(void)
         unsigned head=amb_sound_from_browser(5,family);
         for(unsigned i=0;i<amb_texture_count(head);i++){
             unsigned member=amb_texture_member(head,i);
-            assert(member<NELEM(seen) && amb_texture_family(member)==family && !seen[member]);
+            assert(member<NELEM(seen) && amb_browser_position(5,member)==family && !seen[member]);
             seen[member]=1;
             amb_patch(0,5,member);
             amb_piece_t before=amb;
@@ -156,6 +189,7 @@ int main(void)
         amb.layer[0].base[P_E0]:amb.layer[0].patch)==proposed_patch);
     amb.layer[0].role=6;amb.layer[0].base[P_E0]=AMB_MIC_SOURCE;
     assert(!amb_role_proposal(0,0,&proposed_role,&proposed_patch));
+    grouped_sound_order();
     auto_sound_browser();
     texture_family_browser();
     puts("Focused sound matches the first selected-seat Auto destination in all three journeys and both directions PASS");

@@ -1,6 +1,6 @@
 # Groups occupy consecutive entries. Each line is one card.
 [home]
-Choose Master for the whole mix, or a layer for one instrument. Hold HOME to reposition the level pot at the same gain. Past Night Bus, REC recalls eight AMBO songs through Low Tide Glass. Manual melodies start in Drift.
+Choose Master for the whole mix, or a layer for one instrument. Hold HOME to reposition the level pot at the same gain. Turn PRESETS through song groups. Saved slots follow VOICE.
 HOME + REC stops or resumes this layer. Hold HOME to reposition the level pot at the same gain or use the second set of four knobs.
 [ensemble]
 SELECT picks a layer. REC stops or resumes it. Knobs set gains. GEN and FX show one core's time for voices and layer inserts. Shared FX run once for all layers.
@@ -9,7 +9,7 @@ Train Ride is the default. First PLAY seeds the ride. Tempo sets speed. 64 bars 
 [mode]
 Preview a role with ALGO and confirm with REC. A new role starts its own pattern at the same layer level.
 [sound]
-ALGO picks a sound. PRESETS browses its voicings. Texture families list members first. REC applies. On Uta Choir, EDIT opens lyrics.
+ALGO browses sounds by group. PRESETS browses voicings. Texture families list members first. REC applies. On Uta Choir, EDIT opens lyrics.
 Shape oscillators before the filter and FX. Pad and Drone offer 16 AMBO sounds. Turn ALGORITHM to browse and press REC. The preview describes each sound. Stacked notes share harmonics. Choir ensembles also appear in Pad and Sample.
 The live spectrum shows the synth sound from low to high. The curve shows how the filter shapes frequencies around cutoff.
 Set how this layer plays its notes and where it sits in stereo.
@@ -66,7 +66,7 @@ Shortest gap between breaks in the selected unit. Equal limits give a fixed gap.
 Longest gap. Choose up to 512 bars, 128 minutes or 128 hours. Each gap is picked between the limits.
 How long the calm recipe plays before returning. Choose 4 to 512 bars or 1 to 128 minutes or hours. Manual layer patterns keep playing.
 [modal]
-Choose HANDOFF and LENGTH. REC queues the next bar. Try Solar A to Solar B by layer over 8 bars. Gradual recalls change harmony midway. HOME cancels before the start.
+PRESETS browses songs by group, then saved slots. Choose HANDOFF and LENGTH. REC queues the next bar. HOME cancels before the start.
 Save the song to a user slot. During play it writes at STOP. A whole-flash backup in FM-SWITCH includes these slots.
 The slot already has a save. Confirm to replace it, or cancel to keep its contents.
 Restore this layer's sound, mix and pattern from the last loaded piece. Other layers keep playing.
@@ -75,7 +75,7 @@ Browse settings for this page. Applying a choice changes this group of controls 
 Save the four generator settings together for recall in another song.
 Preview a new chord before changing the harmony of the generated layers.
 Preview a new role before replacing this layer's instrument and automatic pattern.
-Auto uses the song's travel palette and favours a different engine from the other audible layers. REC applies the displayed sound.
+ALGO browses by group. Auto picks from the travel palette and favours a different engine. REC applies. HOME cancels.
 [acid]
 Open the resonant low-pass filter.
 Emphasize the tone around the cutoff.

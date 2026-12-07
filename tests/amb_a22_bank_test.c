@@ -41,12 +41,15 @@ int main(int argc,char **argv)
         for(unsigned j=0;j<first;j++)assert(amb_recipe(role,j)->engine!=ENGI_AMB_A22);
         for(unsigned patch=first;patch<amb_patch_count(role);patch++){
             if(amb_recipe(role,patch)->engine!=ENGI_AMB_A22)continue;
-            amb_patch(0,role,patch-1);
+            unsigned pos=amb_browser_position(role,patch);
+            unsigned previous=amb_sound_from_browser(role,pos?pos-1:1);
+            amb_patch(0,role,previous);
             amb_target(1);ambr.view=1;ambr.page=1;ambr.bank=0;
             amb_layer_t *l=&amb.layer[0];
             l->generated=0;l->notes[7]=69;l->velocity[7]=84;
-            turn(EN_ALGO,1);
-            assert(l->patch==patch-1 && ambr.proposal==patch);
+            turn(EN_ALGO,pos?1:-1);
+            assert(l->patch==previous && ambr.proposal==pos);
+            assert(!strcmp(amb_sound_group(role,pos),"A22"));
             press(B_REC);
             assert(l->engine==ENGI_AMB_A22 && l->patch==patch && amb_valid(&amb));
             assert(!l->generated && l->notes[7]==69 && l->velocity[7]==84);

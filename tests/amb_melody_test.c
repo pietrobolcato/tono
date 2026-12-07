@@ -11,7 +11,7 @@ static void check_sound_swap(void)
     amb_controls.melody[0]=AMB_MELODY_DRIFT;
     melody_pass[0].loop=3;melody_pass[0].offset[0]=2;
     ambr.view=1;ambr.page=1;ambr.bank=0;ambr.edit_layer=0;
-    ambr.proposal=amb_playable_position(0,amb_bank[0].count+AMBO_PRIS_SLOT);
+    ambr.proposal=amb_browser_position(0,amb_bank[0].count+AMBO_PRIS_SLOT);
     assert(amb_sound_picker());
     press(B_REC);
     assert(l->engine==ENGI_AMBO && !l->generated);

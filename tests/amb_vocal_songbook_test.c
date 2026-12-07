@@ -108,7 +108,7 @@ static void check_opera_slots(void)
     amb_patch(k,0,0);amb_prepare();amb_render(FS/4);
     for(unsigned id=AMB_MEZZO_SLOT;id<=AMB_ARIA_SLOT;id++){
         ambr.view=1;ambr.page=1;ambr.bank=0;ambr.edit_layer=k;
-        unsigned target=amb_playable_position(0,id),count=amb_sound_count(0);
+        unsigned target=amb_browser_position(0,id),count=amb_sound_count(0);
         assert(target<count && amb_sound_from_browser(0,target)==id);
         for(unsigned n=0;ambr.proposal!=target;n++){assert(n<=count);turn(EN_ALGO,1);}
         assert(amb_rec_action());amb_draw();press(B_REC);amb_prepare();amb_render(FS/2);

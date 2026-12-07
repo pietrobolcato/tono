@@ -43,6 +43,26 @@ static void ar_text(int a,int b,int c,int d,const char *s,unsigned f)
 static void ar_blit(int x,int y,unsigned row)
 {
     unsigned i,j;(void)row;
+    if(!y && ar_name){
+        const char *expected=0;
+        if(!strcmp(ar_name,"sound_proposal"))
+            expected=amb_sound_group(amb.layer[ambr.edit_layer].role,ambr.proposal);
+        else if(!strncmp(ar_name,"preset_",7) && ambr.piece_preview!=255 &&
+                (ambr.piece_preview>=AMB_SCENE_LAST_TRAM || ambr.piece_preview==AMB_SCENE_GARDEN ||
+                 ambr.piece_preview==AMB_SCENE_INN))
+            expected=amb_piece_group(ambr.piece_preview);
+        if(expected){
+            unsigned found=0;
+            for(i=0;i<ar_n;i++){
+                const abox *box=&ar_boxes[i];
+                if(box->x0>=60 && box->x1<=151 && box->y0>=29 && box->y1<=60 &&
+                   !strcmp(box->s,expected))found++;
+            }
+            if(found!=1)fprintf(stderr,"%s role %u proposal %u expected label %s, found %u\n",
+                ar_name,amb.layer[ambr.edit_layer].role,ambr.proposal,expected,found);
+            assert(found==1);
+        }
+    }
     for(i=0;i<ar_n;i++) {
         abox *a=&ar_boxes[i];if(!a->s[0])continue;
         if(!strcmp(a->s,"EDIT  Timing and reach") || !strcmp(a->s,"EDIT  Back to Travel") ||
@@ -340,9 +360,10 @@ int main(int argc,char **argv)
     for(role=0;role<NELEM(AMB_ROLE);role++){
         amb_patch(0,role,0);
         unsigned count=amb_sound_count(role);
-        for(unsigned patch=1;patch<count;patch++){
-            ambr.proposal=patch;
-            ar_frame("sound_proposal",dir,role==0 && patch==1);
+        amb_auto_sound=amb_sound_from_browser(role,0);
+        for(unsigned pos=0;pos<=count;pos++){
+            ambr.proposal=pos;
+            ar_frame("sound_proposal",dir,role==0 && pos==amb_browser_position(role,AMB_UTA_SLOT));
         }
     }
     ambr.proposal=255;

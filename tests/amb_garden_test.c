@@ -88,22 +88,47 @@ int main(void)
     assert(amb.global[G_RTYPE] == 5 && amb.global[G_DTYPE] == 4);
     assert(!strcmp(amb_patch_name(&amb.layer[0]), "Garden Rhodes"));
     assert(!strcmp(amb_patch_name(&amb.layer[1]), "Garden Bell"));
-    static const uint8_t bank[] = {AMB_SCENE_GARDEN, AMB_SCENE_INN,
-        AMB_SCENE_LAST_TRAM, AMB_SCENE_FIRST_FERRY, AMB_SCENE_EVENING_ARRAY,
-        AMB_SCENE_FUMAROLE, AMB_SCENE_WINDOW_LIGHT, AMB_SCENE_LINEN_AND_BOW,
-        AMB_SCENE_UMBRA_MERIDIAN, AMB_SCENE_LONG_LEE, AMB_SCENE_COLD_DESERT,
-        AMB_SCENE_EMBER_MERIDIAN, AMB_SCENE_303_FELLOWS, AMB_SCENE_ANALOG_DAYS, AMB_SCENE_ANALOG_WARM,AMB_SCENE_NIGHT_WIRE,AMB_SCENE_BLUE_HOUR,AMB_SCENE_KILN,AMB_SCENE_PIECE_A,AMB_SCENE_PIECE_B,
-        AMB_SCENE_GLASS_LANDING, AMB_SCENE_NIGHT_BUS, AMB_SCENE_BLUE_PLATFORM,
-        AMB_SCENE_AME, AMB_SCENE_COPPER_DIAL, AMB_SCENE_YORU, AMB_SCENE_LAST_BUS_EAST, AMB_SCENE_LAMPS,
-        AMB_SCENE_RAIN_ON_GLASS, AMB_SCENE_LOW_TIDE_GLASS, AMB_SCENE_SAL, AMB_SCENE_PATIO, AMB_SCENE_KAMI,
-        AMB_SCENE_TONI, AMB_SCENE_LENGUA, AMB_SCENE_LOGGIA, AMB_SCENE_APHELION, AMB_SCENE_NEEDLE, AMB_SCENE_COMPLINE,
-        AMB_SCENE_TRABALENGUAS, AMB_SCENE_WARM_ORBIT, AMB_SCENE_SUELA, AMB_SCENE_KIPPU};
+    static const uint8_t bank[] = {
+        AMB_SCENE_GARDEN,
+        AMB_SCENE_LAST_TRAM, AMB_SCENE_FIRST_FERRY, AMB_SCENE_WINDOW_LIGHT,
+        AMB_SCENE_LINEN_AND_BOW, AMB_SCENE_GLASS_LANDING,
+        AMB_SCENE_INN, AMB_SCENE_EVENING_ARRAY, AMB_SCENE_FUMAROLE, AMB_SCENE_303_FELLOWS,
+        AMB_SCENE_ANALOG_DAYS, AMB_SCENE_ANALOG_WARM, AMB_SCENE_NIGHT_WIRE, AMB_SCENE_BLUE_HOUR,
+        AMB_SCENE_KILN, AMB_SCENE_NIGHT_BUS, AMB_SCENE_BLUE_PLATFORM, AMB_SCENE_COPPER_DIAL, AMB_SCENE_LAST_BUS_EAST,
+        AMB_SCENE_UMBRA_MERIDIAN, AMB_SCENE_EMBER_MERIDIAN, AMB_SCENE_LONG_LEE,
+        AMB_SCENE_COLD_DESERT, AMB_SCENE_PIECE_A, AMB_SCENE_PIECE_B,
+        AMB_SCENE_LAMPS, AMB_SCENE_RAIN_ON_GLASS, AMB_SCENE_LOW_TIDE_GLASS,
+        AMB_SCENE_AME, AMB_SCENE_YORU, AMB_SCENE_SAL, AMB_SCENE_PATIO, AMB_SCENE_KAMI,
+        AMB_SCENE_TONI, AMB_SCENE_LENGUA, AMB_SCENE_LOGGIA, AMB_SCENE_APHELION, AMB_SCENE_NEEDLE,
+        AMB_SCENE_COMPLINE, AMB_SCENE_TRABALENGUAS, AMB_SCENE_WARM_ORBIT, AMB_SCENE_SUELA, AMB_SCENE_KIPPU
+    };
+    unsigned warm=0;
     for(unsigned i=0;i<NELEM(bank);i++){
         assert(amb_next_piece(AMB_SCENE_GARDEN,(int)i)==bank[i]);
         assert(amb_next_piece(bank[i],-(int)i)==AMB_SCENE_GARDEN);
+        if(bank[i]==AMB_SCENE_ANALOG_WARM)warm=i;
     }
     assert(amb_next_piece(AMB_SCENE_GARDEN,NELEM(bank))==AMB_SCENE_GARDEN);
-    turn(EN_PRESET,14-(int)NELEM(bank)); /* Reach Analog Days Warm by turning left. */
+    static const struct { const char *group; unsigned count; } groups[]={
+        {"AMBIENT",1},{"ACOUSTIC",5},{"PULSE",13},{"CINEMATIC",6},{"AMBO",3},{"VOICE",15}
+    };
+    unsigned index=0;
+    for(unsigned g=0;g<NELEM(groups);g++)for(unsigned i=0;i<groups[g].count;i++){
+        assert(index<NELEM(bank) && !strcmp(amb_piece_group(bank[index]),groups[g].group));
+        index++;
+    }
+    assert(index==NELEM(bank));
+    amb_slot_state[0]=amb_slot_state[3]=AMB_SAVED;
+    amb_slot_state[1]=AMB_UNREADABLE;
+    unsigned last=bank[NELEM(bank)-1];
+    assert(amb_next_piece(last,1)==AMB_SCENE_COUNT);
+    assert(amb_next_piece(last,2)==AMB_SCENE_COUNT+3);
+    assert(amb_next_piece(AMB_SCENE_GARDEN,-1)==AMB_SCENE_COUNT+3);
+    assert(amb_next_piece(AMB_SCENE_GARDEN,-3)==last);
+    assert(!strcmp(amb_piece_group(AMB_SCENE_COUNT+3),"SAVED"));
+    memset(amb_slot_state,AMB_EMPTY,sizeof amb_slot_state);
+    assert(warm);
+    turn(EN_PRESET,(int)warm-(int)NELEM(bank)); /* Browse left to Analog Days Warm. */
     assert(ambr.piece_preview==AMB_SCENE_ANALOG_WARM);press(B_REC);
     for(unsigned k=0;k<4;k++)assert(amb.layer[k].generated && amb.layer[k].engine==ENGI_AMB_A22);
     turn(EN_PRESET,-1);
