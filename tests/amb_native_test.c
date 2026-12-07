@@ -145,11 +145,18 @@ int AMB_MAIN(int argc,char **argv)
     assert(!memcmp(&before.policy,&amb.policy,sizeof amb.policy));
     ambr.view=0;amb_target(1);press(B_EDIT);assert(ambr.view==1 && ambr.page==0);
     turn(EN_ALGO,2);turn(EN_SELECT,1);assert(ambr.proposal==2 && amb.layer[0].role==0);press(B_REC);assert(amb.layer[0].role==2);
-    press(B_SCL);assert(ambr.page==1);before=amb;turn(EN_SELECT,1);assert(ambr.proposal==255);
+    press(B_SCL);assert(ambr.page==1);before=amb;
+    turn(EN_SELECT,1);assert(ambr.proposal==amb_browser_position(2,8)); /* first KEYS */
+    turn(EN_SELECT,-1);assert(ambr.proposal==255); /* current first BELL */
+    assert(!memcmp(&amb,&before,sizeof amb));
     unsigned chime=amb_browser_position(2,1);
     int to_chime=(int)chime-(int)amb_browser_position(2,before.layer[0].patch);
-    turn(EN_ALGO,to_chime);turn(EN_SELECT,1);
-    assert(ambr.proposal==chime && !memcmp(&amb,&before,sizeof amb));
+    turn(EN_ALGO,to_chime);assert(ambr.proposal==chime);
+    turn(EN_SELECT,1);assert(ambr.proposal==amb_browser_position(2,8));
+    turn(EN_ALGO,1);assert(ambr.proposal==amb_browser_position(2,14));
+    turn(EN_SELECT,-1);assert(ambr.proposal==255);
+    turn(EN_SELECT,-1);assert(ambr.proposal==amb_sound_count(2)); /* Auto */
+    assert(!memcmp(&amb,&before,sizeof amb));
     press(B_HOME);assert(ambr.proposal==255 && ambr.view==1 && ambr.page==1 && !memcmp(&amb,&before,sizeof amb));
     turn(EN_ALGO,to_chime);press(B_REC);assert(amb.layer[0].patch==1 && ambr.proposal==255);
     before=amb;turn(EN_PRESET,2);assert(ambr.local_preset && ambr.view==1 && !memcmp(&before,&amb,sizeof amb));

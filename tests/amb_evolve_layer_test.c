@@ -20,7 +20,7 @@ static void grouped_sound_order(void)
         unsigned count=amb_sound_count(role);
         unsigned char seen[256]={0};
         const char *groups[256];
-        unsigned used=0;
+        unsigned start[256],used=0;
         for(unsigned pos=0;pos<count;pos++){
             unsigned patch=amb_sound_from_browser(role,pos);
             const char *group=amb_sound_group(role,pos);
@@ -29,10 +29,18 @@ static void grouped_sound_order(void)
             assert(amb_browser_position(role,patch)==pos);
             if(!used || strcmp(group,groups[used-1])){
                 for(unsigned g=0;g<used;g++)assert(strcmp(group,groups[g]));
-                groups[used++]=group;
+                start[used]=pos;groups[used++]=group;
             }
         }
         assert(!strcmp(amb_sound_group(role,count),"AUTO"));
+        start[used++]=count;
+        for(unsigned g=0;g<used;g++){
+            unsigned stop=g+1<used?start[g+1]:count+1;
+            for(unsigned pos=start[g];pos<stop;pos++){
+                assert(amb_group_jump(amb_picker_sounds[role],pos,1,1)==start[(g+1)%used]);
+                assert(amb_group_jump(amb_picker_sounds[role],pos,-1,1)==start[(g+used-1)%used]);
+            }
+        }
         for(unsigned i=0;i<count;i++){
             unsigned old=role==6?amb_sample_choices[i]:role==5?
                 amb_texture_members[amb_texture_starts[i]]:amb_playable_patch(role,i);

@@ -71,6 +71,22 @@ static unsigned amb_picker_lookup(const uint8_t *bank,unsigned value,int by_id,c
     if(label)*label="AUTO";
     return rank;
 }
+/* The optional last group is Auto for sounds, or the occupied user slots for
+ * songs. Rank is the visible item position, including anywhere in Saved. */
+static unsigned amb_group_jump(const uint8_t *bank,unsigned rank,int clicks,int extra)
+{
+    uint8_t first[PG_SAVED-PG_SYNTH+2];
+    unsigned count=0,item=0,current=0;
+    for(;;bank++){
+        if(*bank>=PG_SYNTH){
+            if(*bank==PG_END && !extra)break;
+            if(item<=rank)current=count;
+            first[count++]=(uint8_t)item;
+            if(*bank==PG_END)break;
+        }else item++;
+    }
+    return first[amb_wrap((int)current+clicks,count)];
+}
 static const char *amb_piece_group(unsigned scene)
 {
     if(scene>=AMB_SCENE_COUNT)return amb_group_names[PG_SAVED-PG_SYNTH];

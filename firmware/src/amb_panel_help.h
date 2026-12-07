@@ -210,6 +210,8 @@ static void amb_help_read(char *overview,char *hint,unsigned first,unsigned seco
         for(unsigned skip=id%HELP_BLOCK_SIZE;skip;skip--)while(*p++){}
         /* Expand only the two requested cards. HELP_TEXT_CAP counts the
          * original, displayed ASCII bytes, including the terminating NUL. */
+        unsigned alias=(unsigned char)*p-4u;
+        if(alias<NELEM(help_alias_offsets))p=(const char *)text+help_alias_offsets[alias];
         char *out=k?hint:overview;
         unsigned upper=0;
         for(unsigned c;(c=(unsigned char)*p++);){

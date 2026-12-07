@@ -2466,11 +2466,18 @@ static void amb_scan_slots(void)
     }
 }
 #include "amb_picker_groups.h"
-static unsigned amb_next_piece(unsigned scene,int clicks)
+static unsigned amb_turn_piece(unsigned scene,int clicks,int groups)
 {
     if(!clicks)return scene;
     unsigned pos=scene<AMB_SCENE_COUNT?amb_picker_lookup(pg_songs,scene,1,0):
         AMB_PICKER_SONGS+scene-AMB_SCENE_COUNT;
+    if(groups){
+        unsigned saved=0;
+        while(saved<AMB_SLOTS && amb_slot_state[saved]!=AMB_SAVED)saved++;
+        pos=amb_group_jump(pg_songs,pos,clicks,saved<AMB_SLOTS);
+        if(pos==AMB_PICKER_SONGS)return AMB_SCENE_COUNT+saved;
+        return amb_picker_lookup(pg_songs,pos,0,0);
+    }
     int dir=clicks<0?-1:1;
     while(clicks){
         do {
@@ -2479,6 +2486,10 @@ static unsigned amb_next_piece(unsigned scene,int clicks)
         clicks-=dir;
     }
     return pos<AMB_PICKER_SONGS?amb_picker_lookup(pg_songs,pos,0,0):AMB_SCENE_COUNT+pos-AMB_PICKER_SONGS;
+}
+static unsigned amb_next_piece(unsigned scene,int clicks)
+{
+    return amb_turn_piece(scene,clicks,0);
 }
 static void amb_commit_snapshot(void)
 {
@@ -3342,14 +3353,16 @@ static void amb_rec(void)
     if(amb_sound_picker())amb_travel_rebase(ambr.edit_layer);
     ambr.proposal=255;ambr.dirty=1;
 }
-static void amb_browse_proposal(int delta)
+static void amb_turn_proposal(int delta,int groups)
 {
     if(amb_sound_picker()){
         const amb_layer_t *l=&amb.layer[ambr.edit_layer];
         unsigned current=l->role==6?(l->base[P_E0]):l->patch;
         unsigned count=amb_sound_count(l->role);
         unsigned position=amb_browser_position(l->role,current);
-        unsigned next=amb_wrap((ambr.proposal==255?position:ambr.proposal)+delta,count+1);
+        unsigned from=ambr.proposal==255?position:ambr.proposal;
+        unsigned next=groups?amb_group_jump(amb_picker_sounds[l->role],from,delta,1):
+            amb_wrap((int)from+delta,count+1);
         if(next==count)amb_auto_sound=amb_pick_auto_sound(ambr.edit_layer,current);
         ambr.proposal=(next==position)?255:(uint8_t)next;
     }else if(ambr.view==1 && ambr.page==0) {
@@ -3361,6 +3374,10 @@ static void amb_browse_proposal(int delta)
         ambr.proposal=(uint8_t)amb_wrap((int)cur+delta,7);
         if(ambr.proposal==amb.chord) ambr.proposal=255;
     }
+}
+static void amb_browse_proposal(int delta)
+{
+    amb_turn_proposal(delta,0);
 }
 static unsigned amb_help_pages(unsigned *control);
 static int amb_help_paragraph(int y,char *text,int limit,char **rest);
@@ -3523,6 +3540,10 @@ static void amb_input(void)
         if(ambr.evolve_queued && !song.playing)amb_commit_evolution();
         ambr.dirty=1;home0=home;play0=play;return;
     }
+    /* A SELECT turn that dismisses a voicing or exits a pending operation
+     * belongs to that operation. Keep recording and replace prompts intact. */
+    int can_jump_sound=amb_sound_picker() && !ambr.local_preset && !ambr.reset_pending &&
+        !amb_capture_page && !amb_replace_take;
     if(amb_generate_page() && ambr.local_preset>AMB_ALL_GENERATE && sel){pre+=sel;sel=0;}
     if((pressed & ~(1u<<panel.btn[B_HOME] | 1u<<panel.btn[B_REC] | 1u<<panel.btn[B_PLAY])) || sel || algo)ambr.local_preset=0;
     if(ambr.view)ambr.zen=0;
@@ -3640,7 +3661,8 @@ static void amb_input(void)
     }
     if(sel) {
         ambr.reset_pending=0;
-        if(ambr.piece_preview!=255) ambr.piece_preview=(uint8_t)amb_next_piece(ambr.piece_preview,sel);
+        if(ambr.piece_preview!=255) ambr.piece_preview=(uint8_t)amb_turn_piece(ambr.piece_preview,sel,1);
+        else if(can_jump_sound && amb_sound_picker())amb_turn_proposal(sel,1);
         else if(ambr.proposal!=255){ /* ALGORITHM owns this proposal until REC or navigation. */ }
         else if(ambr.view==0) amb_target(amb_wrap(ambr.target+sel,5));
         else if(ambr.view==4)ensemble_row=(uint8_t)amb_wrap(ensemble_row+sel,4);

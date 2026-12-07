@@ -125,15 +125,19 @@ static __attribute__((noinline)) void amb_footer(const amb_layer_t *l)
     int show_seq=!ambr.help && !amb_proposing() && ambr.view==1 && ambr.page==4;
     const char *extra_key=switch_lfo?"LFO":"SEQ",*extra_action=switch_lfo?"Switch":l->generated?"Manual":"Auto";
     int lyric_scroll=uta_edit && !ambr.help;
+    int picker_jump=!ambr.help && !uta_edit && (ambr.piece_preview!=255 ||
+        (amb_sound_picker() && !ambr.local_preset && !ambr.reset_pending && !amb_capture_page && !amb_replace_take));
+    if(picker_jump){extra_key="SELECT";extra_action="Group";}
     if(lyric_scroll){extra_key="SELECT";extra_action=uta_form?"Scroll":"Position";}
-    int lfo_width=(switch_lfo || show_seq || lyric_scroll)?amb_nav_width(extra_key,extra_action,lyric_scroll):0;
+    int rotary=lyric_scroll || picker_jump;
+    int lfo_width=(switch_lfo || show_seq || rotary)?amb_nav_width(extra_key,extra_action,rotary):0;
     int end=lfo_width+3+amb_nav_width(key,verb,knob);
     if(second)end+=amb_nav_width(second,action,second_knob);
     int y=end+cancel_width+page_width+hold_width+help_width>232?61:76;
     cv_rect(8,y-4,224,1,ALINE);
     int x=amb_nav_item(y,8,key,verb,knob,lit || amb_nav_active(control));
     if(second)x=amb_nav_item(y,x,second,action,second_knob,amb_nav_active(secondary));
-    if(lfo_width){if(x+lfo_width>232){y=76;x=8;}x=amb_nav_item(y,x,extra_key,extra_action,lyric_scroll,!lyric_scroll && amb_nav_active(switch_lfo?B_LFO:B_SEQ));}
+    if(lfo_width){if(x+lfo_width>232){y=76;x=8;}x=amb_nav_item(y,x,extra_key,extra_action,rotary,amb_nav_active(rotary?NC_SELECT:switch_lfo?B_LFO:B_SEQ));}
     if(cancel){
         if(x+cancel_width>232){y=76;x=8;}
         x=amb_nav_item(y,x,"HOME","Cancel",0,amb_nav_active(B_HOME));

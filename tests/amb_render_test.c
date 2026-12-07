@@ -96,12 +96,14 @@ static void ar_frame(const char *name,const char *dir,int save)
     }
     assert(glyph(&AF_TONO_NAV,'n')==(unsigned)glyph_at(&AF_TONO_NAV,'n'));
     if(!strcmp(name,"sound_proposal") || !strncmp(name,"navigation_",11)){
-        unsigned sel=0,cancel=0;
+        unsigned sel=0,cancel=0,group=0;
         for(unsigned i=0;i<ar_n;i++){
             sel|=!strcmp(ar_boxes[i].s,"SEL");
             cancel|=!strcmp(ar_boxes[i].s,"Cancel");
+            group|=!strcmp(ar_boxes[i].s,"Group");
         }
-        assert(sel && (strcmp(name,"sound_proposal") || cancel));
+        assert(sel && (strcmp(name,"sound_proposal") || (cancel && group)));
+        if(strstr(name,"_presets"))assert(group);
     }
     if(!strcmp(name,"home_footer")){
         int target=-1,ensemble=-2,help=-3;

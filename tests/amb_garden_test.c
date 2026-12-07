@@ -118,6 +118,24 @@ int main(void)
         index++;
     }
     assert(index==NELEM(bank));
+    /* Both directions land on the first song of the destination group. */
+    unsigned first=0;
+    for(unsigned g=0;g<NELEM(groups);g++){
+        unsigned next=(first+groups[g].count)%NELEM(bank);
+        unsigned previous=(first+NELEM(bank)-groups[(g+NELEM(groups)-1)%NELEM(groups)].count)%NELEM(bank);
+        for(unsigned i=0;i<groups[g].count;i++){
+            assert(amb_turn_piece(bank[first+i],1,1)==bank[next]);
+            assert(amb_turn_piece(bank[first+i],-1,1)==bank[previous]);
+        }
+        first=next;
+    }
+    amb_slot_state[1]=AMB_UNREADABLE;
+    amb_slot_state[3]=amb_slot_state[6]=AMB_SAVED;
+    assert(amb_turn_piece(AMB_SCENE_GARDEN,-1,1)==AMB_SCENE_COUNT+3);
+    assert(amb_turn_piece(AMB_SCENE_KIPPU,1,1)==AMB_SCENE_COUNT+3);
+    assert(amb_turn_piece(AMB_SCENE_COUNT+6,-1,1)==AMB_SCENE_AME);
+    assert(amb_turn_piece(AMB_SCENE_COUNT+3,2,1)==AMB_SCENE_LAST_TRAM);
+    amb_slot_state[6]=AMB_EMPTY;
     amb_slot_state[0]=amb_slot_state[3]=AMB_SAVED;
     amb_slot_state[1]=AMB_UNREADABLE;
     unsigned last=bank[NELEM(bank)-1];
