@@ -3,7 +3,13 @@
 SELECT picks Master or a layer. Hold HOME to reposition the level pot. PRESETS opens songs. Then SELECT jumps groups.
 HOME + REC stops or resumes this layer. Hold HOME to reposition the level pot at the same gain or use the second set of four knobs.
 [ensemble]
-SELECT picks a layer. REC stops or resumes it. Knobs set gains. GEN and FX show one core's time for voices and layer inserts. Shared FX run once for all layers.
+SELECT picks a layer. REC stops or resumes it. EDIT opens Reply Links. Knobs set gains. GEN and FX show one core's time for voices and layer inserts. Shared FX run once for all layers.
+[reply_links]
+SELECT picks the answering layer. K1 chooses its caller. K2 sets Echo or Answer. K3 sets the beat or bar. EDIT returns to meters.
+[reply_knobs]
+Off lets this layer play independently. A written pattern can call. Auto layers answer.
+Echo repeats the phrase in this register. Answer lands on the chord, gets busier then softens over eight bars. Each player replies once per phrase.
+Start the reply on the next beat or wait for a bar. Drums pass accents.
 [zen]
 Train Ride is the default. First PLAY seeds the ride. Tempo sets speed. 64 bars per day. ALGORITHM shapes the weather. Watch for cacti, gulls in a V and large flocks folding over the hills, lightning, snow and tunnels. Most have arched windows. SCL switches to Contour.
 [mode]
@@ -46,7 +52,7 @@ Press FX in GLO, then turn SELECT to EQ. Shape the whole mix here. Each layer ha
 [global]
 Set how strongly each aspect of the piece drifts. The interval spaces automatic chord changes.
 Set the root, available notes and tempo for generated parts. Changing scale replaces the note pool.
-Rhythm sets when notes land, phrase sets their path and interplay sets who plays together. Style changes land every four bars during play.
+Rhythm sets when notes land, phrase sets their path and interplay sets who plays together. Orchestra passes a motif between Auto players and resolves in bar eight. Styles change every four bars.
 Turn SELECT for Dial, Studio Dark or Studio Light. Dial uses dark markings on a light face. Studio themes colour-code layers.
 Choose how the song changes as you travel. Tail time and handoff shape the switch between sounds.
 [masterfx]
@@ -544,6 +550,7 @@ ALTERNATE reserves one bar for each layer in turn. Each still needs its own rhyt
 COMPLEMENT gives priority to the first sounding layer and can fill empty beats with a single reply.
 SPARSE TALK allows one voice at a time and thins each part to a different three-step alignment.
 TIDE TOGETHER swells the layers together and rests them for the last four bars of every twelve.
+ORCHESTRA trades a motif across Auto layers. Listen for the shared chord in bar eight.
 [role_jobs]
 Let chord tones overlap for a soft bed. Raise SUSTAIN to carry the harmony between phrases.
 Hold a foundation under the chord changes. Add DRIFT for slow movement in the held tone.

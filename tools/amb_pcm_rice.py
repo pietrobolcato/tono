@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""Losslessly pack the piano, sax, violin and cello in seekable 256-frame blocks."""
+"""Losslessly pack the piano, sax, violin, cello and flute in seekable 256-frame blocks."""
 import io
 from amb_pcm_octets import SRC, assets
 from amb_pcm_pack import write_array
@@ -63,6 +63,16 @@ def block(samples, period):
     return mode, widths, packed
 
 
+def seek_index(offsets):
+    """Each eight-block group starts with an absolute offset and up to seven lengths."""
+    index = bytearray()
+    for start in range(0, len(offsets), 8):
+        group = offsets[start:start + 8]
+        index.extend(group[0].to_bytes(2, "little"))
+        index.extend(b - a for a, b in zip(group, group[1:]))
+    return index
+
+
 def main():
     out = io.StringIO()
     out.write('/* CC0 acoustic recordings, packed losslessly by tools/amb_pcm_rice.py. */\n')
@@ -71,7 +81,7 @@ def main():
     first_headers = {}
     last_widths = {}
     for name, period, samples in assets(include_piano=True):
-        if name not in ('tenor', 'piano', 'violin', 'cello'):
+        if name not in ('tenor', 'piano', 'violin', 'cello', 'flute'):
             continue
         data = bytearray()
         offsets = []
@@ -87,9 +97,9 @@ def main():
             data.extend(payload)
         data.extend(bytes(3))  # predictor bit lookahead
         assert len(data) < 65536
-        write_array(out, 'uint16_t', 'amb_rice_'+name+'_offsets', offsets)
+        write_array(out, 'uint8_t', 'amb_rice_'+name+'_offsets', seek_index(offsets))
         write_array(out, 'uint8_t', 'amb_rice_'+name, data)
-        print(name, len(samples), len(data) + 2*len(offsets), flush=True)
+        print(name, len(samples), len(data) + len(seek_index(offsets)), flush=True)
     write_array(out, 'uint8_t', 'amb_rice_headers',
                 [byte for header in first_headers for byte in header.to_bytes(3, 'little')])
     write_array(out, 'uint16_t', 'amb_rice_upper', list(last_widths))

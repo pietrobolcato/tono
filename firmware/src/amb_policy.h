@@ -9,8 +9,9 @@ static const char *const AMB_RHYTHMS[] = {
 enum { AMB_ACID_PHRASE = 8, AMB_LOCKED, AMB_DRIFT, AMB_MARKOV };
 static const char *const AMB_PHRASES[] = {
     "AMB BREATHE", "LONG ARC", "WANDER", "BLOOM", "CALL ANSWER", "DRIFT SHIFT", "MEMORY", "MINIMAL", "ACID LINE", "LOCKED LOOP", "DRIFT LOOP", "MARKOV WALK"};
-static const char *const AMB_INTERPLAY[6] = {
-    "BLEND", "STAGGER", "ALTERNATE", "COMPLEMENT", "SPARSE TALK", "TIDE TOGETHER"};
+static const char *const AMB_INTERPLAY[] = {
+    "BLEND", "STAGGER", "ALTERNATE", "COMPLEMENT", "SPARSE TALK", "TIDE TOGETHER", "ORCHESTRA"};
+enum { AMB_ORCHESTRA=6 };
 typedef struct {
     uint32_t seed;
     uint8_t active[3], pending[3], variation;
@@ -29,7 +30,7 @@ static void amb_policy_init(amb_policy_t *p, uint32_t seed)
     p->variation = 40;
     for (i = 0; i < 3; i++) { p->active[i] = 0; p->pending[i] = 255; }
 }
-static unsigned amb_style_count(unsigned family){return family==1?sizeof AMB_PHRASES/sizeof *AMB_PHRASES:family==0?9u:6u;}
+static unsigned amb_style_count(unsigned family){return family==1?sizeof AMB_PHRASES/sizeof *AMB_PHRASES:family==0?9u:sizeof AMB_INTERPLAY/sizeof *AMB_INTERPLAY;}
 static void amb_policy_choose(amb_policy_t *p, unsigned family, unsigned style, int playing)
 {
     unsigned n = amb_style_count(family);

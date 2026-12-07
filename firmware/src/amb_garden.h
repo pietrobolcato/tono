@@ -138,7 +138,7 @@ static void garden_advance(unsigned k, unsigned frames)
                 if (g->event[j].playing && g->event[j].note == e->note)
                     g->event[j] = (garden_event_t){0};
             track_t *t = &trk[k];
-            trk_note_on(t, e->note, e->velocity);
+            amb_strike(k,e->note,e->velocity);
             e->playing = 1;
             if (e->shade && t->engine == ENGI_SINEFM) {
                 static const int ratio[] = {0, 0, 1, -1}, index[] = {128, 70, 192, 102};
@@ -196,7 +196,7 @@ static void garden_pulse(garden_layer_t *g, unsigned k, unsigned step, unsigned 
         if (allow && !g->pulse_rest && (g->pulse_pattern[i] >> (step % garden_pulse_len[i]) & 1))
         {
             unsigned velocity=(step % garden_pulse_len[i] ? 60 : 88) + garden_random(g,21);
-            if(amb_keep_onset(k,step))trk_note_on(&trk[k],amb_remember(k,gm[i],1),velocity);
+            if(amb_keep_onset(k,step))amb_strike(k,amb_remember(k,gm[i],1),velocity);
         }
 }
 /* Upstream drift is measured in seconds, then committed on a bar. AUTO
@@ -321,7 +321,7 @@ static void garden_step(unsigned k, unsigned step)
             trk[k].p[P_ROOT] = (amb.key + scale[amb.chord % count]) % 12;
         garden_pulse(g, k, step, density, variation, allow);
         if (allow && step % 64 == 63 && garden_random(g, 100) < amb_routed(k,ROUTE_FILL,l->fill,0,100) && amb_keep_onset(k,step))
-            trk_note_on(&trk[k], 42, 56);
+            amb_strike(k, 42, 56);
         return;
     }
     unsigned note = 0, vel = 0;

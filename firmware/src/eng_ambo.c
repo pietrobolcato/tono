@@ -43,10 +43,10 @@ static void ambo_block(track_t *t)
 
 static const engine_t ENG_AMBO={
     .name="AMBO",.page_title={"MOTION","SPECTRUM"},
-    .edit={{"COLOR",F_PCT,0,127,64,0,0},{"MOTION",F_PCT,0,127,64,0,0},
-           {"DETUNE",F_PCT,0,127,15,0,0},{"AIR",F_PCT,0,127,64,0,0},
-           {"LOW",F_INT,0,7,3,0,0},{"MID",F_INT,0,7,3,0,0},
-           {"HIGH",F_INT,0,7,3,0,0},{"RATE",F_PCT,0,127,20,0,0}},
+    .edit={{"COLOR",F_PCT,0,0,127,64,0},{"MOTION",F_PCT,0,0,127,64,0},
+           {"DETUNE",F_PCT,0,0,127,15,0},{"AIR",F_PCT,0,0,127,64,0},
+           {"LOW",F_INT,0,0,7,3,0},{"MID",F_INT,0,0,7,3,0},
+           {"HIGH",F_INT,0,0,7,3,0},{"RATE",F_PCT,0,0,127,20,0}},
     .presets=ambo_presets,.npresets=NELEM(ambo_presets),.knob={P_E0,P_E1,P_E2,P_E3},
     .poly=4,.block=ambo_block,.note_on=ambo_on,.render=pris_render
 };

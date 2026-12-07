@@ -21,7 +21,7 @@ SRC = _ROOT / "firmware" / "src" if (_ROOT / "firmware" / "src").is_dir() else _
 # reaches (ISR_ROOTS and everything they call or name, from the IR) keeps -Os (isr_reach)
 # Factory construction runs on song selection. Keep its recipes compact.
 SIZE_FILES = ["amb_memory_songs.h", "amb_analog_days.h", "amb_patch_character.h",
-              "amb_page_presets.h", "amb_palette.h", "amb_auto_travel.h", "amb_landscape.h", "amb_303_fellows.h", "amb_first_ferry.h", "amb_three_songs.h",
+              "amb_dialogue.h", "amb_page_presets.h", "amb_palette.h", "amb_auto_travel.h", "amb_landscape.h", "amb_303_fellows.h", "amb_first_ferry.h", "amb_three_songs.h",
               "amb_desert_songs.h", "amb_linen_and_bow.h", "amb_umbra_meridian.h", "amb_native.c", "amb_panel_help.h", "amb_navigation.h", "ui_tono_splash.h", "amb_zen.h", "ui.c", "favorites.c", "menu_items.c", "cpu_safe.c", "icons.c", "ui_graph.c", "ui_draw.c", "ui_menu.c", "ui_input.c",
               "storage.c", "upreset.c", "project.c", "settings_persist.c",
               "editor.c", "editor_preferences.c", "editor_backup.c", "editor_menu.c", "console.c",
@@ -43,7 +43,7 @@ SIZE_FILES = ["amb_memory_songs.h", "amb_analog_days.h", "amb_patch_character.h"
 # (0.9.14) of what an interrupt reaches, the code that runs once an event (a USB control transfer, a MIDI message, a
 # step, a note, a recorded key), not once a sample or a block: built for size as the main loop is (1.9 KB, the room
 # PROFILE needed in the slot). By prefix; EVENT_KEEP the ones among them that do run every block
-EVENT_PFX = ("amb_layer_step", "amb_acid_step", "ep0_", "e0_", "ep1_", "ep3_", "sysex_", "midi_", "um_", "uart_midi_", "ml_", "mn_", "mo_", "seq_step",
+EVENT_PFX = ("amb_dialogue_", "amb_orchestra_", "amb_reply_", "amb_send_cell", "amb_listen", "amb_layer_step", "amb_acid_step", "ep0_", "e0_", "ep1_", "ep3_", "sysex_", "midi_", "um_", "uart_midi_", "ml_", "mn_", "mo_", "seq_step",
              "seq_start", "seq_stop", "seq_note", "seq_release", "seq_ratchet", "arp_", "chord_", "cp_", "rec_",
              "motion_", "cin_", "latch_", "key_", "kb_", "keys_", "fm6_note_on", "drum_note_on", "dxo_on", "dxo_off",
              "dxo_rec_hold", "pfx_fire", "seq_lane_rat", "sy_word", "sy_gen_word", "sy_enter", "live_",
@@ -143,6 +143,9 @@ def main(src, dst):
         # Travel deadlines and recipe selection run on a musical boundary.
         # Share their helpers across input, display and the transport.
         boundary = {n for n in body if n.startswith("amb_calm_") or n in {
+            "amb_fill_patch", "amb_install", "amb_copy_layer_controls", "amb_recall_layer",
+            "amb_landscape_instrument", "amb_recall_downbeat", "amb_voice_lead",
+            "amb_walk_next", "amb_chord_tones", "amb_chord_landing", "amb_apply_patch",
             "amb_apply_generate", "amb_lane_value", "amb_lane_due", "amb_ensemble_downbeat",
             "amb_walk_value", "amb_walk_unit", "amb_stop_automatic_changes"}}
         names.update(boundary)
@@ -152,6 +155,10 @@ def main(src, dst):
         for caller in body.values():
             for callee in IR_REF.findall(caller):
                 refs[callee] = refs.get(callee, 0) + 1
+        # Cold code can share helper bodies without touching the audio interrupt.
+        cold = {n for n in body if n not in isr and not n.startswith("llvm.")}
+        names.update(cold)
+        out.update(n for n in cold if refs.get(n, 0) >= 2 and body[n].count("\n") >= 8)
         cold_ui = {n for n in body if n.startswith(("amb_", "cv_", "ed_", "ui_", "proj_"))} - isr
         names.update(cold_ui)
         for file in ("amb_live_plots.h", "amb_panel_help.h", "amb_zen.h", "gfx.c"):

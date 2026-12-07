@@ -67,9 +67,9 @@ static const preset_t A22_PATCH[]={
 #undef A22_A
 static const engine_t ENG_AMB_A22={
     .name="A22",.page_title={"TONE","MIX"},
-    .edit={{"MODEL",F_INT,0,15,0,0,0},{"BARK",F_INT,0,100,42,0,0},
-           {"TINE",F_INT,0,100,48,0,0},{"TREM",F_INT,0,100,30,0,0},
-           {"WARMTH",F_INT,0,100,22,0,0},{"",F_INT,0,0,0,0,0},
+    .edit={{"MODEL",F_INT,0,0,15,0,0},{"BARK",F_INT,0,0,100,42,0},
+           {"TINE",F_INT,0,0,100,48,0},{"TREM",F_INT,0,0,100,30,0},
+           {"WARMTH",F_INT,0,0,100,22,0},{"",F_INT,0,0,0,0,0},
            {"",F_INT,0,0,0,0,0},{"",F_INT,0,0,0,0,0}},
     .presets=A22_PATCH,.npresets=16,.poly=A22_POLY,.knob={P_E1,P_E2,P_E3,P_E4},
     .note_on=amb_a22_on,.render=amb_a22_render,.block=amb_a22_block,.ownenv=1,.done=amb_a22_done

@@ -73,6 +73,7 @@ static unsigned amb_knob_card(const amb_layer_t *l,unsigned knob)
     static const uint16_t manual_drum[]={H_select_an_edit_slot,H_choose_a_drum_voice,H_enable_this_slot,H_delay_offbeat_hits};
     if(uta_edit)return H_uta_lyrics+1+knob;
     if((ambr.view==2 && ambr.page==4) || (ambr.view==1 && ambr.page==6))return knob?H_low_band_gain+knob-1:H_eq_mode;
+    if(amb_reply_page())return knob<3?H_reply_knobs+knob:0;
     if(ambr.view==4)return H_layer_output_level;
     if(ambr.view==0 || (ambr.view==1 && ambr.page==0)){
         if(!ambr.view){

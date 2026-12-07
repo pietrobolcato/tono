@@ -36,6 +36,9 @@ int main(void)
             hashes[style] = trace(&p);
             assert(hashes[style] == trace(&p));
             if(family==1 && style>=AMB_LOCKED){assert(hashes[style]==hashes[AMB_ACID_PHRASE]);continue;}
+            /* Orchestra lets the normal rhythm pass through for unsupported
+             * chairs. Its separate conductor is exercised by amb_dialogue_test. */
+            if(family==2 && style==AMB_ORCHESTRA){assert(hashes[style]==hashes[0]);continue;}
             for (j = 0; j < style; j++) assert(hashes[style] != hashes[j]);
         }
     }
@@ -61,6 +64,6 @@ int main(void)
         for (step = 0; step < 100000; step++) assert(!(amb_policy_events(&p,step,l) & 5u));
         assert(!memcmp(l,before,sizeof l));
     }
-    puts("AMB+ policies: all 24 distinct/repeatable, phrase queue/cancel, opt-in immutability, Euclid, harmony PASS");
+    puts("AMB+ policies: rhythm, phrase and interplay scheduling, phrase queue/cancel, opt-in immutability, Euclid, harmony PASS");
     return 0;
 }

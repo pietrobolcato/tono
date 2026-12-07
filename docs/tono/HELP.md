@@ -97,3 +97,9 @@ Choose **Pad → Sound → Uta Choir**, press REC, then EDIT on Sound to open **
 Choose **Pad → Veiled Mezzo** or **Pad → Open Aria** in any layer. The mezzo opens gradually into a narrow vibrato. The aria projects a brighter vowel and wider vibrato. Hold a key to hear the whole swell. Each layer plays one soloist, so four Pad layers can make a quartet. Uta Choir sings editable Spanish and Japanese lyrics.
 
 On **EDIT → SOUND**, the four knobs set the length of the swell, glottal buzz, breath noise and resonance shift. SWELL follows the gate time of a short sequenced note. Attack, release, cutoff and the reverb send are available on the second sound bank.
+
+## Ensemble replies and Orchestra
+
+On HOME press SEL, then EDIT for Reply Links. Turn SELECT to pick the answering layer. K1 selects its caller or Off, K2 chooses Echo or Answer, and K3 selects the next beat or bar. EDIT returns to the gain meters. A written pattern or a drum pulse can call. Eligible Auto players answer. Echo carries the accent and contour into the receiving register. Answer lands on the current chord. Over eight bars its accents rise, the middle replies tighten, and the last replies soften and leave more space. Link several receivers to the same caller or pass a phrase on. Each phrase visits each player at most once. Routes save with the song.
+
+On GLO → GENERATE turn K3 to Orchestra. The queued Interplay change follows the usual four-bar boundary. Two or more available Auto melody players trade a motif, overlap and resolve on bar eight. An explicit reply route takes priority on its receiver. Manual, arpeggiated, texture and sample parts keep their own music.

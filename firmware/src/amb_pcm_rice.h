@@ -26,7 +26,7 @@ static void amb_pcm_invalidate(unsigned track)
 }
 
 static unsigned amb_rice_code(unsigned track, unsigned source, const uint8_t *data,
-                              const uint16_t *offsets, unsigned period, unsigned at)
+                              const uint8_t *offsets, unsigned period, unsigned at)
 {
     amb_pcm_cache_t *cache=&amb_pcm_cache[track];
     unsigned id=at>>8, index=at&255, key=1+(id<<3)+source, slot=cache->order[0];
@@ -40,7 +40,12 @@ static unsigned amb_rice_code(unsigned track, unsigned source, const uint8_t *da
         cache->order[0]=(uint8_t)slot;
         b=&cache->block[slot];
         if(b->key!=key){
-            const uint8_t *block=data+offsets[id];
+            /* Only a cache miss seeks. Seven byte additions at most locate a
+             * block. All predictor data and decoded samples are unchanged. */
+            const uint8_t *index_group=offsets+(id>>3)*9;
+            unsigned offset=index_group[0]|((unsigned)index_group[1]<<8);
+            for(unsigned i=0;i<(id&7);i++)offset+=index_group[2+i];
+            const uint8_t *block=data+offset;
             const uint8_t *header=amb_rice_headers+3u*block[0];
             b->key=key;
             b->fill=b->bit=b->error=0;

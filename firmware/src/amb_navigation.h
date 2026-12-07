@@ -70,6 +70,7 @@ static __attribute__((noinline)) void amb_footer(const amb_layer_t *l)
         if(ambr.evolve_open && ambr.evolve_role==255){secondary=B_HOME;action="Cancel";cancel=0;}
         if(amb_generate_page() && ambr.local_preset && !amb_rec_action()){secondary=B_HOME;action="Cancel";cancel=0;}
     }else if(ambr.view==0){control=NC_SELECT;verb="Target";secondary=B_EDIT;action=ambr.target?"Open":"FX";}
+    else if(amb_reply_page()){control=NC_SELECT;verb="Layer";secondary=B_EDIT;action="Back";}
     else if(ambr.view==4){control=NC_SELECT;verb="Layer";secondary=B_REC;action=(ensemble_stop_mask&(1u<<ensemble_row))?"Resume":"Stop";}
     else if(ambr.view==1){
         switch(ambr.page){
@@ -130,7 +131,9 @@ static __attribute__((noinline)) void amb_footer(const amb_layer_t *l)
     if(picker_jump){extra_key="SELECT";extra_action="Group";}
     if(lyric_scroll){extra_key="SELECT";extra_action=uta_form?"Scroll":"Position";}
     int rotary=lyric_scroll || picker_jump;
-    int lfo_width=(switch_lfo || show_seq || rotary)?amb_nav_width(extra_key,extra_action,rotary):0;
+    int replies_hint=ambr.view==4 && !ambr.help && !amb_proposing();
+    if(replies_hint){extra_key="EDIT";extra_action="Replies";}
+    int lfo_width=(switch_lfo || show_seq || rotary || replies_hint)?amb_nav_width(extra_key,extra_action,rotary):0;
     int end=lfo_width+3+amb_nav_width(key,verb,knob);
     if(second)end+=amb_nav_width(second,action,second_knob);
     int y=end+cancel_width+page_width+hold_width+help_width>232?61:76;

@@ -94,12 +94,13 @@ enum {
     F_PCTINV                     /* (JIANT 0.6.37) a share of 127 shown and turned the other way: 0 is 100 % */
 };
 
+enum { UNIT_NONE, UNIT_CENTS, UNIT_SEMITONES, UNIT_CELSIUS };
 typedef struct {
     const char *label;
-    uint8_t fmt;
+    uint8_t fmt:5, unit_id:3;
 #if AMBPLUS
     /* The Tono parameter catalogue spans -64..240. Keep its read-only
-     * descriptors at 16 bytes on FM-1; live parameter values stay int16_t. */
+     * descriptors at 12 bytes on FM-1; live parameter values stay int16_t. */
     int8_t min;
     uint8_t max;
     int8_t def;
@@ -107,8 +108,13 @@ typedef struct {
     int16_t min, max, def;
 #endif
     const char *const *names;   /* F_ENUM */
-    const char *unit;           /* F_INT / F_ENUM optional unit */
 } param_desc_t;
+
+static const char *param_unit(const param_desc_t *d)
+{
+    static const char *const units[] = {"", "ct", "st", "C"};
+    return units[d->unit_id];
+}
 
 enum {                          /* per-track parameters */
     P_LEVEL,

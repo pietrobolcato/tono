@@ -95,10 +95,16 @@ static const char *const N_ENGNAME[] = {"ANALOG", FELUCCA_FM4 ? "DIGITAL" : "-",
 #endif
                                              };   /* legacy SAMPLE 4 stays retired */
 
-#define PD(l, f, mn, mx, df) {l, f, mn, mx, df, 0, 0}
-#define PE(l, n, df) {l, F_ENUM, 0, (int16_t)(sizeof(n) / sizeof(n[0]) - 1), df, n, 0}
+#define PD(l, f, mn, mx, df) {l, f, 0, mn, mx, df, 0}
+#define PE(l, n, df) {l, F_ENUM, 0, 0, (int16_t)(sizeof(n) / sizeof(n[0]) - 1), df, n}
 
+/* Tono dispatches each engine-specific ID through track_desc/param_desc_of.
+ * Legacy JIANT import fixtures also read the zero defaults past the common IDs. */
+#if AMBPLUS && FELUCCA_FLASH
+static const param_desc_t TP[P_E0] = {
+#else
 static const param_desc_t TP[P_COUNT] = {
+#endif
     [P_LEVEL] = PD("LEVEL", F_DB, 0, 127, 104),
     [P_ATK] = PD("ATK", F_TIME, 0, 127, 10),
     [P_DEC] = PD("DEC", F_TIME, 0, 127, 70),
@@ -184,7 +190,12 @@ static const param_desc_t TP[P_COUNT] = {
     [P_FRES] = PD("RES", F_PCT, 0, 127, 0),       /* no resonance: out of the chain (its drive: DIST, the part's) */
 };
 
-static const param_desc_t GP[G_COUNT] = {
+/* These repeated descriptors compress well in Tono's existing startup block. */
+static const param_desc_t GP[G_COUNT]
+#if AMBPLUS && FELUCCA_FLASH
+    __attribute__((section(".data.control_catalog")))
+#endif
+    = {
     [G_BPM] = PD("BPM", F_BPM, 40, 240, 120),
     [G_SWING] = PD("SWING", F_PCT, 0, 100, 0),
     [G_CLOCK] = PE("CLOCK", N_CLOCK, 0),
@@ -219,10 +230,10 @@ static const param_desc_t GP[G_COUNT] = {
     /* (JIANT, FUNB) the buses: not in a project's header (project.c: after the punch-in lane) */
     [G_CSTER] = PD("STEREO", F_BIPCT, -64, 63, 0), /* (0.6.9) the CHORUS's stereo: 0 as before, -64 mono, 63 ~2x (was G_DHPF) */
     [G_WIDTH] = PD("WIDE", F_PCT, 0, 127, 0),    /* the delay's right echo up to 1/32 later, the chorus's taps apart */
-    [G_DTYPE] = {"TYPE", F_ENUM, 0, 1+5*AMBPLUS, 0, N_DLYTYPE, 0},   /* (0.6.90) ANALOG (saturating, resonant, past 100 % grows) / DIGITAL */
-    [G_DPING] = {"PING", F_ENUM, 0, 1, 0, N_ONOFF, 0},   /* (0.6.90) PING-PONG: the repeats left, right, left .. */
+    [G_DTYPE] = {"TYPE", F_ENUM, 0, 0, 1+5*AMBPLUS, 0, N_DLYTYPE},   /* (0.6.90) ANALOG (saturating, resonant, past 100 % grows) / DIGITAL */
+    [G_DPING] = {"PING", F_ENUM, 0, 0, 1, 0, N_ONOFF},   /* (0.6.90) PING-PONG: the repeats left, right, left .. */
     [G_PFXLEN] = PD("LEN", F_INT, 1, 64, 64),    /* (0.6.99) the punch-in lane: its steps and their size */
-    [G_PFXRES] = {"RES", F_ENUM, 0, 2, 1, N_PFXRES, 0},
+    [G_PFXRES] = {"RES", F_ENUM, 0, 0, 2, 1, N_PFXRES},
     [G_DMOD] = PD("MOD", F_PCT, 0, 127, 0),      /* (0.6.89: 0, the repeats exact copies, by default) */     /* (0.6.86) the delay's drift: WOW + FLUTTER (fx.c dly_wow_adv) */
     [G_RMOD] = PD("MOD", F_PCT, 0, 127, 0),      /* the reverb's modulation depth (ROOM: the combs, SPRING: its wobble) */
     [G_RRATE] = PD("RATE", F_LFOHZ, 0, 127, 30), /* .. its rate */
@@ -252,29 +263,29 @@ static const param_desc_t GP[G_COUNT] = {
     [G_SLP0 + 14] = PD("PITCH", F_SEMI, -24, 24, 0), [G_SLP15] = PD("PITCH", F_SEMI, -24, 24, 0),
 };
 
-static const param_desc_t LOFI_RTRG = {"RTRG", F_ONOFF, 0, 1, 0, 0, 0};   /* (0.6.12) P_LRTRG on a LOFI track */
-static const param_desc_t TRK_CHANCE = {"CHANCE", F_PCTINV, 0, 127, 0, 0, 0};   /* (0.6.37) P_TCHAN: 0 = 100 % */
-static const param_desc_t MORPH_DESC = {"MORPH", F_PCT, 0, 127, 0, 0, 0};   /* (0.6.45) P_MORPH */
-static const param_desc_t DXIMG_DESC = {"IMAGE", F_INT, 0, 127, 0, 0, 0};       /* (0.6.48) P_DXIMG */
+static const param_desc_t LOFI_RTRG = {"RTRG", F_ONOFF, 0, 0, 1, 0, 0};   /* (0.6.12) P_LRTRG on a LOFI track */
+static const param_desc_t TRK_CHANCE = {"CHANCE", F_PCTINV, 0, 0, 127, 0, 0};   /* (0.6.37) P_TCHAN: 0 = 100 % */
+static const param_desc_t MORPH_DESC = {"MORPH", F_PCT, 0, 0, 127, 0, 0};   /* (0.6.45) P_MORPH */
+static const param_desc_t DXIMG_DESC = {"IMAGE", F_INT, 0, 0, 127, 0, 0};       /* (0.6.48) P_DXIMG */
 static const char *const N_MUTBARS[] = {"OFF", "1", "2", "4", "8", "16", "32"};
 static const char *const N_MUTMODE[] = {"ORBIT", "DRIFT"};
 static const param_desc_t MUT_DESC[4] = {                /* (0.6.43) MUTATE: P_MSND P_MPAT P_MAMT P_MMODE */
-    {"SOUND", F_ENUM, 0, 6, 0, N_MUTBARS, 0}, {"PATTERN", F_ENUM, 0, 6, 0, N_MUTBARS, 0},
-    {"AMOUNT", F_PCT, 0, 127, 0, 0, 0}, {"MODE", F_ENUM, 0, 1, 0, N_MUTMODE, 0}};
+    {"SOUND", F_ENUM, 0, 0, 6, 0, N_MUTBARS}, {"PATTERN", F_ENUM, 0, 0, 6, 0, N_MUTBARS},
+    {"AMOUNT", F_PCT, 0, 0, 127, 0, 0}, {"MODE", F_ENUM, 0, 0, 1, 0, N_MUTMODE}};
 static const char *const N_CHRD[] = {"OFF", "TRIAD", "7TH", "ADD9", "SUS2", "SUS4", "MAJ", "MIN", "7", "MAJ7", "MIN7",
                                      "POWER", 0};
 static const char *const N_CVOI[] = {"CLOSE", "LEAD", "OPEN", "+BASS", 0};
 static const param_desc_t CHORD_DESC[3] = {              /* (0.6.81) SCL > CHORD: P_CHRD P_CVOI P_CSTR */
-    {"CHORD", F_ENUM, 0, 11, 0, N_CHRD, 0}, {"VOICING", F_ENUM, 0, 3, 0, N_CVOI, 0}, {"STRUM", F_PCT, 0, 127, 0, 0, 0}};
+    {"CHORD", F_ENUM, 0, 0, 11, 0, N_CHRD}, {"VOICING", F_ENUM, 0, 0, 3, 0, N_CVOI}, {"STRUM", F_PCT, 0, 0, 127, 0, 0}};
 static const param_desc_t HUM_DESC[3] = {                /* (0.6.87) SEQ > HUMAN: P_HVEL P_HTIM P_HGAT (127 = 0 %) */
-    {"HUMAN", F_PCTINV, 0, 127, 127, 0, 0}, {"TIME", F_PCTINV, 0, 127, 127, 0, 0}, {"GATE", F_PCTINV, 0, 127, 127, 0, 0}};   /* (0.6.92:
+    {"HUMAN", F_PCTINV, 0, 0, 127, 127, 0}, {"TIME", F_PCTINV, 0, 0, 127, 127, 0}, {"GATE", F_PCTINV, 0, 0, 127, 127, 0}};   /* (0.6.92:
                                                          * one amount, P_HVEL; TIME and GATE stay stored, 127) */
-static const param_desc_t RECQ_DESC = {"REC Q", F_PCT, 0, 127, 127, 0, 0};   /* (0.6.88) P_HRQ: 100 % on the grid */
-static const param_desc_t DRIFT_DESC = {"DRIFT", F_PCTINV, 0, 127, 127, 0, 0};   /* (0.7.8) P_DRIFT: 127 = 0 % */
+static const param_desc_t RECQ_DESC = {"REC Q", F_PCT, 0, 0, 127, 127, 0};   /* (0.6.88) P_HRQ: 100 % on the grid */
+static const param_desc_t DRIFT_DESC = {"DRIFT", F_PCTINV, 0, 0, 127, 127, 0};   /* (0.7.8) P_DRIFT: 127 = 0 % */
 static const param_desc_t WROT_DESC[2] = {               /* (0.7.8) WHEEL's ROTOR: P_WRDEP (127 = 100 %, as before), P_WDUST */
-    {"DEPTH", F_PCT, 0, 127, 127, 0, 0}, {"DUST", F_PCTINV, 0, 127, 127, 0, 0}};
-static const param_desc_t VLANG_DESC = {"LANG", F_ENUM, 0, LG_N - 1, 0, N_LANG, 0};   /* (0.8.5) VOICE's words: */
-static const param_desc_t VLYR_DESC = {"LYRIC", F_ENUM, 0, LYR_N - 1, 0, N_LYRIC, 0};  /* P_VLANG, P_VLYR (sing.c) */
+    {"DEPTH", F_PCT, 0, 0, 127, 127, 0}, {"DUST", F_PCTINV, 0, 0, 127, 127, 0}};
+static const param_desc_t VLANG_DESC = {"LANG", F_ENUM, 0, 0, LG_N - 1, 0, N_LANG};   /* (0.8.5) VOICE's words: */
+static const param_desc_t VLYR_DESC = {"LYRIC", F_ENUM, 0, 0, LYR_N - 1, 0, N_LYRIC};  /* P_VLANG, P_VLYR (sing.c) */
 static const param_desc_t *track_desc(const track_t *t, uint32_t id)
 {
     if (id == MOT_DJF)                                /* (0.9.1) a DJ FILTER record (motion.c): the global's */
@@ -508,8 +519,7 @@ static void param_format(const param_desc_t *d, int32_t v, char *val, const char
         break;
     case F_ENUM:
         str_cpy(val, d->names[v < d->min ? d->min : v > d->max ? d->max : v], 6);
-        if (d->unit)
-            *unit = d->unit;
+        *unit = param_unit(d);
         break;
     case F_BPM:
         fmt_int(val, v);
@@ -532,8 +542,7 @@ static void param_format(const param_desc_t *d, int32_t v, char *val, const char
         } else {
             fmt_int(val, v);
         }
-        if (d->unit)
-            *unit = d->unit;
+        *unit = param_unit(d);
         break;
     }
 }
