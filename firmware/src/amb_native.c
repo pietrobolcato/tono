@@ -1480,6 +1480,7 @@ static __attribute__((noinline)) void amb_prepare(void)
                 t->p[P_E2]=53+distance/6;
             }
         }
+        if(amb_uta(l) || amb_opera(l))through_sing(k,t);
         if(l->lfo_dest==3 && l->lfo_depth)amb_volume_lfo(t,l->lfo_depth,t->lfo_val);
         if(other->depth && other->dest==3)amb_volume_lfo(t,other->depth,amb_second[k].val);
         if(amb_acid(l)){
@@ -2051,6 +2052,7 @@ static void amb_step(void)
             amb.chord=(uint8_t)amb_walk_next(&ambr.harmony_walk,amb.policy.seed,amb.chord,count);amb_revoice();
         }
     }
+    if(!(ambr.step&7u) && !recall_bar && travel.chapter && amb_journey_style()==WALK_THROUGHLINE)through_vocal_phrase();
     if(recall_bar)amb_recall_mix((recall_bar-1u)*16u+(ambr.step&15u));
     if(!recall_bar && !(ambr.step%16u)){amb_ensemble_downbeat();amb_commit_evolution();}
     if(!recall_bar && !(ambr.step%64u))amb_commit_generate();
@@ -2465,7 +2467,7 @@ static int amb_read_slot(unsigned slot)
         for(unsigned i=0;i<4;i++)if(c->layer_thinning[i]>100)return -1;
         if(c->tag!='T' || c->thinning>100 || c->flags>3 ||
            c->walk[0]>7 || c->walk[1]>((c->walk[0]<=1)?218:120) || c->walk[2]>((c->walk[0]<=1)?218:120) || c->walk[3]>80 ||
-           c->walk[4]>2 || c->walk[5]>31)return -1;
+           c->walk[4]>=NELEM(amb_walk_styles) || c->walk[5]>31)return -1;
         for(unsigned i=0;i<4;i++)if(c->octave[i]<-3 || c->octave[i]>3)return -1;
         for(unsigned i=0;i<6;i++)if(c->lanes[i]>(i%3?120:6))return -1;
         amb_load_controls=1;
@@ -5112,7 +5114,8 @@ static void amb_draw(void)
             static const char *const hints[][2]={
                 {"Drift darker or brighter.", "Travel farther to swap patches."},
                 {"Every 4 steps, one patch changes.", "Three layers keep their sounds."},
-                {"Every 3 steps, keep one patch.", "The others swap on downbeats."}
+                {"Every 3 steps, keep one patch.", "The others swap on downbeats."},
+                {"Keep the phrase and its space.", "One voice hands off at a time."}
             };
             int timing=ambr.page==7;
             amb_text(12,58,timing?"TIMING":"JOURNEY",ADIM,20);

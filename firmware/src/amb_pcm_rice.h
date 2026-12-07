@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Seekable lossless storage of factory acoustic PCM. A block is independent,
- * with one predictor and eight Rice widths. The first width covers the predictor lead-in.
+ * with a period predictor and eight local residual classes.
  * Decode forward only as far as needed. Caching the decoded prefix also serves
  * reverse notes, adjacent samples for interpolation and overlapping loop tails. */
 #include "amb_pcm_rice_data.h"
@@ -58,58 +58,51 @@ static unsigned amb_rice_code(unsigned track, unsigned source, const uint8_t *da
         }
     }
     uint8_t *value=voice_bank[track].acoustic[slot];
-    /* Decode a small run at once so the flash reader, predictor and Rice width
+    /* Decode a small run at once so the flash reader, predictor and prefix table
      * stay in registers. The sample array is the prediction history. */
     unsigned i=b->fill;
     if(i<=index){
         unsigned bit=b->bit, mode=b->mode, lag=b->lag, fraction=b->fraction;
         int error=b->error;
         unsigned end=(index|7u)+1;
+        int prev=i?value[i-1]:128, prev2=i>=2?value[i-2]:128;
         while(i<end){
-            unsigned group=i<64?(i>lag):i>>5;
-            unsigned k=(b->widths>>(4*group))&15u;
-            /* A seek may need to decode the entire prefix of a fresh block. */
+            unsigned lead=i<=lag;
+            unsigned group=i<64?!lead:i>>5;
+            unsigned width=(b->widths>>(4*group))&15u;
             unsigned next=group?(group+1)*32:lag+1;
             unsigned limit=next<end?next:end;
+            const uint8_t *contexts=amb_pcm_context+32*width+lead;
             do {
+                int slope=prev-prev2;
+                unsigned amplitude=(unsigned)__builtin_abs(prev-128)>>5;
+                unsigned change=(unsigned)__builtin_abs(slope)>>3;
+                unsigned book=contexts[8*(amplitude>3?3:amplitude)+2*(change>3?3:change)];
                 const uint8_t *p=b->bits+(bit>>3);
-                unsigned bits=p[0]|((unsigned)p[1]<<8)|((unsigned)p[2]<<16);
+                unsigned bits=p[0]|((unsigned)p[1]<<8)|((unsigned)p[2]<<16)|((unsigned)p[3]<<24);
                 bits>>=bit&7;
-                unsigned residual=0, sample;
-                if(k==8){
-                    sample=bits&255;
-                    bit+=8;
-                }else{
-                    unsigned z=0;
-                    while(!bits){
-                        unsigned skip=24-(bit&7);
-                        z+=skip;bit+=skip;p=b->bits+(bit>>3);
-                        bits=p[0]|((unsigned)p[1]<<8)|((unsigned)p[2]<<16);
-                    }
-                    unsigned zeros=(unsigned)__builtin_ctz(bits);
-                    if(zeros+1+k>24-(bit&7)){
-                        p=b->bits+((bit+zeros+1)>>3);
-                        residual=(p[0]|((unsigned)p[1]<<8))>>((bit+zeros+1)&7);
-                    }else residual=bits>>(zeros+1);
-                    residual=((z+zeros)<<k)+(residual&((1u<<k)-1));
-                    bit+=zeros+1+k;
-                    sample=0;
+                unsigned entry=amb_pcm_root[16*book+(bits&15)], width_bits=4;
+                while(entry<128){
+                    bit+=width_bits;bits>>=width_bits;
+                    entry=amb_pcm_suffix[4*entry+(bits&3)];
+                    width_bits=2;
                 }
-                int pred=i?value[i-1]:128;
-                if(mode>=2 && i>lag){
-                    unsigned at=i-lag;
-                    int ref=value[at];
-                    ref+=((value[at-1]-ref)*(int)fraction+2)>>2;
-                    if(k!=8){
-                        pred=ref+((mode&1)?error:0);
-                        sample=pred+((int)(residual>>1)^-(int)(residual&1));
-                    }
-                    error=(int)sample-ref;
-                }else if(k!=8){
-                    if(mode==1 && i>=2)pred+=pred-value[i-2];
-                    sample=pred+((int)(residual>>1)^-(int)(residual&1));
-                }
-                value[i++]=(uint8_t)sample;
+                unsigned used=1+((entry>>4)&7), symbol=entry&15;
+                unsigned extra=symbol>=4?(symbol>>1)-1:0;
+                unsigned magnitude=((symbol-2*extra)<<extra)|((bits>>used)&((1u<<extra)-1));
+                bit+=used+extra;
+                int diff=(int)(magnitude>>1)^-(int)(magnitude&1);
+                if(i>=2 && slope<0)diff=-diff;
+                int pred=prev, ref=0;
+                if(mode>=2 && !lead){
+                    ref=value[i-lag];
+                    ref+=((value[i-lag-1]-ref)*(int)fraction+2)>>2;
+                    pred=ref+((mode&1)?error:0);
+                }else if(mode==1 && i>=2)pred+=slope;
+                prev2=prev;
+                value[i++]=(uint8_t)(pred+diff);
+                prev=value[i-1];
+                if(!lead)error=prev-ref;
             }while(i<limit);
         }
         b->bit=bit;b->fill=i;b->error=error;

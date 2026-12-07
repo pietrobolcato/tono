@@ -499,7 +499,7 @@ Set the shortest wait on this lane's clock.
 [longest_interval]
 Set the longest wait on this lane's clock.
 [bounded_or_endless_travel]
-Bounded retraces the journey around its starting sound. Endless continues into new chapters when it reaches the edge.
+SELECT picks a journey. Bounded limits travel. Endless keeps going. Throughline changes one sound at a time. Singers keep their lines and take turns up front.
 [sound_replacement_time]
 Set the time allowed for the old sound to fade.
 [release_or_crossfade]

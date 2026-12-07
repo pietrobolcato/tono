@@ -17,6 +17,8 @@
 
 A bassline can become a drum pattern. A piano phrase can find a different ending each time it comes around. Shape a sound with effects, write your own sequence, or let a favourite combination play for a while and hear where it goes. Each layer has its own voice, effects and sequencer.
 
+Throughline can hand a written part to a new instrument as a song travels. Use Orchestra for an eight-bar exchange between Auto players, or choose who answers whom in Reply Links. [0.99.5-opt controls and listening guide](docs/tono/releases/v0.99.5-opt.md)
+
 **[Play Tono in your browser](https://pietrobolcato.github.io/tono/)** · **[Get the firmware for free](https://github.com/pietrobolcato/tono/releases/latest)**
 
 The browser player runs an emulator. **Before flashing a physical FM-1**, make a whole-flash backup and confirm you can recover the device with its installed bootloader. If the firmware fails to start, the stock bootloader may require a USB_KEY for recovery. [Installation and recovery](docs/tono/INSTALL.md#m-vave-fm-1)
@@ -59,14 +61,14 @@ Explore the factory arrangements, Generate presets, A22 sound bank and sampled t
 
 ## Install on an FM-1
 
-Tono targets the **M-VAVE FM-1**. Release **v0.97-opt** recognises two flash chips for saving songs and settings. Check the flash ID reported by FM-SWITCH before writing.
+Tono targets the **M-VAVE FM-1**. Release **v0.99.5-opt** recognises two flash chips for saving songs and settings. Check the flash ID reported by FM-SWITCH before writing.
 
 | Flash chip | JEDEC ID |
 | --- | --- |
 | Puya P25Q80 | `0x856014` |
 | UCUN UC25HQ80 | `0xB36014` |
 
-1. Download the versioned **.fwsc** and **SHA256SUMS** from the same release. On macOS, run `shasum -a 256 tono-0.97-opt.fwsc` and compare the result with the entry for that file. [Release files and evidence](https://github.com/pietrobolcato/tono/releases/latest)
+1. Download the versioned **.fwsc** and **SHA256SUMS** from the same release. On macOS, run `shasum -a 256 tono-0.99.5-opt.fwsc` and compare the result with the entry for that file. [Release files and evidence](https://github.com/pietrobolcato/tono/releases/latest)
 2. In **FM-SWITCH**, make a whole-flash backup, keep a separate copy and export recordings you want to keep. Check your recovery route first. A stock M-VAVE bootloader can require a **USB_KEY** if the application fails to start. [FM-SWITCH](https://fm-1.drewr.dev/fm-switch/) · [Install and recover](docs/tono/INSTALL.md)
 3. Import the **.fwsc**. To keep songs and settings, leave **Start the new firmware fresh** unchecked. Confirm product **FM-1_967** and application writes within **0x04000–0x92FFF**. Stop if the product, flash ID or write range differs from the values above.
 4. Keep power and USB connected until verification finishes. After restart, check the version on the startup screen, play at low volume and recall a saved song.

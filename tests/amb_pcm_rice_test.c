@@ -12,10 +12,23 @@ static void verify(const uint8_t *data,const uint8_t *offsets,unsigned source,
                    unsigned period,unsigned length,uint64_t expected)
 {
     uint64_t hash=UINT64_C(14695981039346656037);
+    static uint8_t original[40000];
+    assert(length<=sizeof original);
     amb_pcm_invalidate(0);
-    for(unsigned i=0;i<length;i++)
-        hash=(hash^amb_rice_code(0,source,data,offsets,period,i))*UINT64_C(1099511628211);
+    for(unsigned i=0;i<length;i++){
+        original[i]=amb_rice_code(0,source,data,offsets,period,i);
+        hash=(hash^original[i])*UINT64_C(1099511628211);
+    }
     assert(hash==expected);
+    amb_pcm_invalidate(0);
+    for(unsigned i=length;i-->0;)
+        assert(amb_rice_code(0,source,data,offsets,period,i)==original[i]);
+    unsigned seed=7;
+    for(unsigned i=0;i<4096;i++){
+        seed=1664525u*seed+1013904223u;
+        unsigned at=seed%length;
+        assert(amb_rice_code(0,source,data,offsets,period,at)==original[at]);
+    }
 }
 #define CHECK(name,id,p,n,h) verify(amb_rice_##name,amb_rice_##name##_offsets,id,p,n,h)
 int main(void)

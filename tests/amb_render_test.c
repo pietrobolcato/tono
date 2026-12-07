@@ -289,7 +289,7 @@ int main(int argc,char **argv)
             for(unsigned v=0;v<variants;v++){
                 if(!view)amb_target(v);else ambr.fx=v;
                 unsigned leaves=amb_help_pages(0);
-                if(view==2 && page==2)assert(leaves==16);
+                if(view==2 && page==2)assert(leaves==17); /* Orchestra has its own Interplay leaf. */
                 for(ambr.help=1;ambr.help<=leaves;ambr.help++){
                     snprintf(name,sizeof name,"manual_%u_%u_%u_%u",view,page,v,ambr.help);
                     ar_frame(name,dir,!view || (view==2 && page==2) || (view==1 && (page==3 || page==0)));

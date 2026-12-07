@@ -4,6 +4,7 @@
 import io
 from amb_pcm_octets import SRC, assets
 from amb_pcm_pack import write_array
+from amb_pcm_codes import ResidualCodes, encode_residuals
 
 
 def block(samples, period):
@@ -43,24 +44,12 @@ def block(samples, period):
             costs.append(8*len(r))
             k = min(range(9), key=costs.__getitem__)
             cost += costs[k]
-            groups.append((k,r,j))
+            groups.append(k)
         if winner is None or cost < winner[0]:
             winner = (cost, mode, groups)
     _, mode, groups = winner
-    widths = sum(k << (4*j) for j,(k,r,start) in enumerate(groups))
-    packed = bytearray()
-    bits = count = 0
-    for j,(k,r,start) in enumerate(groups):
-        if k == 8:
-            bits |= int.from_bytes(bytes(samples[start:start+len(r)]),'little') << count
-            count += 8*len(r)
-            continue
-        for x in r:
-            count += x >> k
-            bits |= (1 | ((x % (1<<k))<<1)) << count
-            count += 1+k
-    packed.extend(bits.to_bytes((count+7)//8, 'little'))
-    return mode, widths, packed
+    widths = sum(k << (4*j) for j,k in enumerate(groups))
+    return mode, widths, list(encode_residuals(samples, mode, widths, period))
 
 
 def seek_index(offsets):
@@ -80,26 +69,33 @@ def main():
     # indices replace each five-byte header, without sharing sample history.
     first_headers = {}
     last_widths = {}
+    banks = {}
     for name, period, samples in assets(include_piano=True):
         if name not in ('tenor', 'piano', 'violin', 'cello', 'flute'):
             continue
-        data = bytearray()
-        offsets = []
+        blocks = banks[name] = []
         for start in range(0, len(samples), 256):
-            offsets.append(len(data))
             chunk = samples[start:start+256]
             chunk += [chunk[-1]] * (-len(chunk) % 8)
-            mode, widths, payload = block(chunk, period)
+            blocks.append(block(chunk, period))
+    codes = ResidualCodes(banks)
+    codes.write_tables(out)
+    for name, blocks in banks.items():
+        data = bytearray()
+        offsets = []
+        for mode, widths, tokens in blocks:
+            offsets.append(len(data))
+            payload = codes.encode(tokens)
             low = mode | ((widths & 0xffff) << 8)
             high = widths >> 16
             data.extend((first_headers.setdefault(low, len(first_headers)),
                          last_widths.setdefault(high, len(last_widths))))
             data.extend(payload)
-        data.extend(bytes(3))  # predictor bit lookahead
+        data.extend(bytes(4))  # predictor bit lookahead
         assert len(data) < 65536
         write_array(out, 'uint8_t', 'amb_rice_'+name+'_offsets', seek_index(offsets))
         write_array(out, 'uint8_t', 'amb_rice_'+name, data)
-        print(name, len(samples), len(data) + len(seek_index(offsets)), flush=True)
+        print(name, len(data) + len(seek_index(offsets)), flush=True)
     write_array(out, 'uint8_t', 'amb_rice_headers',
                 [byte for header in first_headers for byte in header.to_bytes(3, 'little')])
     write_array(out, 'uint16_t', 'amb_rice_upper', list(last_widths))

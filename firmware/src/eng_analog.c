@@ -162,6 +162,19 @@ static __attribute__((noinline)) void analog_ext(track_t *t, voice_t *v, int32_t
     v->s[2] = nst;
 }
 
+#if AMBPLUS
+/* Outside the two edge intervals the band-limited saw is exactly its ramp.
+ * Most bass and pad samples take this path; keep the edge calculation shared. */
+static inline __attribute__((always_inline)) int32_t an_saw_sample(uint32_t phase,uint32_t inc)
+{
+    int32_t ramp=(int32_t)(phase>>16)-32768;
+    if(inc<0x80000000u && phase+inc>=2u*inc)return ramp;
+    return osc_saw(phase,inc);
+}
+#else
+#define an_saw_sample osc_saw
+#endif
+
 static __attribute__((noinline)) void analog_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const vmod_t *m)
 {
     const int16_t *p = t->p;
@@ -184,23 +197,23 @@ static __attribute__((noinline)) void analog_render(track_t *t, voice_t *v, int3
         switch (wave) {
         case 1:
             a = osc_pulse(ph0, inc1, 0x80000000u);
-            b = osc_pulse(ph1, inc2, 0x80000000u);
+            b = m2 ? osc_pulse(ph1, inc2, 0x80000000u) : 0;
             break;
         case 2:
             a = osc_tri(ph0);
-            b = osc_tri(ph1);
+            b = m2 ? osc_tri(ph1) : 0;
             break;
         case 3:
             a = osc_sine(ph0);
-            b = osc_sine(ph1);
+            b = m2 ? osc_sine(ph1) : 0;
             break;
         case 4:
             a = osc_pulse(ph0, inc1, pw);
-            b = osc_pulse(ph1, inc2, pw);
+            b = m2 ? osc_pulse(ph1, inc2, pw) : 0;
             break;
         default:
-            a = osc_saw(ph0, inc1);
-            b = osc_saw(ph1, inc2);
+            a = an_saw_sample(ph0, inc1);
+            b = m2 ? an_saw_sample(ph1, inc2) : 0;
             break;
         }
         ph0 += inc1;
