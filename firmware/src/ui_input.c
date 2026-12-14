@@ -2605,7 +2605,13 @@ static void setup_title(void)
 static void setup_show(const char *what, const char *name)     /* "PRESS" / "TURN RIGHT", the control */
 {
     draw_text_box(0, 80, 240, &AF_S, what, T_MID, 1);
+#if AMBPLUS
+    /* Reuse Tono's title face. The calibration prompt was its only
+     * reference to the separate large JIANT alphabet. */
+    draw_text_box(0, 104, 240, &AF_M, name, T_THEME, 1);
+#else
     draw_text_box(0, 100, 240, &AF_L, name, T_THEME, 1);
+#endif
 }
 static void panel_setup(void)
 {
