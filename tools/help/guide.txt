@@ -30,7 +30,7 @@ Shape a note from its first attack to the tail after release. Try a longer attac
 Shape each percussion hit. Short hits leave room between steps.
 Trim the sample and soften its edges to avoid abrupt starts or stops.
 [lfo]
-HOME + LFO links the last control to LFO 1, then 2, in turn per layer. Press LFO to switch lanes. Raise depth to hear a link.
+HOME + LFO links a knob. Press LFO to switch lanes. The chain shows the lane and base. Read the live value below.
 Set a steady cycle or pick a new rate each cycle for this LFO. Press LFO to switch between LFO 1 and 2.
 [pattern]
 Build phrases from the chord and scale. SEQ opens your manual steps. REC captures the playing phrase and arms entry.
@@ -445,7 +445,7 @@ SIN rounds off each turn. TRI rises and falls evenly. SAW ramps then resets. SQR
 [cycles_per_second]
 Beat divisions follow tempo. Free rates use Hz: 1 Hz takes one second per cycle. Slower rates give a gradual sweep.
 [amount_of_modulation]
-Off stops this LFO. Raise depth to increase its effect on the destination.
+MIN and MAX estimate both lanes together. NOW follows the target. Try SQR above 50 for switches. Off stops this lane.
 [patch_fx_or_pattern]
 SELECT picks Basic, Instrument, Envelope, Filter, Drive, Space, Play, LFO, Macros, EQ, Pattern or Grain. Knob 4 picks a target within that group.
 [generated_hit_density]
@@ -473,7 +473,7 @@ Set how hard the note plays on this step.
 [choose_a_drum_voice]
 KICK, SNARE, HATS and PERC have independent rows of 16 hits. Choose a lane before toggling its steps.
 [enable_this_slot]
-Choose a hit or a rest for this step.
+Choose a hit or a rest. HOME + LFO links this lane.
 [layer_output_level]
 Set this layer's level in the whole mix.
 [fewer_notes_home_macro]
@@ -643,7 +643,7 @@ PRESETS browses lyrics. A pulsing REC applies the draft. HOME cancels. Try Suela
 Phrase: SELECT moves the cursor. K1 edits. OCT+ inserts. OCT- deletes. A lone hyphen holds the vowel.
 K2 picks Phrase, Song or Drift. Songs loop eight lines. Drift shows up to four lines ahead.
 K3 changes pronunciation. PRESETS picks words in that language.
-K4 Hold repeats the sung line. Turn left to continue. SELECT scrolls.
+K4 repeats a line. Left resumes. SELECT scrolls. HOME + LFO links Hold after REC.
 
 
 # Base sounds after PRIS in AMBO_PATCHES. Pad and Drone share these cards.

@@ -819,6 +819,7 @@ static uint32_t sy_gen_word(const track_t *t, sing_t *s, uint32_t lang, uint32_t
 
 #if AMBPLUS
 #include "amb_sung_verses.h"
+static int amb_line_hold(unsigned k);
 #endif
 
 /* the next word (or "-") of the lyric into s: its text, its syllables; 0 = none */
@@ -845,7 +846,7 @@ static int sy_word_next(const track_t *t, sing_t *s, uint32_t lang, uint32_t lyr
             txt = sw->verse;
             unsigned next = s->to + s->tl;
             if (!next || !txt[next]) {
-                if (!s->phr || !uta_hold[ti]) {
+                if (!s->phr || !amb_line_hold(ti)) {
                     s->tpl = uta_line_at(ti, uta_text_lang(lang, lyr), lyr & 3u, s->phr, sw->verse);
                     s->phr++;
                 }

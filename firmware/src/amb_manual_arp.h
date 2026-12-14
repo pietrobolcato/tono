@@ -70,8 +70,9 @@ static void amb_manual_arp_onset(unsigned k,unsigned pulse,unsigned speed)
     unsigned hits=chord?amount+2:1;
     run->countdown=run->interval=duration/hits;
     run->left=hits-1;run->hits=hits;run->anchor=note;run->velocity=velocity;run->slot=slot;
-    if(amb_acid(l) || (amb_mono_role(l) && l->drums[3])){
-        amb_acid_step(k,note,velocity,speed,(l->drums[3]>>slot)&1);
+    int slide=amb_slide(k,slot);
+    if(slide || amb_acid(l) || (amb_mono_role(l) && l->drums[3])){
+        amb_acid_step(k,note,velocity,speed,slide);
         if(chord)ambr.off[k]=run->interval;
     }else{amb_release(k);amb_note(k,note,velocity,run->interval);}
 }

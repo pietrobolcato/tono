@@ -29,7 +29,7 @@ The first page explains the screen. Other pages explain the assigned controls, t
 | EDIT / Sample | Source, Playback, Character and USB capture |
 | EDIT / Sound detail | Engine, Filter and Play controls. Drum kits also explain their individual voice levels |
 | EDIT / Envelope | Attack, decay, sustain and release, with separate explanations for drum hits and sample one-shots |
-| EDIT / LFO | Waveform, speed, depth and modulation destination |
+| EDIT / LFO | Wave, speed, depth and destination. MIN and MAX estimate the limits from both LFO depths. NOW shows the current value. Linked knobs show the LFO number or 1+2, the small base value and the larger moving value. Use HOME + LFO on a Manual drum Hit, Slide In or applied vocal Hold to modulate a switch. |
 | EDIT / LFO Rate | Fixed or random timing, rate limits and beat-synced durations |
 | EDIT / Pattern / Arp | Play the current song chord or use Held or Latch. The pitch display follows the source. Choose note order and octave range on the main page. Press EDIT for source, timing, gate and order. Press EDIT again to return. Up/Dn and Dn/Up turn around without repeating the ends. Random chooses a chord tone at each onset |
 | EDIT / Pattern | Automatic generation and manual steps, with pitched, drum, texture and mono editing behavior |
@@ -42,7 +42,7 @@ The first page explains the screen. Other pages explain the assigned controls, t
 | GLO / Master FX | Shared reverb, delay and tape, motion and warmth |
 | GLO / EQ | Low, middle and high bands and output trim for the master mix |
 | GLO / Theme | Studio Dark, Studio Light and Dial |
-| GLO / Travel | Forgotten Memory is the default for all factory songs. Turn SELECT left once for Long Journeys. It remembers the opening instruments, passes three notes to an available Auto player and brings the instruments back in turn. Guests take turns and later replies can follow the chord. The layer’s LFOs and effects stay live. With Patterns set to Rotate, Forgotten Memory avoids combining long rests. On HOME turn ALGORITHM right to advance or left to return early. K4 switches Auto on the Travel page. EDIT opens Timing |
+| GLO / Travel | Forgotten Memory is the default for all factory songs. Six marks track the stage. PHRASE shows the remembered notes and REPLY identifies who answers. Turn SELECT left once for Long Journeys. It remembers the opening instruments, passes three notes to an available Auto player and brings the instruments back in turn. Guests take turns and later replies can follow the chord. The layer’s LFOs and effects stay live. With Patterns set to Rotate, Forgotten Memory avoids combining long rests. On HOME turn ALGORITHM right to advance or left to return early. K4 switches Auto on the Travel page. EDIT opens Timing |
 | GLO / Travel Timing | Movement clock (up to 512 bars) and reach, pattern and layer-type changes, and Calm breaks. UNIT selects Off, Bars, Minutes or Hours. GAP MIN and GAP MAX set the interval, and STAY sets the duration. Bars reach 512. Toasts mark the start and end of each break |
 | SAVE | Turn SELECT through 32 slots. Underlines mark used slots. REC captures the song. If the slot is occupied, REC again replaces it and HOME cancels. QUEUED writes on STOP. |
 | Song preview | HANDOFF selects Recall, By layer or Thin & build. LENGTH sets the number of bars for the two gradual handoffs. The mix and tempo settle by the last bar, with harmony changing midway. REC confirms and HOME cancels a queued recall before the first downbeat |

@@ -133,6 +133,10 @@ On EDIT → LFO, SELECT jumps between categories and knob 4 browses destinations
 
 While editing a layer, turn a parameter knob and then hold **HOME** and tap **LFO** to open LFO with that parameter linked. For example, turn FREQ in Layer FX → Layer Filter, then press HOME + LFO to sweep that filter. Its frequency knob moves in 100 Hz steps above the 80 Hz minimum. Successful links alternate between LFO 1 and LFO 2 on that layer. The editor opens the assigned lane. Both lanes keep their waveform, rate and depth. Each layer remembers its own last knob edit until its sound is replaced or restored. If the last edited control has no LFO destination, the current destination stays selected and the screen shows a notice.
 
+**Read a linked knob.** A chain and **1**, **2** or **1+2** identify the active LFOs. The small value beside the chain is the base you edit. The larger value below follows the modulation. With both depths Off the knob shows only its base. On the LFO page **MIN** and **MAX** estimate the destination limits from the base and both depths. **NOW** follows the current value. The two waves can peak at different times, so you may never hear both extremes. A changing patch, envelope or mix can also move the sound beyond that estimate.
+
+**Try a switch.** On a Manual bass or lead step, turn K1 SLIDE IN, press **HOME + LFO**, choose SQR and raise DEPTH above 50. One half of the wave flips the saved state and the other keeps it. Try SIN for shorter windows. On Manual drums turn K3 HIT to link the selected lane. Slide and Hit act on each step as it plays. The knob previews the highlighted step at the current LFO phase. Your written pattern stays intact. In Sung Lyrics, apply Song or Drift first, then use **HOME + LFO** on HOLD. The voice checks Hold at each line ending. A pending lyric stays in the editor. Global switches, transport and layer locks remain manual.
+
 On HOME, hold HOME and tap GLO to switch Auto Travel on or off. The toast shows its new state. Your timing unit and interval are retained.
 
 GLO → TRAVEL uses knob 3 to switch between CROSSFADE (default) and RELEASE. TAIL TIME spans 0.25–30 seconds in quarter-second steps. Crossfade uses two existing mixer parts for outgoing releases. When both are occupied, further layers retain their releases on their original parts. Auto notifications show which layer changed, the previous and new role or sound, and the handoff used. Rhythm, phrase, interplay, Generate preset and travel changes have their own notifications. One shared FX section processes the mix. The mode is a device preference and the duration belongs to the piece.
@@ -266,7 +270,7 @@ Select a pitched layer and press SEQ to open Pattern. Press SEQ again to switch 
 
 Existing saved arps keep their original sound. A song saved with Arp and a variation together needs this firmware or later. For a copy that opens on an earlier Arp release, set Arp / Evolve to Off on each affected layer before saving.
 
-Turn an Arp knob and press **HOME + LFO** to assign it. In Auto this works for Mode, Speed (Steady timing), Order, Range, Source, Timing and Gate. In Manual it works for Mode, Style, Order, Range and Hits. Assignments alternate between the layer’s two LFOs. Raise DEPTH above Off and adjust RATE to hear the movement. The knob shows the saved centre value. Press LFO on its page to switch slots, or set a slot’s DEPTH to Off to bypass it.
+Turn an Arp knob and press **HOME + LFO** to assign it. In Auto this works for Mode, Speed (Steady timing), Order, Range, Source, Timing and Gate. In Manual it works for Mode, Style, Order, Range and Hits. Assignments alternate between the layer’s two LFOs. Raise DEPTH above Off and adjust RATE to hear the movement. A linked knob shows its base beside the chain and its live value below. Press LFO on its page to switch slots, or set a slot’s DEPTH to Off to bypass it.
 
 ## Saving and computer backups
 
