@@ -320,7 +320,10 @@ int main(void)
     for(unsigned i=0;i<FM1_NCOL;i++)
         assert(!(fm1_led[i] | fm1_led_dim[i] | fm1_led_breath[i] | fm1_led_mid[i] | fm1_led_hi[i]));
     song.playing=0;fm1_in.notes=0;
-    turn(EN_ALGO,4);assert(travel.wanted==4);
+    /* A fast turn advances one phrase in Forgotten Memory, even in Zen. */
+    assert(amb_journey_style()==WALK_REPRISE && reprise.stage==RP_HOME);
+    turn(EN_ALGO,4);
+    assert(ambr.zen && reprise.stage==RP_CALL && travel.wanted==2);
     press(B_SCL);assert(!ambr.zen_train && ambr.zen);
     press(B_SCL);assert(ambr.zen_train && ambr.zen);
     amb_prepare();trk[0].engine=trk[0].eng_req;trk[0].xf_on=0;
@@ -360,6 +363,12 @@ int main(void)
     press(B_HOME);assert(!ambr.zen && !ambr.view);
     amb_leds();
     assert(fm1_led[panel.btn[B_PLAY]>>3] & (1u<<(panel.btn[B_PLAY]&7)));
+    /* Long Journeys still follows the encoder distance directly. */
+    ui_power_on();amb_init();amb_walk_adjust(4,-1);
+    assert(!amb_journey_style() && !travel.wanted);
+    fm1_in.buttons|=1u<<panel.btn[B_HOME];frame();press(B_ARP);
+    fm1_in.buttons&=~(1u<<panel.btn[B_HOME]);frame();
+    turn(EN_ALGO,4);assert(ambr.zen && travel.wanted==4);
     puts("Zen LED blackout and restore, HOME controls, actual onset, decay, muted voice and exit PASS");
     return 0;
 }
