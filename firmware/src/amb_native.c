@@ -2455,6 +2455,7 @@ static int amb_valid(const amb_piece_t *p)
     return 1;
 }
 enum { AMB_EMPTY, AMB_SAVED, AMB_UNREADABLE };
+#include "amb_slot_marks.h"
 static uint8_t amb_slot_state[AMB_SLOTS],amb_save_slot;
 /* A label identifies a save destination, never a layer or a factory song.
  * Keep the on-panel draft independent of a snapshot waiting for STOP. */
@@ -2491,7 +2492,8 @@ static int amb_read_slot(unsigned slot)
     if(slot>=AMB_SLOTS)return -1;
     amb_tag_t *tag=&amb_tags[slot];
     int n=st_load_tag(amb_object(slot),&amb_pending_song,sizeof amb_pending_song,tag);
-    if(n<0 || tag->icon>8)memset(tag,0,sizeof *tag);
+    if(n<0)memset(tag,0,sizeof *tag);
+    if(tag->icon>AMB_SLOT_ICONS)tag->icon=0;
     for(unsigned i=0;i<7;i++)if(tag->ch[i]>=sizeof amb_letters-1)tag->ch[i]=0;
     memset(uta_pending,0,sizeof uta_pending);
     if(n>=(int)sizeof amb_pending && amb_pending.magic==AMB_MAGIC && amb_pending.version==AMB_VERSION)
@@ -3117,7 +3119,7 @@ static void amb_knob(unsigned knob,int delta)
         if(amb_save_slot==ambr.slot+1)return;
         if(!knob)amb_letter=amb_wrap((int)amb_letter+delta,7);
         else if(knob==1)amb_draft.ch[amb_letter]=amb_wrap(amb_draft.ch[amb_letter]+delta,sizeof amb_letters-1);
-        else if(knob==2)amb_draft.icon=amb_wrap(amb_draft.icon+delta,9);
+        else if(knob==2)amb_draft.icon=amb_wrap(amb_draft.icon+delta,AMB_SLOT_ICONS+1);
         else if(amb_slot_state[ambr.slot]==AMB_SAVED)amb_name_only=delta>0;
         ambr.overwrite=0;ambr.dirty=1;return;
     }
@@ -4042,7 +4044,7 @@ static const param_desc_t *amb_knob_value(unsigned knob,char *label,char *value)
         if(knob==3 && amb_slot_state[ambr.slot]==AMB_SAVED){
             str_cpy(label,"SAVE",16);str_cpy(value,amb_name_only?"Name only":"Song",24);
         }
-        if(knob==2){str_cpy(label,"ICON",16);str_cpy(value,amb_draft.icon?AMB_ROLE[amb_draft.icon-1]:"Off",24);}
+        if(knob==2){str_cpy(label,"ICON",16);str_cpy(value,amb_slot_icon_name(amb_draft.icon),24);}
         return 0;
     }
     if(uta_edit){
@@ -4507,9 +4509,11 @@ static void amb_role_symbol(int x,int y,unsigned role,uint16_t ink)
         {0x180,0x1c0,0x1e0,0x1f0,0x1f8,0x1f0,0x1e0,0x1c0,0x180}, /* sample */
         {0,0x00e,0x012,0x022,0x042,0x082,0xf02,0,0} /* lead */
     };
+    _Static_assert(NELEM(rows)==NELEM(AMB_ROLE),"one symbol per layer role");
+    const uint16_t *bits=role<NELEM(rows)?rows[role]:amb_slot_marks[role-NELEM(rows)].rows;
     for(int row=0;row<9;row++)
         for(int col=0;col<12;col++)
-            if(rows[role][row]&(1u<<(11-col)))cv_rect(x+col,y+row,1,1,ink);
+            if(bits[row]&(1u<<(11-col)))cv_rect(x+col,y+row,1,1,ink);
 }
 
 static void amb_slot_title(const amb_tag_t *tag,int y)

@@ -51,7 +51,7 @@ int main(void)
     press(B_HOME);press(B_SAVE);assert(!amb_draft.icon && !amb_draft.ch[0]);
     amb_knob(1,4);amb_knob(0,-1);amb_knob(1,-1);amb_knob(2,-1);
     amb_tag_t label=amb_draft;
-    assert(label.icon==8 && label.ch[6]);
+    assert(label.icon==48 && label.ch[6]);
     press(B_REC);press(B_REC);
     memset(amb_tags,0,sizeof amb_tags);amb_scan_slots();
     assert(!memcmp(&amb_tags[0],&label,sizeof label));
@@ -84,6 +84,36 @@ int main(void)
     amb_flash_fail=-1;amb_scan_slots();
     assert(!memcmp(&amb_tags[0],&renamed,sizeof renamed));
     assert(st_load(amb_object(0),check,sizeof check)==n && !memcmp(check,original,n));
+    /* Raw eight-byte labels from the initial build. Each of the original
+     * IDs must keep its name, its icon and the exact musical payload. */
+    static const char *old_names[]={"Off","PAD","DRONE","BELLS","BASS","DRUMS","TEXTURE","SAMPLE","LEAD"};
+    uint8_t raw[8]={1,2,3,4,5,6,37,0};
+    char key[16],value[24];
+    for(unsigned id=0;id<NELEM(old_names);id++){
+        raw[7]=id;
+        assert(!st_save_tag(amb_object(0),original,n,-1,raw));
+        assert(amb_read_slot(0)>0);
+        amb_slot_edit(0);amb_knob_value(2,key,value);
+        assert(!memcmp(&amb_draft,raw,sizeof raw) && !strcmp(value,old_names[id]));
+    }
+    /* Every new label survives Name only, storage and recall. An unknown
+     * icon from another build must leave valid characters intact. */
+    raw[7]=49;
+    assert(!st_save_tag(amb_object(0),original,n,-1,raw));
+    assert(amb_read_slot(0)>0 && !amb_tags[0].icon && !memcmp(&amb_tags[0],raw,7));
+    amb_slot_edit(0);
+    amb_knob(3,1);
+    for(unsigned id=1;id<=48;id++){
+        amb_knob(2,1);amb_knob_value(2,key,value);raw[7]=id;
+        assert(!strcmp(key,"ICON") && *value && strlen(value)<=7 && strcmp(value,"Off"));
+        assert(!memcmp(&amb_draft,raw,sizeof raw));
+        press(B_REC);
+        assert(!ambr.overwrite && !amb_save_slot);
+        assert(st_load_tag(amb_object(0),check,sizeof check,&label)==n);
+        assert(!memcmp(check,original,n) && !memcmp(&label,raw,sizeof raw));
+        assert(amb_recall(0) && !memcmp(&amb_tags[0],raw,sizeof raw));
+    }
+    amb_knob(2,1);assert(!amb_draft.icon);
     /* Pre-label headers and generic writes have all reserved bytes erased. */
     assert(!st_save(amb_object(0),original,n));
     amb_scan_slots();assert(!amb_tags[0].icon && !amb_tags[0].ch[0]);

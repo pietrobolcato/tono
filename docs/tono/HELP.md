@@ -84,7 +84,9 @@ Lower Choir and Upper Choir are original synthesized ensembles. Choose them from
 
 ## Saving and computer backups
 
-SAVE shows all 32 song slots in four rows. The title strip shows the selected slot's seven-character name. Move with K1, turn K2 for a letter, digit, space or dash, and K3 for an optional layer icon. An icon or underline marks an occupied slot. Turning SELECT discards draft changes. On an occupied slot K4 offers Song or Name only. Name only updates the label with REC while preserving the saved music. Song captures the current music with REC and asks for a second REC before replacing a slot. HOME cancels before confirmation. A confirmed save during playback stays queued until STOP even if you leave the page.
+SAVE shows all 32 song slots in four rows. The title strip shows the selected slot's seven-character name. Move with K1, turn K2 for a letter, digit, space or dash, and K3 for Off or one of 48 icons. Browse in groups of eight from the original layer symbols through music, sky, landscape, travel and signs. Turn left from Off for a check mark. An icon or underline marks an occupied slot. Turning SELECT discards draft changes. On an occupied slot K4 offers Song or Name only. Name only updates the label with REC while preserving the saved music. Song captures the current music with REC and asks for a second REC before replacing a slot. HOME cancels before confirmation. A confirmed save during playback stays queued until STOP even if you leave the page.
+
+An older build with eight icons hides names with newer icons. Use Name only to switch to Off or a layer symbol before downgrading to keep the label visible.
 
  One step left from slot 1 selects slot 32. Under PRESETS, SAVED shows the label and skips empty and unreadable slots. The original eight slots keep their numbers and songs. The four Generate recipe slots are separate. To back up the Tono slots together, make a whole-flash backup in FM-SWITCH. Over USB, Tono 0.95-opt supports device identification, preferences and the legacy JIANT archive. Edit steps and change layer sounds on Tono’s panel.
 

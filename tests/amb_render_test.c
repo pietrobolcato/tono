@@ -274,7 +274,24 @@ int main(int argc,char **argv)
     }
     ambr.help=0;amb_knob(3,1);ar_frame("slot_name_only",dir,1);
     amb_save_slot=32;ar_frame("slot_queued",dir,1);amb_save_slot=0;amb_slot_edit(31);
-    for(style=0;style<AMB_SLOTS;style++){ambr.slot=(uint8_t)style;ambr.overwrite=style%2;snprintf(name,sizeof name,"save_%u",style);ar_frame(name,dir,1);}
+    for(style=0;style<AMB_SLOTS;style++){amb_slot_edit(style);ambr.overwrite=style%2;snprintf(name,sizeof name,"save_%u",style);ar_frame(name,dir,1);}
+    /* Walk K3 end to end. Every mark must be distinct and appear
+     * uncut in both the selected grid cell and the seven-letter title. */
+    uint16_t symbols[AMB_SLOT_ICONS][9]={0};
+    amb_slot_edit(0);
+    for(unsigned icon=0;icon<AMB_SLOT_ICONS;icon++){
+        ar_frame("save_icon",dir,0);
+        for(unsigned y=0;y<9;y++)for(unsigned x=0;x<12;x++){
+            int pixel=swap16(host_screen[(64+y)*240+16+x])==ABG;
+            assert(pixel==(swap16(host_screen[(33+y)*240+15+x])==AQUEUE));
+            if(pixel)symbols[icon][y]|=1u<<x;
+        }
+        assert(memcmp(symbols[icon],(uint16_t[9]){0},sizeof symbols[icon]));
+        for(unsigned prev=0;prev<icon;prev++)
+            assert(memcmp(symbols[icon],symbols[prev],sizeof symbols[icon]));
+        amb_knob(2,1);
+    }
+    assert(!amb_draft.icon);
     amb_fixture_scene(7);ambr.view=4;ar_frame("ensemble",dir,1);
     ambr.view=0;ambr.help=1;
     assert(amb_screen_card(&amb.layer[0])==H_home+!!ambr.target);

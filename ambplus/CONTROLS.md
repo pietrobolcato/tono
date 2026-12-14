@@ -90,7 +90,9 @@ In TIMING knob 1 chooses Bars, Seconds, Minutes or Hours independently of AUTO. 
 
 ## What follows a saved song
 
-SAVE shows 32 song slots in four rows of eight. Turn SELECT to choose a destination. One step left from 1 wraps to 32. An icon or underline marks a used slot. The selected slot shows its draft name and icon in the title strip. K1 moves the underline through seven positions. K2 chooses a space, A–Z, 0–9 or a dash. K3 chooses Off or one of the eight layer symbols. These labels never change a layer's role. Changing slots discards unconfirmed edits.
+SAVE shows 32 song slots in four rows of eight. Turn SELECT to choose a destination. One step left from 1 wraps to 32. An icon or underline marks a used slot. The selected slot shows its draft name and icon in the title strip. K1 moves the underline through seven positions. K2 chooses a space, A–Z, 0–9 or a dash. K3 chooses Off or 48 icons in six groups of eight. The original layer symbols come first, followed by music, sky, landscape, travel and signs. Turn one click left from Off for a check mark. These labels leave the music unchanged. Changing slots discards unconfirmed edits.
+
+Earlier icons keep their meanings. Older builds with only eight icons hide the entire label when they encounter a newer icon. Before going back to one of those builds, use Name only to choose Off or a layer symbol if you want to keep the name visible.
 
 To label an existing song without replacing the music, turn K4 right to **Name only**, then press REC. The screen says RENAME. This preserves the stored song, including an embedded recording. With K4 set to **Song**, REC captures the current music and label. For an occupied or unreadable slot, press REC again to confirm replacement or HOME to cancel. Editing the draft disarms replacement. A QUEUED write completes on STOP, even if you leave SAVE. Wait for SONG SAVED or LABEL SAVED. Under HOME → PRESETS → SAVED, browse labels and press REC to recall. Empty and unreadable slots are skipped.
 
