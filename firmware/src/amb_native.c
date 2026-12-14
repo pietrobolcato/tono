@@ -82,9 +82,10 @@ typedef struct {
     struct {uint8_t enabled,style,order,amount;} manual_arp[4];
     uint8_t reply[4]; /* caller+1, Echo, next bar; zero defaults to independent */
 } amb_song_controls_t;
+enum { WALK_REPRISE=3 }; /* Stable saved ID, independent of panel order. */
 static const amb_song_controls_t amb_factory_controls={
     .tag='T',.schema=1,.flags=1, /* Train Ride */
-    .walk={1,16,32,4,0,2}
+    .walk={1,16,32,4,WALK_REPRISE,2}
 };
 static amb_song_controls_t amb_controls __attribute__((section(".pool")));
 static struct amb_melody_pass {
@@ -1123,8 +1124,8 @@ static void amb_stage_factory(unsigned scene)
         if(scene==AMB_SCENE_GLASS_LANDING)amb_pending_song.compact.trem[0]=(amb_trem_t){.rate=-49,.depth=78};
     }
     if(scene==AMB_SCENE_ANALOG_DAYS || scene==AMB_SCENE_ANALOG_WARM){
-        static const uint8_t chapters[]={WALK_BARS,4,16,32,1,2};
-        memcpy(amb_pending_song.compact.walk,chapters,sizeof chapters);
+        static const uint8_t analog_walk[]={WALK_BARS,4,16,32,WALK_REPRISE,2};
+        memcpy(amb_pending_song.compact.walk,analog_walk,sizeof analog_walk);
     }
 }
 #else
@@ -5124,12 +5125,44 @@ static void amb_draw(void)
                     cv_rect(12+27*tick,138,24,3,tick*calm.total<calm.remaining*8u?
                         (calm.active?amb_accent(1):TONO_ORANGE):ALINE);
             }else amb_text(12,121,!amb_calm_value(0)?"Off":!amb_walk_value(0)?"Auto off":"Waiting for downbeat",ADIM,30);
+        } else if(ambr.view==2 && ambr.page==6 && amb_journey_style()==WALK_REPRISE){
+            static const char *const action[]={
+                "Other players can echo this phrase.",
+                "New sounds enter in turn.",
+                "Another player can echo the notes.",
+                "The parts build together.",
+                "The rhythm softens.",
+                "The opening sounds come back."
+            };
+            unsigned phase=travel.ready?reprise.stage:RP_HOME;
+            cv_text(12,53,&AF_M,amb_walk_styles[WALK_REPRISE],AINK);
+            for(i=0;i<NELEM(reprise_names);i++)
+                cv_rect(12+36*i,76,32,3,i==phase?amb_primary_accent():ALINE);
+            amb_text(12,87,reprise_names[phase],AINK,14);
+            amb_number(199,87,phase+1,AINK);amb_text(208,87,"/ 6",ADIM,3);
+            int learned=travel.ready && reprise.cell.count;
+            if(!learned && !phase){
+                amb_text(12,105,"Players echo three opening notes.",AINK,36);
+                amb_text(12,121,"The opening sounds return later.",ADIM,36);
+            }else{
+                amb_text(12,105,travel.paused?"Turn ALGORITHM on HOME to move.":action[phase],AINK,36);
+                if(learned){
+                    amb_text(12,123,"PHRASE",ADIM,8);
+                    for(i=0;i<3;i++){
+                        unsigned n=reprise.cell.notes[i];
+                        str_cpy(b,N_NOTE[n%12],6);fmt_int(b+str_len(b),n/12-1);
+                        amb_text(62+30*i,123,b,AINK,4);
+                    }
+                    if(reprise.player && song.playing && !travel.paused){
+                        amb_text(161,123,"REPLY  L",ADIM,8);amb_number(211,123,reprise.player,AINK);
+                    }
+                }else amb_text(12,123,"Waiting for three notes",ADIM,28);
+            }
         } else if(ambr.view==2 && ambr.page>=6){
             static const char *const hints[][2]={
                 {"Drift darker or brighter.", "Travel farther to swap patches."},
                 {"Every 4 steps, one patch changes.", "Three layers keep their sounds."},
-                {"Every 3 steps, keep one patch.", "The others swap on downbeats."},
-                {"Pass a phrase. Come home.", "HOME: ALGORITHM left returns."}
+                {"Every 3 steps, keep one patch.", "The others swap on downbeats."}
             };
             int timing=ambr.page==7;
             amb_text(12,58,timing?"TIMING":"JOURNEY",ADIM,20);
@@ -5153,8 +5186,6 @@ static void amb_draw(void)
                     timing_tab==1?(amb_lane_value(0,0)==2?"Random generator preset":"Rotate rhythm, phrase, interplay"):"Change one layer type";
             }
             if(!timing)status=amb_lane_value(1,0)?"Layer types can change":"Layer types stay fixed";
-            if(!timing && amb_journey_style()==WALK_REPRISE && !travel.paused)
-                status=reprise_names[travel.ready?reprise.stage:0];
             amb_text(12,129,status,AINK,36);
         } else if(ambr.view==2 && ambr.page==4) {
             amb_eq_plot(amb.eq,0);

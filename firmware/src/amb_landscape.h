@@ -340,7 +340,7 @@ static void amb_change_role(void)
         }
     }
 }
-/* Keep a line running while another one rests. During Giga Memory
+/* Keep a line running while another one rests. During Forgotten Memory
  * change one family at a time, without multiplying long shared rests.
  * Explicit Generate choices and whole recipes keep their own silences. */
 static unsigned reprise_pattern(unsigned f,unsigned previous)

@@ -1,8 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Travel control encodings are shared by both generations of song saves. */
 enum { WALK_OFF, WALK_BARS, WALK_SECONDS, WALK_SECONDS_OFF, WALK_MINUTES, WALK_HOURS };
-enum { WALK_REPRISE=3 };
-static const char *const amb_walk_styles[]={"Long Journeys","New Chapters","Branching Paths","Giga Memory"};
+static const char *const amb_walk_styles[]={"Long Journeys","New Chapters","Branching Paths","Forgotten Memory"};
 /* Keep the stored style IDs, including 3 for songs saved with Throughline. */
 static const uint8_t amb_walk_order[]={0,WALK_REPRISE,1,2};
 _Static_assert(NELEM(amb_walk_order)==NELEM(amb_walk_styles),"journey order");

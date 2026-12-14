@@ -46,7 +46,9 @@ static void check_auto_off(void)
 }
 int main(void){
     memset(amb_nor,255,sizeof amb_nor);ui_power_on();amb_init();
-    press(B_GLO);press(B_SCL);press(B_EDIT);
+    /* Stress frequent role rotation in Long Journeys. Forgotten Memory
+     * deliberately waits for Gathering and protects written parts. */
+    press(B_GLO);press(B_SCL);turn(EN_SELECT,-1);assert(!amb_journey_style());press(B_EDIT);
     turn(EN_SELECT,1);assert(timing_tab==1);
     assert(amb_lane_value(0,1)==LANE_FOLLOW);
     turn(EN_K1,1);assert(amb_vary_patterns() && amb_lane_value(0,1)==LANE_FOLLOW);

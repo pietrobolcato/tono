@@ -5,18 +5,27 @@
 int main(void)
 {
     memset(amb_nor,255,sizeof amb_nor);ui_power_on();amb_init();ambr.view=0;
+    assert(amb_journey_style()==WALK_REPRISE && amb_factory_controls.walk[4]==WALK_REPRISE);
+    for(unsigned i=0;i<AMB_PICKER_SONGS;i++){
+        unsigned scene=i<2?AMB_SCENE_GARDEN+i:i-2+AMB_SCENE_LAST_TRAM;
+        amb_stage_factory(scene);
+        assert(amb_pending_song.compact.walk[4]==WALK_REPRISE);
+    }
     amb_fixture_scene(AMB_SCENE_GARDEN);
     press(B_GLO);press(B_SCL);assert(ambr.page==6);
+    assert(amb_journey_style()==WALK_REPRISE);
+    turn(EN_SELECT,-1);assert(amb_journey_style()==0);
     /* Panel order differs from permanent on-flash IDs. */
     turn(EN_SELECT,1);assert(amb_journey_style()==WALK_REPRISE && amb_walk_config()[4]==3);
-    assert(!strcmp(amb_walk_styles[amb_journey_style()],"Giga Memory"));
+    assert(!strcmp(amb_walk_styles[amb_journey_style()],"Forgotten Memory"));
     turn(EN_SELECT,1);assert(amb_journey_style()==1);
     turn(EN_SELECT,1);assert(amb_journey_style()==2);
     turn(EN_SELECT,1);assert(amb_journey_style()==0);
     turn(EN_SELECT,-1);assert(amb_journey_style()==2);
     turn(EN_SELECT,-2);assert(amb_journey_style()==WALK_REPRISE);
     ambr.view=3;ambr.slot=0;amb_save();assert(amb_occupied(0));
-    amb_fixture_scene(AMB_SCENE_LAST_TRAM);assert(amb_journey_style()==0);
+    amb_fixture_scene(AMB_SCENE_LAST_TRAM);assert(amb_journey_style()==WALK_REPRISE);
+    amb_walk_adjust(4,-1);assert(amb_journey_style()==0);
     assert(amb_stage_slot(0));amb_install(&amb_pending);
     assert(amb_journey_style()==WALK_REPRISE);
     for(unsigned role=0;role<8;role++){
@@ -186,5 +195,5 @@ int main(void)
     reprise.home[1]=AMB_ACID_PHRASE;
     amb_pattern_tick();assert(amb.policy.active[1]==AMB_ACID_PHRASE);
     reprise.home[1]=7;amb_pattern_tick();assert(amb.policy.active[1]!=7);
-    puts("Giga Memory panel, save, legacy travel, all starting banks, protected edits and voice scores PASS");
+    puts("Forgotten Memory panel, save, legacy travel, all starting banks, protected edits and voice scores PASS");
 }

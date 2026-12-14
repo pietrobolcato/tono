@@ -5,7 +5,7 @@ int main(void)
 {
     memset(amb_nor,255,sizeof amb_nor);ui_power_on();amb_init();
     assert(amb_walk_value(0)==WALK_BARS && amb_walk_value(1)==16 && amb_walk_value(2)==32 && amb_walk_value(3)==4);
-    assert(amb_journey_style()==0 && amb_endless() && amb_crossfade() && amb.release_ms==6000);
+    assert(amb_journey_style()==WALK_REPRISE && amb_endless() && amb_crossfade() && amb.release_ms==6000);
     assert(!amb_lane_value(0,0) && !amb_lane_value(1,0));
     for(int n=0;n<2;n++){
         btn_down(B_HOME);frame();press(B_GLO);btn_up(B_HOME);frame();

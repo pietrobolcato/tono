@@ -17,7 +17,7 @@
 
 A bassline can become a drum pattern. A piano phrase can find a different ending each time it comes around. Shape a sound with effects, write your own sequence, or let a favourite combination play for a while and hear where it goes. Each layer has its own voice, effects and sequencer.
 
-In this preview, [Giga Memory](ambplus/CONTROLS.md) replaces Throughline. It lets another instrument pick up three notes from the opening, then brings the first players back one at a time. On GLO → Travel, turn SELECT one step right from Long Journeys. Use Orchestra for an eight-bar exchange between Auto players, or choose who answers whom in Reply Links. [0.99.5-opt controls and listening guide](docs/tono/releases/v0.99.5-opt.md)
+In this preview, [Forgotten Memory](ambplus/CONTROLS.md) replaces Throughline. It lets another instrument pick up three notes from the opening, then brings the first players back one at a time. It’s the default on a fresh start and in every factory song. In GLO → Travel, turn SELECT one step left for Long Journeys. Use Orchestra for an eight-bar exchange between Auto players, or choose who answers whom in Reply Links. [0.99.5-opt controls and listening guide](docs/tono/releases/v0.99.5-opt.md)
 
 **[Play Tono in your browser](https://pietrobolcato.github.io/tono/)** · **[Get the firmware for free](https://github.com/pietrobolcato/tono/releases/latest)**
 

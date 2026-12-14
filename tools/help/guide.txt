@@ -54,7 +54,7 @@ Set how strongly each aspect of the piece drifts. The interval spaces automatic 
 Set the root, available notes and tempo for generated parts. Changing scale replaces the note pool.
 Rhythm sets when notes land, phrase sets their path and interplay sets who plays together. Orchestra passes a motif between Auto players and resolves in bar eight. Styles change every four bars.
 Turn SELECT for Dial, Studio Dark or Studio Light. Dial uses dark markings on a light face. Studio themes colour-code layers.
-Choose how the song changes as you travel. Tail time and handoff shape the switch between sounds.
+SELECT picks a journey. Forgotten Memory remembers three notes. Other players can echo them before the opening sounds come back.
 [masterfx]
 Set the shared room for all reverb sends. Size changes its space and damping softens its tail.
 Set the shared repeats. Time spaces the echoes and feedback determines how long they continue.
@@ -491,7 +491,7 @@ Set the longest wait before another move.
 [farthest_destination]
 Limit the distance to a new destination.
 [enable_this_lane]
-On lets layer types change. Rotate changes one family. Giga Memory can bring back the opening groove. Preset picks a whole recipe. Off pauses this lane.
+On lets layer types change. Rotate changes one family. Forgotten Memory can restore the groove. Preset picks a whole recipe. Off pauses this lane.
 [follow_journey_or_set_interval]
 Follow Travel fires with a travel move. Bars track tempo. Seconds, minutes and hours use elapsed time between MIN and MAX.
 [shortest_interval]
@@ -499,7 +499,7 @@ Set the shortest wait on this lane's clock.
 [longest_interval]
 Set the longest wait on this lane's clock.
 [bounded_or_endless_travel]
-Bounded limits travel. Turn SELECT right from Long Journeys for Giga Memory. Guests answer in turn. On HOME turn ALGORITHM left for an early return.
+Bounded limits the distance. Endless keeps moving. In Forgotten Memory, turn ALGORITHM on HOME. Right advances a stage. Left brings the opening back.
 [sound_replacement_time]
 Set the time allowed for the old sound to fade.
 [release_or_crossfade]

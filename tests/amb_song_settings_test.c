@@ -226,12 +226,13 @@ int main(void)
     assert(!st_save(amb_object(6),&amb_saved_song,sizeof amb_saved_song));
     assert(!amb_recall(6) && amb_bar_octave[0]==2 && ambr.zen_train);
     song.playing=0;recall_factory(AMB_SCENE_ANALOG_DAYS);
-    assert(amb_journey_style()==1 && amb_walk_value(0)==WALK_BARS);
-    amb_walk_adjust(4,1);ambr.slot=7;amb_save();
+    assert(amb_journey_style()==WALK_REPRISE && amb_walk_value(0)==WALK_BARS && amb_walk_value(1)==4);
+    amb_walk_adjust(4,2);ambr.slot=7;amb_save();
     recall_factory(AMB_SCENE_GARDEN);check_defaults();
+    amb_walk_adjust(4,-1);
     song.playing=1;recall_factory(AMB_SCENE_ANALOG_DAYS);
     assert(amb_pending_ready && amb_journey_style()==0);
-    ambr.step=16;amb_step();assert(amb_journey_style()==1);
+    ambr.step=16;amb_step();assert(amb_journey_style()==WALK_REPRISE);
     song.playing=0;assert(amb_recall(7) && amb_journey_style()==2);
     puts("PASS song-specific controls, gains, all 4 layers, factory defaults, queued/cold recall, independent theme, old raw saves and maximum-length takes.");
 }
