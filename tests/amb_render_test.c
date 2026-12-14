@@ -466,5 +466,30 @@ int main(int argc,char **argv)
         for(unsigned i=0;i<ar_n;i++)shown|=!strcmp(ar_boxes[i].s,"LAYER GAIN 100%");
         assert(shown);
     }
+    /* Exercise the busiest real-time readouts, including the longest
+     * pitch spellings and two LFOs sharing a single destination. */
+    for(unsigned theme=0;theme<THEME_COUNT;theme++){
+        song.playing=0;amb_fixture_scene(AMB_SCENE_GARDEN);
+        amb_theme_turn((int)theme-(int)amb_theme());ambr.notice[0]=0;
+        ambr.view=2;ambr.page=6;ambr.bank=0;ambr.help=0;
+        travel.ready=1;travel.paused=0;song.playing=1;
+        reprise.cell.count=3;reprise.player=4;
+        for(unsigned i=0;i<3;i++)reprise.cell.notes[i]=61+12*i;
+        for(unsigned i=0;i<NELEM(reprise_names);i++){
+            reprise.stage=i;ar_frame("memory_phrase",dir,0);
+        }
+        ambr.view=0;ambr.page=0;amb_target(1);ambr.edit_layer=0;
+        amb.layer[0].lfo_dest=amb_controls.second[0].dest=ROUTE_HOME_DENSITY;
+        amb.layer[0].lfo_depth=amb_controls.second[0].depth=96;
+        ar_frame("dual_link",dir,0);
+        ambr.view=1;ambr.page=3;ar_frame("linked_range",dir,0);
+        ambr.page=4;ambr.bank=2;amb.layer[0].generated=0;
+        amb_controls.manual_arp[0].enabled=2;amb_controls.melody[0]=0x7d;
+        ar_frame("arp_evolve",dir,0);
+        for(unsigned h=1;h<=amb_help_pages(0);h++){
+            ambr.help=h;ar_frame("arp_source_guide",dir,0);
+        }
+        ambr.help=0;
+    }
     printf("Tono native bitmap audit: %u frames, %u clipping/bounds/overlap findings\n",ar_frames,ar_bad);return ar_bad?1:0;
 }
