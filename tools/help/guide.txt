@@ -73,8 +73,8 @@ Longest gap. Choose up to 512 bars, 128 minutes or 128 hours. Each gap is picked
 How long the calm recipe plays before returning. Choose 4 to 512 bars or 1 to 128 minutes or hours. Manual layer patterns keep playing.
 [modal]
 PRESETS picks a song. SELECT jumps to the first in each group. SAVED skips empty slots. Set HANDOFF and LENGTH. REC recalls. HOME cancels before it starts.
-Save the song to a user slot. During play it writes at STOP. A whole-flash backup in FM-SWITCH includes these slots.
-This slot holds a song. REC replaces it. HOME keeps it.
+SELECT picks slots 1 to 32. Underlines mark used slots. REC saves. During play it queues the write for STOP. Back up all slots with a whole-flash backup in FM-SWITCH.
+This slot holds data. REC replaces it. HOME keeps it.
 Restore this layer's sound, mix and pattern from the last loaded piece. Other layers keep playing.
 Keep the role to change its sound, or replace the role and start an automatic pattern. During play the change lands next bar.
 REC applies these page settings together.
@@ -499,7 +499,7 @@ Set the shortest wait on this lane's clock.
 [longest_interval]
 Set the longest wait on this lane's clock.
 [bounded_or_endless_travel]
-SELECT picks a journey. Bounded limits travel. Reprise passes a phrase to an Auto player, then brings the opening sounds back. On HOME turn ALGORITHM left to return early.
+Bounded limits travel. Turn SELECT right from Long Journeys for Reprise. A player answers, then the opening sounds return. On HOME turn ALGORITHM left to return early.
 [sound_replacement_time]
 Set the time allowed for the old sound to fade.
 [release_or_crossfade]

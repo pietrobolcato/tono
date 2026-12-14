@@ -9,7 +9,7 @@
 #define AMB_LAYERS 4u
 #define AMB_CHANT 5u
 #define AMB_ARP 6u
-#define AMB_SLOTS 8u
+#define AMB_SLOTS 32u
 #define AMB_MAX_TAIL_MS 30000
 #define AMB_SAMPLE_ROLE 6u
 
@@ -2343,10 +2343,15 @@ static __attribute__((noinline)) void amb_layer_process(unsigned k,int32_t *b,ui
         amb_eq_channel(buf,n,&low[k][c],&high[k][c],g[k]);
     }
 }
-/* Uses existing project A/B pairs: 0x97000..0x9efff, 0xa0000..0xa7fff.
+/* Uses existing project A/B pairs: 0x97000..0x9efff, 0xa0000..0xd7fff.
  * No new sector, bootloader or reserved/save-bound change. Legacy payloads
  * are occupied and guarded, never silently migrated or erased. */
-static uint32_t amb_object(unsigned slot) { return slot<4?OBJ_PROJECT0+slot:OBJ_SONG1+slot-4; }
+_Static_assert(AMB_SLOTS==4+OBJ_COUNT-OBJ_SONG1,"use only existing project and song pairs");
+static uint32_t amb_object(unsigned slot)
+{
+    if(slot>=AMB_SLOTS)return OBJ_COUNT;
+    return slot<4?OBJ_PROJECT0+slot:OBJ_SONG1+slot-4;
+}
 static int amb_occupied(unsigned slot)
 {
     st_hdr_t h;
@@ -3705,7 +3710,7 @@ static void amb_input(void)
         else if(ambr.proposal!=255){ /* ALGORITHM owns this proposal until REC or navigation. */ }
         else if(ambr.view==0) amb_target(amb_wrap(ambr.target+sel,5));
         else if(ambr.view==4 || amb_reply_page())ensemble_row=(uint8_t)amb_wrap(ensemble_row+sel,4);
-        else if(ambr.view==3) {ambr.slot=(uint8_t)amb_wrap(ambr.slot+sel,8);ambr.overwrite=0;}
+        else if(ambr.view==3) {ambr.slot=(uint8_t)amb_wrap(ambr.slot+sel,AMB_SLOTS);ambr.overwrite=0;}
         else if(ambr.view==1) {
             amb_layer_t *l=&amb.layer[ambr.edit_layer];
             if(ambr.page==1) {
@@ -4751,8 +4756,8 @@ static void amb_draw(void)
     if(home_header)amb_draw_home_status();
     else{
         if(ambr.view<4 && !ambr.help){
-            amb_number(146,8,ambr.view==0?ambr.target+1:ambr.view==3?ambr.slot+1:ambr.view==2?amb_global_index(ambr.page)+1:ambr.page+1,AINK);
-            amb_text(155,8,ambr.view==0?"/5":ambr.view==3?"/8":ambr.view==2?"/6":"/7",AINK,3);
+            amb_number(ambr.view==3?(ambr.slot<9?140:132):146,8,ambr.view==0?ambr.target+1:ambr.view==3?ambr.slot+1:ambr.view==2?amb_global_index(ambr.page)+1:ambr.page+1,AINK);
+            amb_text(ambr.view==3?149:155,8,ambr.view==0?"/5":ambr.view==3?"/32":ambr.view==2?"/6":"/7",AINK,3);
         }
         amb_text(177,8,song.playing?">":"-",song.playing?TONO_ORANGE:ADIM,1);amb_number(188,8,amb.global[G_BPM],AINK);amb_text(211,8,"BPM",ADIM,3);
     }
@@ -5159,10 +5164,16 @@ static void amb_draw(void)
                 amb_text(17,y+6,theme_names[theme],AINK,32);
             }
         } else if(ambr.view==3) {
-            amb_text(12,62,"SLOT",ADIM,6);amb_number(49,62,ambr.slot+1,AINK);
-            cv_text(12,79,&AF_M,amb_slot_state[ambr.slot]==AMB_SAVED?"SAVED":amb_slot_state[ambr.slot]==AMB_EMPTY?"EMPTY":"UNREADABLE",AQUEUE);
-            for(i=0;i<8;i++){int x=13+i*27;cv_rect(x,105,22,6,i==ambr.slot?AQUEUE:amb_slot_state[i]==AMB_SAVED?AINK:ALINE);}
-            amb_text(12,125,amb_save_slot?"CAPTURED - WRITES ON STOP":ambr.overwrite?"OVERWRITE ARMED":"DESTINATION READY",ambr.overwrite?AQUEUE:ADIM,32);
+            for(i=0;i<AMB_SLOTS;i++){
+                int x=9+28*(i%8),y=53+23*(i/8),selected=i==ambr.slot;
+                unsigned state=amb_slot_state[i];
+                cv_bg=selected?AINK:ASEL;
+                cv_rect(x,y,26,20,cv_bg);
+                amb_number(x+(i<9?9:5),y+5,i+1,selected?ABG:state==AMB_EMPTY?ADIM:AINK);
+                if(state!=AMB_EMPTY || i+1==amb_save_slot)
+                    cv_rect(x,y+17,26,3,selected || i+1==amb_save_slot?TONO_ORANGE:state==AMB_SAVED?AINK:AQUEUE);
+            }
+            cv_bg=ABG;
         }
     }
     if(ambr.evolve_open && !ambr.help){
@@ -5278,13 +5289,10 @@ static void amb_draw(void)
     }
     if(ambr.help || proposal)goto finish_footer;
     if(ambr.view==3) {
-        for(i=0;i<8;i++){
-            int x=11+i*28;unsigned selected=i==ambr.slot;
-            cv_bg=selected?AINK:ASEL;
-            cv_rect(x,15,22,24,cv_bg);
-            amb_number(x+7,23,i+1,selected?ABG:AINK);
-            if(selected)cv_rect(x,41,22,3,TONO_ORANGE);
-        }
+        unsigned state=amb_slot_state[ambr.slot];
+        amb_text(12,10,"SLOT",ADIM,6);amb_number(49,10,ambr.slot+1,AINK);
+        cv_text(82,5,&AF_M,amb_save_slot==ambr.slot+1?"QUEUED":state==AMB_SAVED?"SAVED":state==AMB_EMPTY?"EMPTY":"UNREADABLE",AQUEUE);
+        amb_text(12,32,amb_save_slot?"CAPTURED - WRITES ON STOP":ambr.overwrite?"OVERWRITE ARMED":"DESTINATION READY",ambr.overwrite?AQUEUE:ADIM,32);
     }else if(!(ambr.view==2 && ambr.page==5))for(unsigned divider=1,k=0;k<4;k++) {
         char label[16]={0},value[24]={0};amb_knob_value(k,label,value);if(!label[0])continue;cv_bg=ABG;
         int width=amb_melody_editor() && !amb_controls.manual_arp[ambr.edit_layer].enabled?76:57;

@@ -24,14 +24,14 @@ static int st_read(uint32_t off,void *dst,uint32_t n)
 { assert(off+n<=sizeof amb_nor);memcpy(dst,amb_nor+off,n);return 0; }
 static int st_erase(uint32_t off)
 {
-    assert((off>=0x97000 && off<0x9f000) || (off>=0xa0000 && off<0xa8000));
+    assert((off>=0x97000 && off<0x9f000) || (off>=0xa0000 && off<0xd8000));
     if(amb_flash_fail==0)return -1;if(amb_flash_fail>0)amb_flash_fail--;
     memset(amb_nor+off,255,4096);amb_writes++;return 0;
 }
 static int st_prog(uint32_t off,const void *src,uint32_t n)
 {
     const uint8_t *p=src;unsigned i;
-    assert((off>=0x97000 && off+n<=0x9f000) || (off>=0xa0000 && off+n<=0xa8000));
+    assert((off>=0x97000 && off+n<=0x9f000) || (off>=0xa0000 && off+n<=0xd8000));
     if(amb_flash_fail==0)return -1;if(amb_flash_fail>0)amb_flash_fail--;
     for(i=0;i<n;i++)amb_nor[off+i]&=p[i];return 0;
 }
@@ -202,8 +202,8 @@ int AMB_MAIN(int argc,char **argv)
     assert(!amb_save_slot && amb_writes==writes_before+1 && amb_slot_state[1]==AMB_SAVED);
     assert(amb_recall(1) && amb.master==555);
     printf("Song library: validated occupancy, skip unreadable slots, live snapshot and stop-time commit PASS\n");
-    for(i=1;i<8;i++) {ambr.slot=(uint8_t)i;ambr.overwrite=0;amb_save();if(ambr.overwrite)amb_save();assert(amb_occupied(i));}
-    for(i=0;i<8;i++) assert(amb_recall(i));
+    for(i=1;i<AMB_SLOTS;i++) {ambr.slot=(uint8_t)i;ambr.overwrite=0;amb_save();if(ambr.overwrite)amb_save();assert(amb_occupied(i));}
+    for(i=0;i<AMB_SLOTS;i++) assert(amb_recall(i));
     amb.magic=0;assert(!amb_valid(&amb));amb=before;
     amb_fixture_scene(AMB_SCENE_GARDEN);ambr.view=0;
     for(i=0;ambr.piece_preview!=AMB_SCENE_INN;i++){
@@ -297,6 +297,6 @@ int AMB_MAIN(int argc,char **argv)
     if(argc>1)f=fopen(argv[1],"wb");
     check_page_presets();
     if(f) {amb_fixture_scene(0);seq_start();wav_hdr(f,FS*20);for(i=0;i<FS*20u/CTL;i++){mix_block(out,CTL);amb_output(out,CTL);for(k=0;k<CTL;k++)wav_put(f,out[k*2],out[k*2+1]);}fclose(f);seq_stop();}
-    puts("AMB+ native: controls/roles/pages/recording/non-destructive generation/8-slot A-B recovery/factory catalog DSP PASS");
+    puts("AMB+ native: controls/roles/pages/recording/non-destructive generation/32-slot A-B recovery/factory catalog DSP PASS");
     return 0;
 }

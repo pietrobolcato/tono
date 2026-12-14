@@ -42,9 +42,9 @@ The first page explains the screen. Other pages explain the assigned controls, t
 | GLO / Master FX | Shared reverb, delay and tape, motion and warmth |
 | GLO / EQ | Low, middle and high bands and output trim for the master mix |
 | GLO / Theme | Studio Dark, Studio Light and Dial |
-| GLO / Travel | Turn SELECT to choose Reprise. It remembers the opening instruments, passes three notes to an available Auto player and brings the instruments back in turn. The layer’s LFOs and effects stay live. On HOME turn ALGORITHM right to advance or left to return early. K4 switches Auto on the Travel page. EDIT opens Timing |
+| GLO / Travel | Turn SELECT one step right from Long Journeys for Reprise. It remembers the opening instruments, passes three notes to an available Auto player and brings the instruments back in turn. The layer’s LFOs and effects stay live. On HOME turn ALGORITHM right to advance or left to return early. K4 switches Auto on the Travel page. EDIT opens Timing |
 | GLO / Travel Timing | Movement clock (up to 512 bars) and reach, pattern and layer-type changes, and Calm breaks. UNIT selects Off, Bars, Minutes or Hours. GAP MIN and GAP MAX set the interval, and STAY sets the duration. Bars reach 512. Toasts mark the start and end of each break |
-| SAVE | Choose a user slot, capture a song and confirm replacement if a song already occupies the slot |
+| SAVE | Turn SELECT through 32 slots. Underlines mark used slots. REC captures the song. If the slot is occupied, REC again replaces it and HOME cancels. QUEUED writes on STOP. |
 | Song preview | HANDOFF selects Recall, By layer or Thin & build. LENGTH sets the number of bars for the two gradual handoffs. The mix and tempo settle by the last bar, with harmony changing midway. REC confirms and HOME cancels a queued recall before the first downbeat |
 | Preset and Generate dialogs | Browse, apply or store a page preset or Generate recipe |
 | Chord, Role and Sound proposals | Confirm what changes in the harmony, layer role or patch and when it takes effect |
@@ -78,7 +78,7 @@ Lower Choir and Upper Choir are original synthesized ensembles. Choose them from
 
 ## Saving and computer backups
 
-SAVE writes a song to a user slot. To back up the Tono slots together, make a whole-flash backup in FM-SWITCH. Over USB, Tono 0.95-opt supports device identification, preferences and the legacy JIANT archive. Edit steps and change layer sounds on Tono’s panel.
+SAVE shows all 32 song slots in four rows. One step left from slot 1 selects slot 32. Under PRESETS, SAVED skips empty and unreadable slots. The original eight slots keep their numbers and songs. The four Generate recipe slots are separate. To back up the Tono slots together, make a whole-flash backup in FM-SWITCH. Over USB, Tono 0.95-opt supports device identification, preferences and the legacy JIANT archive. Edit steps and change layer sounds on Tono’s panel.
 
 ### Uta Choir
 

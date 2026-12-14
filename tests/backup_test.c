@@ -445,7 +445,7 @@ int main(void)
     static project_store_t legacy;
     project_capture(&proj_scratch);
     proj_pack(&legacy, &proj_scratch);
-    for (unsigned slot = 0; slot < 8; slot++) {
+    for (unsigned slot = 0; slot < NSONG * 4u; slot++) {
         uint32_t obj = ed_bk_song_obj(slot / 4, slot % 4);
         uint8_t readback[sizeof tono_record];
         bad += check("save Tono fixture", !st_save(obj, tono_record, sizeof tono_record));

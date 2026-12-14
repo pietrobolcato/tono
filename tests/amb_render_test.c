@@ -264,7 +264,7 @@ int main(int argc,char **argv)
         ar_frame(name,dir,1);
     }
     recall_layers=0;
-    ambr.piece_preview=255;ambr.view=3;for(style=0;style<8;style++){ambr.slot=(uint8_t)style;ambr.overwrite=style%2;snprintf(name,sizeof name,"save_%u",style);ar_frame(name,dir,1);}
+    ambr.piece_preview=255;ambr.view=3;for(style=0;style<AMB_SLOTS;style++){ambr.slot=(uint8_t)style;ambr.overwrite=style%2;snprintf(name,sizeof name,"save_%u",style);ar_frame(name,dir,1);}
     amb_fixture_scene(7);ambr.view=4;ar_frame("ensemble",dir,1);
     ambr.view=0;ambr.help=1;
     assert(amb_screen_card(&amb.layer[0])==H_home+!!ambr.target);

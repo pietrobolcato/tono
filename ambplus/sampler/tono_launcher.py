@@ -14,9 +14,9 @@ import wave
 
 SEED_SHA = "16dd9961c3631a767d48a46e14fcde488aff559a39fba8f62e095aedbf08dd9a"
 SECTOR = 4096
-# Same eight A/B objects as amb_object() and st_sector() in Tono.
+# Same 32 A/B objects as amb_object() and st_sector() in Tono.
 SLOTS = [(0x97000 + 8192 * i, 1 + i) for i in range(4)] + [
-    (0xA0000 + 8192 * i, 11 + i) for i in range(4)
+    (0xA0000 + 8192 * i, 11 + i) for i in range(28)
 ]
 
 
@@ -121,11 +121,11 @@ def launch(release, prepare_only, take=None):
         slot = import_seed(state, receipt, (release / "seq1-0.26.ambp").read_bytes())
         if new_import:
             print(f"0.26 recording is in USER {slot}." if slot else
-                  "All eight slots contain data. The 0.26 recording is preserved in seq1-0.26.ambp.", flush=True)
+                  "All 32 slots contain data. The 0.26 recording is preserved in seq1-0.26.ambp.", flush=True)
         if take:
             imported = import_song(state, recorded_song(release, take))
             if not imported:
-                sys.exit("The eight emulator slots are occupied. Your recording is still in its original file.")
+                sys.exit("The 32 emulator slots are occupied. Your recording is still in its original file.")
             print(f"Your recording is on Layer 1 of USER {imported}. On HOME turn PRESETS to USER {imported} and press REC.", flush=True)
         if not prepare_only:
             os.set_inheritable(lock.fileno(), True)

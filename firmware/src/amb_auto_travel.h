@@ -3,6 +3,14 @@
 enum { WALK_OFF, WALK_BARS, WALK_SECONDS, WALK_SECONDS_OFF, WALK_MINUTES, WALK_HOURS };
 enum { WALK_REPRISE=3 };
 static const char *const amb_walk_styles[]={"Long Journeys","New Chapters","Branching Paths","Reprise"};
+/* Keep the stored style IDs, including 3 for songs saved with Throughline. */
+static const uint8_t amb_walk_order[]={0,WALK_REPRISE,1,2};
+_Static_assert(NELEM(amb_walk_order)==NELEM(amb_walk_styles),"journey order");
+static int amb_walk_position(unsigned style)
+{
+    for(unsigned i=0;i<NELEM(amb_walk_order);i++)if(amb_walk_order[i]==style)return (int)i;
+    return 0;
+}
 static const char *const amb_walk_clocks[]={"Off","Bars","Seconds","Seconds","Minutes","Hours"};
 static const char *const amb_walk_labels[]={"UNIT","MIN","MAX","REACH"};
 static uint8_t *amb_walk_config(void){return amb_controls.walk;}
@@ -60,7 +68,8 @@ static void amb_walk_adjust(unsigned k,int delta)
     }
     uint8_t *cfg=amb_walk_config();
     if(k==4){
-        unsigned old=amb_journey_style();cfg[k]=(uint8_t)amb_wrap((int)old+delta,NELEM(amb_walk_styles));
+        unsigned old=amb_journey_style();
+        cfg[k]=amb_walk_order[amb_wrap(amb_walk_position(old)+delta,NELEM(amb_walk_order))];
         if(cfg[k]!=old)amb_journey_recentre();
     }
     else{

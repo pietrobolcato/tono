@@ -71,7 +71,7 @@ static void check_held_home(void)
 static void set_travel(int style)
 {
     ambr.view=2;ambr.page=7;timing_tab=0;
-    amb_walk_adjust(4,style-(int)amb_journey_style());
+    amb_walk_adjust(4,amb_walk_position(style)-amb_walk_position(amb_journey_style()));
     amb_walk_clock(WALK_MINUTES,1);
     amb_walk_adjust(1,5);amb_walk_adjust(2,3);amb_walk_adjust(3,4);
     amb_lane_adjust(0,0,1);amb_lane_adjust(0,1,2);amb_lane_adjust(0,2,5);

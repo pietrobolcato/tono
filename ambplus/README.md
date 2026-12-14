@@ -22,7 +22,9 @@ The targeted Tono tests exercise real C DSP and bitmap rendering against hardwar
 
 ## Implemented storage contract
 
-Eight 1420-byte AMB+ records fit the existing 3840-byte A/B payload capacity. Slots use existing project objects 0..3 at 0x97000..0x9efff and song objects 0..3 at 0xa0000..0xa7fff. No flash layout or reserved-sector bounds were changed. Writes occur only through explicit stopped SAVE/REC; AMB+ disables upstream session autosave and mutation. Old JIANT payloads are treated as occupied and incompatible, requiring explicit overwrite; they are never silently converted. Returning to JIANT will not interpret an AMB+ payload as its own project.
+Tono has 32 song slots. Each uses the existing pair of 4096-byte sectors with up to 3840 bytes per record. Slots 1–4 use the project objects at 0x97000–0x9EFFF. Slots 5–32 use the 28 song objects at 0xA0000–0xD7FFF. The original eight addresses, object IDs, version 5 format and recovery scheme are unchanged. The JIANT song index begins at 0xD8000 and is outside this range. The four Generate recipes remain separate.
+
+A live capture waits until playback stops to write. Existing JIANT records in these pairs appear as UNREADABLE and require explicit replacement. Make a whole-flash backup before switching firmware. Earlier eight-slot Tono builds only browse the first eight songs.
 
 AMB+ record version 4 stores complete layer parameters, roles, macros, manual patterns, harmony, conductor IDs/variation/seed, effects, master/layer EQ and the release cap. The original 1400-byte prefix remains intact; v4 appends 20 bytes for a 1420-byte payload. Versions 1–3 migrate with flat layer EQ and a 3000 ms cap; v1 gets default conductor semantics and v1/v2 get the stock scale pool. Older software cannot read v4. Keep old projects/exports and separate emulator state for rollback. Unknown sizes, versions, IDs or ranges are refused. Existing A/B CRC/readback verification and sector bounds are unchanged; no general external-firmware converter is claimed.
 

@@ -7,7 +7,13 @@ int main(void)
     memset(amb_nor,255,sizeof amb_nor);ui_power_on();amb_init();ambr.view=0;
     amb_fixture_scene(AMB_SCENE_GARDEN);
     press(B_GLO);press(B_SCL);assert(ambr.page==6);
-    turn(EN_SELECT,-1);assert(amb_journey_style()==WALK_REPRISE);
+    /* Panel order differs from permanent on-flash IDs. */
+    turn(EN_SELECT,1);assert(amb_journey_style()==WALK_REPRISE && amb_walk_config()[4]==3);
+    turn(EN_SELECT,1);assert(amb_journey_style()==1);
+    turn(EN_SELECT,1);assert(amb_journey_style()==2);
+    turn(EN_SELECT,1);assert(amb_journey_style()==0);
+    turn(EN_SELECT,-1);assert(amb_journey_style()==2);
+    turn(EN_SELECT,-2);assert(amb_journey_style()==WALK_REPRISE);
     ambr.view=3;ambr.slot=0;amb_save();assert(amb_occupied(0));
     amb_fixture_scene(AMB_SCENE_LAST_TRAM);assert(amb_journey_style()==0);
     assert(amb_stage_slot(0));amb_install(&amb_pending);

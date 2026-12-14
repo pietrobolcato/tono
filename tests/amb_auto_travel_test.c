@@ -29,6 +29,7 @@ int main(void)
     press(B_EDIT);turn(EN_K1,1);assert(amb_walk_value(0)==WALK_SECONDS);
     press(B_EDIT);assert(ambr.page==6);turn(EN_K4,-1);assert(!amb_walk_value(0) && amb_walk_unit()==WALK_SECONDS);
     turn(EN_K4,1);assert(amb_walk_value(0)==WALK_SECONDS);
+    turn(EN_SELECT,1);assert(amb_journey_style()==WALK_REPRISE);
     turn(EN_SELECT,1);assert(amb_journey_style()==1);
     press(B_EDIT);
     assert(ambr.view==2 && ambr.page==7 && !amb_page_bank());

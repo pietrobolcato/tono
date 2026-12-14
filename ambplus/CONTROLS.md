@@ -74,7 +74,7 @@ On HOME, PRESETS starts at Garden. Turn forward for Nostalgic New Inn, Last Tram
 
 ## Automatic travel
 
-GLO → TRAVEL (page 2/6) has an explicit AUTO switch on knob 4. EDIT opens or closes TRAVEL / TIMING. SCL from either screen continues to HARMONY. SELECT on the Travel page chooses Long Journeys (the original reversible travel), New Chapters, Branching Paths or Reprise.
+GLO → TRAVEL (page 2/6) has an explicit AUTO switch on knob 4. EDIT opens or closes TRAVEL / TIMING. SCL from either screen continues to HARMONY. Turn SELECT right on Travel to move through Long Journeys, Reprise, New Chapters and Branching Paths, in that order. One step left from Long Journeys goes to Branching Paths.
 
 **Reprise** remembers the opening players and listens for three notes from one layer. It takes the place of Throughline in saved songs. The six stages are Opening, Departure, Answer, Gathering, Breath and Returning. A guest can take a part at Departure and another at Answer. An available Auto pad, bells or lead can pick up the three notes in its own register. Longer phrases keep the proportions of the rests. Breath brings the pulse down and lets the reply land on a chord tone. Returning brings the original sounds back one layer at a time. With all parts written or busy, the mix can still move without an added reply.
 
@@ -86,7 +86,9 @@ In TIMING knob 1 chooses Bars, Seconds, Minutes or Hours independently of AUTO. 
 
 ## What follows a saved song
 
-SAVE → choose USER 1–8 → REC captures the mix, master and layer gains, layer patches and parameters, EQ, effects, patterns, harmony, generator and Travel controls. It also captures each layer’s applied octave, mute, solo and sound locks, the Zen landscape choice, and FX bypass. During playback the selected recall mode starts at the next bar. SAVE while playing captures the settings at that moment and writes them when playback stops.
+SAVE shows all 32 song slots in four rows of eight. Turn SELECT to choose a number. One step left from 1 wraps to 32. The highlighted box is the destination. Underlines mark slots with data or a queued write. Check the status below the grid. Press REC once for EMPTY. If the slot is SAVED or UNREADABLE, REC asks for confirmation. Press REC again to replace the contents or HOME to cancel. Turning SELECT cancels the confirmation. QUEUED means the capture is waiting for STOP. To recall, use HOME → PRESETS → SAVED and press REC. Empty and unreadable slots are skipped.
+
+SAVE → choose USER 1–32 → REC captures the mix, master and layer gains, layer patches and parameters, EQ, effects, patterns, harmony, generator and Travel controls. It also captures each layer’s applied octave, mute, solo and sound locks, the Zen landscape choice, and FX bypass. During playback the selected recall mode starts at the next bar. SAVE while playing captures the settings at that moment and writes them when playback stops.
 
 Theme applies across the instrument. Selecting a factory song loads its authored arrangement. To keep an edit to a factory song, save a user copy. Songs from earlier versions can be read, including embedded short takes. To use an older firmware again, retain the original backup, since the older reader lacks the new settings extension.
 
