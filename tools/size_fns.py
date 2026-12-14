@@ -171,6 +171,11 @@ def main(src, dst):
                    and body.get(n, "").count("\n") >= 4
                    and n.startswith(("amb_", "cv_", "ed_", "proj_", "ui_", "str_")))
 
+        # Large single-use UI helpers inflate the panel dispatcher when
+        # inlined. Keep those calls outside the interrupt graph explicit.
+        out.update(n for n in cold if n.startswith(("amb_", "cv_", "ed_", "ui_"))
+                   and body[n].count("\n") >= 60)
+
     def mark(m):
         if m.group(2) not in names:
             return m.group(0)
