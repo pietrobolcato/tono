@@ -2,13 +2,15 @@
 /* Build once per onset or screen redraw. The rhythm counts only written
  * attacks. A repeated pitch consumes an attack but only one pool position. */
 typedef struct {uint8_t notes[48],ordinal[16];unsigned count,attacks;} amb_phrase_pool_t;
+static unsigned amb_manual_note(unsigned k,unsigned slot)
+{return amb_controls.manual_arp[k].enabled==2?amb_melody_note(k,slot):amb.layer[k].notes[slot];}
 static void amb_phrase_pool(unsigned k,unsigned order,unsigned spread,amb_phrase_pool_t *pool)
 {
     const uint8_t *notes=amb.layer[k].notes;
     pool->count=pool->attacks=0;
     for(unsigned oct=0;oct<=spread;oct++)for(unsigned i=0;i<16;i++){
         if(!oct){pool->ordinal[i]=pool->attacks;pool->attacks+=!!notes[i];}
-        if(notes[i])amb_pitch_insert(pool->notes,&pool->count,notes[i]+12*oct,order);
+        if(notes[i])amb_pitch_insert(pool->notes,&pool->count,amb_manual_note(k,i)+12*oct,order);
     }
 }
 static unsigned amb_phrase_pitch(const amb_phrase_pool_t *pool,unsigned pulse,unsigned order,unsigned k)
@@ -55,7 +57,7 @@ static void amb_manual_arp_onset(unsigned k,unsigned pulse,unsigned speed)
     struct amb_manual_run *run=&manual_run[k];
     unsigned slot=pulse&15,chord=amb_manual_style(k);
     unsigned amount=amb_manual_amount(k,chord);
-    unsigned note=l->notes[slot];
+    unsigned note=amb_manual_note(k,slot);
     if(!chord){
         amb_phrase_pool_t pool;unsigned order=amb_manual_order(k);
         amb_phrase_pool(k,order,amount,&pool);

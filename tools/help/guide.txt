@@ -613,8 +613,10 @@ Steady uses the layer speed. Layer follows its generated rhythm, advancing one p
 Short gates leave space between attacks. Longer gates let each note ring for more of the interval.
 
 [manual_arp]
-Phrase uses your pitches and rhythm. Chord starts each written note and adds replies from the live chord. Grey is written, colour is played. EDIT returns to steps. SEQ resumes Auto.
-Choose Phrase or Chord. Rests and velocities follow your steps. Off plays the written melody.
+Turn SELECT to vary the notes feeding the arp. Grey is written, colour is played. EDIT returns to steps. SEQ resumes Auto.
+Phrase cycles your pitches. Chord replies from the live chord. Both follow your rhythm.
+[arp_evolve]
+Ending varies the tail. Answer keeps the first note. Drift carries changes forward. Off feeds the original to Arp. Turn SELECT for Arp.
 [manual_hits]
 Choose two to four notes inside each written step, including the original attack.
 

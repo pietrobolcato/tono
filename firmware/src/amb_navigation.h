@@ -88,7 +88,8 @@ static __attribute__((noinline)) void amb_footer(const amb_layer_t *l)
                 control=B_EDIT;verb=ambr.bank?"Back":"Settings";secondary=B_REC;action="Capture";
             }else if(amb_melody_editor()){
                 control=B_EDIT;verb="Back";
-                if(!amb_controls.manual_arp[ambr.edit_layer].enabled){secondary=B_REC;action="Keep phrase";}
+                if(amb_controls.manual_arp[ambr.edit_layer].enabled){secondary=NC_SELECT;action=ambr.bank==2?"Arp":"Evolve";}
+                else{secondary=B_REC;action="Keep phrase";}
             }else{
                 if(amb_melody_layer(l)){control=B_EDIT;verb="Evolve";}
                 else{control=NC_SELECT;verb=l->role==4?"Lane":"Step";}
@@ -217,7 +218,7 @@ static void amb_help_actions(int lower)
             amb_help_shortcut(5,"SELECT","Change edited layer",1,1);
             amb_help_shortcut(23,"OCT-","Mute edited layer",1,0);
         }else{
-            amb_help_shortcut(111,"LFO","Link to next LFO",1,0);
+            if(ambr.page!=4 || ambr.bank!=2)amb_help_shortcut(111,"LFO","Link to next LFO",1,0);
             if(!ambr.page)amb_help_shortcut(130,"SAVE","Restore this layer",1,0);
             else if(amb_local_count())amb_help_shortcut(130,"PRESETS","Browse page settings",0,1);
         }

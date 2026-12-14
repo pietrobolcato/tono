@@ -116,12 +116,15 @@ static unsigned amb_knob_card(const amb_layer_t *l,unsigned knob)
             if(!ambr.bank && knob==1 && amb_controls.arp[ambr.edit_layer].layer_time)return H_arp_timing;
             return cards[(ambr.bank?4:0)+knob];
         }
-        if(amb_melody_editor() && amb_controls.manual_arp[ambr.edit_layer].enabled){
+        if(amb_melody_editor() && amb_manual_arp_page()){
             if(knob==2)return H_arp_order;
             if(knob==3)return amb_controls.manual_arp[ambr.edit_layer].style?H_manual_hits:H_arp_range;
             return H_manual_arp+knob;
         }
-        if(amb_melody_editor())return (knob<2 || (knob==2 && (amb_controls.melody[ambr.edit_layer]&1)))?H_evolve_melody+knob:0;
+        if(amb_melody_editor()){
+            if(!knob && ambr.bank==2)return H_arp_evolve;
+            return (knob<2 || (knob==2 && (amb_source_mode(ambr.edit_layer)&1)))?H_evolve_melody+knob:0;
+        }
         unsigned id=amb_pattern_param(l,knob);
         if(id)return amb_param_hint(l,id);
         if(!knob && l->generated && l->role==5 && !amb_legacy_texture(l))return H_texture_motion;
