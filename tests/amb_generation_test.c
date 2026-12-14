@@ -41,7 +41,8 @@ static void catalog(void)
         static const uint8_t manual_parts[]={
             9,9,1,8,8,0,3,15,1,1,1,
             15,15,11,7,7,15, /* Toni through Compline */
-            15,15,15,15 /* Trabalenguas through Yoru no Kippu */
+            15,15,15,15, /* Trabalenguas through Yoru no Kippu */
+            15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15 /* Solar and Dream */
         };
         _Static_assert(NELEM(manual_parts)==AMB_SCENE_COUNT-AMB_SCENE_BLUE_PLATFORM,
                        "manual layer expectations must cover every Songbook arrangement");
