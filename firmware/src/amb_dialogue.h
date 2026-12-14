@@ -122,15 +122,21 @@ static void amb_dialogue_flush(unsigned step)
     dialogue_tick=step;
     if(!(step&15))reprise.player=0;
     unsigned age=step/16-reprise.bar;
-    if(!(step&15) && (!(age&3) || (age==1 && !reprise.answered)) && reprise.cell.count && travel.ready && !travel.paused &&
+    if(!(step&15) && reprise.cell.count && travel.ready && !travel.paused &&
        !recall_bar && amb.policy.active[2]!=AMB_ORCHESTRA &&
        amb_journey_style()==WALK_REPRISE && (reprise.stage==RP_ANSWER || reprise.stage==RP_SPACE)){
-        for(unsigned j=0;j<4;j++){
-            unsigned i=(j+travel.chapter+(step>>5))&3;
-            unsigned role=amb.layer[i].role;
-            if(!(reprise.cell.visited&(1u<<i)) && !amb_controls.reply[i] && !amb_uta(&amb.layer[i]) && !amb_opera(&amb.layer[i]) && amb_reply_auto(i) &&
-                reprise_available(i) && (role==2 || role==7 || !role)){
-                reprise.player=i+1;reprise.answered=1;break;
+        /* Give a whole movement one phrasing. A pair, a regular echo,
+         * or one statement with room for the ensemble between answers. */
+        unsigned shape=amb_hash(amb.policy.seed+travel.chapter*43u)&3;
+        unsigned repeat=shape==0?3:shape==1?4:shape==2?6:8;
+        if(!(age&7) || (age&7)==repeat || (age==1 && !reprise.answered)){
+            for(unsigned j=0;j<4;j++){
+                unsigned i=(j+travel.chapter+(step>>5))&3;
+                unsigned role=amb.layer[i].role;
+                if(!(reprise.cell.visited&(1u<<i)) && !amb_controls.reply[i] && !amb_uta(&amb.layer[i]) && !amb_opera(&amb.layer[i]) && amb_reply_auto(i) &&
+                    reprise_available(i) && (role==2 || role==7 || !role)){
+                    reprise.player=i+1;reprise.answered=1;break;
+                }
             }
         }
     }
@@ -181,8 +187,16 @@ static int reprise_answer(unsigned k,unsigned step)
         int note=nearest(centre,reprise.cell.notes[0]%12,centre-8,centre+8)
             +reprise.cell.notes[i]-reprise.cell.notes[0];
         if(through_abs(note-centre)>10)note=nearest(centre,reprise.cell.notes[i]%12,centre-8,centre+8);
-        if(i==2 && reprise.stage==RP_SPACE)note=amb_chord_landing(note);
+        /* Keep the first statement intact. On a later echo occasionally
+         * let the middle note follow the harmony or answer a third away. */
+        unsigned age=(step>>4)-reprise.bar;
+        unsigned turn=age<2?0:(amb_hash(amb.policy.seed+travel.chapter*43u+age)&3);
+        if(i==1 && turn==3)return 1; /* Let the opening note ring. */
+        if(i==2 && turn==1)note+=travel.direction*3;
+        if((i==2 && (reprise.stage==RP_SPACE || turn==1)) || (i==1 && turn==2))
+            note=amb_chord_landing(note);
         int velocity=amb.layer[k].engine==ENGI_AMB_SAMPLE?94:clamp(reprise.cell.accent[i],42,72);
+        if(turn==3 && i)velocity=velocity*3/4;
         int played=amb_dialogue_hit(k,step,clamp(note,32,94),velocity,i==2?6:4);
 #ifdef REPRISE_PREVIEW
         reprise.answers+=played;

@@ -122,5 +122,69 @@ int main(void)
     assert(lead->role==opening.role && lead->mode==opening.mode && lead->patch==opening.patch);
     assert(lead->level==43 && ambr.step==256 && amb_controls.second[0].depth==19);
     assert(!reprise.away);
+    /* A returning singer keeps the opening. Instrumental guests have
+     * memory across returns even when there is only one free chair. */
+    amb_fixture_scene(AMB_SCENE_GARDEN);amb_walk_config()[4]=WALK_REPRISE;
+    amb_patch(0,0,AMB_ARIA_SLOT);assert(amb_opera(&amb.layer[0]));
+    amb_patch(1,0,5);lead->generated=1;lead->mode=2;
+    amb.layer[2].level=amb.layer[3].level=0;
+    amb_journey_recentre();amb_landscape_start();
+    unsigned seen=0,prev=255,older=255,unique=0;
+    for(unsigned i=0;i<32;i++){
+        reprise_plan(0);reprise_commit(0);
+        unsigned n=lead->patch;
+        assert(n!=5 && n<NELEM(amb_pad_patches));
+        assert(n!=prev && n!=older);
+        older=prev;prev=n;
+        if(!(seen&(1u<<n)))unique++;
+        seen|=1u<<n;
+        reprise_plan(1);reprise_commit(0);
+        reprise_plan(0);reprise_commit(0);
+        assert(lead->patch==5 && !reprise.away);
+    }
+    assert(unique>=6);
+    /* Regression for the long rest on First Ferry. Leave explicit
+     * selections and the ordinary Travel order available. */
+    amb_fixture_scene(AMB_SCENE_FIRST_FERRY);
+    amb_walk_config()[4]=WALK_REPRISE;amb_controls.walk[5]=6;
+    amb.policy.active[0]=8;amb.policy.active[1]=6;amb.policy.active[2]=2;
+    lane_clock[0].serial=2;amb_pattern_tick();
+    assert(amb.policy.active[1]!=6 && amb.policy.active[1]!=7);
+    amb_policy_choose(&amb.policy,1,7,0);assert(amb.policy.active[1]==7);
+    amb_walk_config()[4]=0;amb.policy.active[1]=6;
+    amb_pattern_tick();assert(amb.policy.active[1]==7);
+    /* Start Rotate from every combination, including deliberately
+     * sparse ones. One family changes, and a queued edit wins. */
+    amb_walk_config()[4]=WALK_REPRISE;
+    for(unsigned r=0;r<amb_style_count(0);r++)
+        for(unsigned m=0;m<amb_style_count(1);m++)
+            for(unsigned a=0;a<amb_style_count(2);a++){
+                amb.policy.active[0]=r;amb.policy.active[1]=m;amb.policy.active[2]=a;
+                for(unsigned t=1;t<=12;t++){
+                    unsigned f=(t-1)%3;
+                    uint8_t before[3];memcpy(before,amb.policy.active,3);
+                    lane_clock[0].serial=t;reprise.stage=t%6;
+                    amb_pattern_tick();
+                    for(unsigned j=0;j<3;j++)assert((before[j]!=amb.policy.active[j])==(j==f));
+                    unsigned n=amb.policy.active[f];
+                    assert(n<amb_style_count(f));
+                    if(!f)assert(n!=4 && n!=7);
+                    if(f==1)assert(n!=1 && n!=6 && n!=7);
+                    if(f==2)assert(n==0 || n==1 || n==3);
+                    if(amb.policy.active[0]==8)assert(amb.policy.active[1]!=4 && amb.policy.active[1]!=5);
+                }
+            }
+    lane_clock[0].serial=2;
+    unsigned last=amb.policy.active[1];
+    amb_policy_choose(&amb.policy,1,7,1);
+    amb_pattern_tick();
+    assert(amb.policy.active[1]==last && amb.policy.pending[1]==7);
+    amb_policy_boundary(&amb.policy,64);assert(amb.policy.active[1]==7);
+    /* A homecoming can bring back an authored acid phrase. A long
+     * shared rest is never recalled by the single-family rotation. */
+    reprise.stage=RP_RETURN;travel.chapter=17;
+    reprise.home[1]=AMB_ACID_PHRASE;
+    amb_pattern_tick();assert(amb.policy.active[1]==AMB_ACID_PHRASE);
+    reprise.home[1]=7;amb_pattern_tick();assert(amb.policy.active[1]!=7);
     puts("Giga Memory panel, save, legacy travel, all starting banks, protected edits and voice scores PASS");
 }

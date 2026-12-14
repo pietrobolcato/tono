@@ -24,7 +24,7 @@ typedef struct {
 enum { RP_HOME,RP_CALL,RP_ANSWER,RP_LIFT,RP_SPACE,RP_RETURN };
 static const char *const reprise_names[]={"Opening","Departure","Answer","Gathering","Breath","Returning"};
 static struct {
-    uint8_t stage,next,away;
+    uint8_t stage,next,away,home[3];
     amb_cell_t cell,opening[4];
     uint32_t first[4];
     uint8_t player,answered,borrowed;
@@ -172,7 +172,10 @@ static void amb_landscape_start(void)
 {
     memset(through_seats,0,sizeof through_seats);
     memset(&reprise,0,sizeof reprise);
-    if(amb_journey_style()==WALK_REPRISE)memcpy(travel.origin,amb.layer,sizeof travel.origin);
+    if(amb_journey_style()==WALK_REPRISE){
+        memcpy(reprise.home,amb.policy.active,sizeof reprise.home);
+        memcpy(travel.origin,amb.layer,sizeof travel.origin);
+    }
     int scale[12],count=amb_scale(amb_pool(),scale);
     for(int direction=-1;direction<=1;direction+=2){
         amb_walk_t walk={0};unsigned chord=amb.chord;
@@ -337,6 +340,47 @@ static void amb_change_role(void)
         }
     }
 }
+/* Keep a line running while another one rests. During Giga Memory
+ * change one family at a time, without multiplying long shared rests.
+ * Explicit Generate choices and whole recipes keep their own silences. */
+static unsigned reprise_pattern(unsigned f,unsigned previous)
+{
+    /* Garden already schedules rests. Avoid a second gate there, and
+     * give Call Answer and Drift Shift a clock that carries the line. */
+    static const uint8_t rhythm[]={1,3,6,2,0,5,8};
+    static const uint8_t phrase[]={0,2,AMB_LOCKED,AMB_DRIFT,AMB_MARKOV,5,4};
+    static const uint8_t interplay[]={0,1,3};
+    const uint8_t *a=amb.policy.active;
+    unsigned open=!a[1] || a[1]>=AMB_ACID_PHRASE;
+    unsigned dice=amb_hash(amb.policy.seed+lane_clock[0].serial*37u+travel.chapter);
+    const uint8_t *choices;
+    unsigned count;
+    if(f==0){
+        choices=rhythm;
+        count=open?NELEM(rhythm):3; /* Euclidean, Polyrhythm or Broken */
+    }else if(f==1){
+        choices=phrase;
+        int steady=a[0]==1 || a[0]==3 || a[0]==6;
+        count=a[0]==8?5:steady?NELEM(phrase):6;
+    }else{
+        choices=interplay;
+        count=open?NELEM(interplay):2; /* Blend or Stagger */
+    }
+    /* Breath through Opening can rebuild the groove one scheduled
+     * family at a time. Every third trip favours all compatible parts. */
+    unsigned home=reprise.home[f];
+    if((reprise.stage>=RP_SPACE || reprise.stage==RP_HOME) && home!=previous &&
+       ((dice&1) || ((travel.chapter+2)/6)%3==0)){
+        if(f==1 && home==AMB_ACID_PHRASE)return home;
+        for(unsigned i=0;i<count;i++)if(choices[i]==home)return home;
+    }
+    unsigned choice=0,best=0;
+    for(unsigned i=0;i<count;i++)if(choices[i]!=previous){
+        unsigned weight=amb_hash(dice+choices[i]);
+        if(weight>=best){choice=choices[i];best=weight;}
+    }
+    return choice;
+}
 static void amb_pattern_tick(void)
 {
     pattern_pending=0;
@@ -352,7 +396,9 @@ static void amb_pattern_tick(void)
     }
     unsigned f=(lane_clock[0].serial-1)%3;
     if(amb.policy.pending[f]==255){
-        unsigned previous=amb.policy.active[f];amb_policy_choose(&amb.policy,f,(amb.policy.active[f]+1)%amb_style_count(f),0);
+        unsigned previous=amb.policy.active[f];
+        unsigned next=amb_journey_style()==WALK_REPRISE?reprise_pattern(f,previous):(previous+1)%amb_style_count(f);
+        amb_policy_choose(&amb.policy,f,next,0);
         amb_auto_event(AUTO_RHYTHM+f,0,previous,amb.policy.active[f]);
     }
 }

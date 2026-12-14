@@ -491,7 +491,7 @@ Set the longest wait before another move.
 [farthest_destination]
 Limit the distance to a new destination.
 [enable_this_lane]
-Off pauses this lane. On allows layer evolution. For generators, Rotate changes families and Preset recalls a whole recipe.
+On lets layer types change. Rotate changes one family. Giga Memory can bring back the opening groove. Preset picks a whole recipe. Off pauses this lane.
 [follow_journey_or_set_interval]
 Follow Travel fires with a travel move. Bars track tempo. Seconds, minutes and hours use elapsed time between MIN and MAX.
 [shortest_interval]
@@ -499,7 +499,7 @@ Set the shortest wait on this lane's clock.
 [longest_interval]
 Set the longest wait on this lane's clock.
 [bounded_or_endless_travel]
-Bounded limits travel. Turn SELECT right from Long Journeys for Giga Memory. A player answers, then the opening sounds return. On HOME turn ALGORITHM left to return early.
+Bounded limits travel. Turn SELECT right from Long Journeys for Giga Memory. Guests answer in turn. On HOME turn ALGORITHM left for an early return.
 [sound_replacement_time]
 Set the time allowed for the old sound to fade.
 [release_or_crossfade]

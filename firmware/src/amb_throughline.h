@@ -14,7 +14,7 @@ typedef struct {
     uint8_t count, recent[5];
     uint8_t attack, colour, release, origin, last, role;
     int16_t distance_q6;
-    uint8_t trim, depth, next, from_role, from_patch, with_singer;
+    uint8_t trim, depth, next, from_role, from_patch;
 } through_seat_t;
 static through_seat_t through_seats[4];
 
@@ -55,7 +55,9 @@ static __attribute__((noinline,minsize)) int through_choose(unsigned k,int direc
         registers[j]=through_register(other,&onsets,&width);
         if(k!=j && !other->base[P_MUTE] && !(ensemble_stop_mask&(1u<<j)) && other->level && other->engine==ENGI_VOICE && other->role==0 && other->patch>=amb_bank[0].count)vocals++;
     }
-    seat->with_singer=vocals!=0;
+    /* A singer's generated answering line can take a short instrumental
+     * solo. Keep the same history and collision checks as the other seats. */
+    int solo=vocals && !role && l->generated && l->mode!=3;
     int best=-100000;unsigned choice=l->patch;
     for(unsigned n=0;n<bank;n++){
         if(n==l->patch || (role==5 && (n>=22 || n!=amb_texture_current(n))))continue;
@@ -93,6 +95,12 @@ static __attribute__((noinline,minsize)) int through_choose(unsigned k,int direc
         }
         if(melody && attack>54)score-=100;
         if(bed && attack<38)score-=100;
+        if(solo){
+            /* Bow, breath, electric keys and warm sustained colours. */
+            if(n>22 || !((1u<<n)&((1u<<4)|(1u<<7)|(1u<<13)|(1u<<14)|(1u<<17)|(1u<<18)|
+                         (1u<<19)|(1u<<20)|(1u<<21)|(1u<<22))))continue;
+            score=n>=19?40:0;
+        }
         for(unsigned j=0;j<4;j++)if(k!=j && !(ensemble_stop_mask&(1u<<j)) && !amb.layer[j].base[P_MUTE] && amb.layer[j].level && (ambr.solo<0 || ambr.solo==(int)j)){
             const amb_layer_t *other=&amb.layer[j];
             if(role==other->role && n==other->patch)score-=80;
@@ -194,9 +202,6 @@ static void reprise_plan(int back)
         through_seat_t *s=&through_seats[k];
         s->from_role=l->role;s->from_patch=l->patch;
         s->next=through_sound(k,travel.direction,travel.chapter);
-        /* A held chord leaves space for a short articulated acoustic answer. */
-        if(l->role==0 && l->generated && l->mode!=3 && s->with_singer)
-            s->next=(const uint8_t[]){19,20,22}[amb_hash(travel.chapter+amb.policy.seed+k)%3];
         if(s->next!=l->patch){travel.pending_layers=1u<<k;return;}
     }
 }
