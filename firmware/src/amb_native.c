@@ -492,6 +492,8 @@ static const char *amb_patch_name(const amb_layer_t *l)
 static unsigned amb_patch_preset(const amb_layer_t *l)
 {return amb_legacy_glass(l)?12u:amb_legacy_texture(l)?(l->patch==2?6u:8u):l->role!=6?amb_recipe(l->role,l->patch)->preset:0;}
 static uint8_t ensemble_row;
+static int8_t dialogue_trim[4];
+static unsigned amb_melody_mode(unsigned k);
 static int amb_reply_page(void){return ambr.view==5;}
 static void amb_dialogue_clear(void);
 static void amb_listen(unsigned k,unsigned note,unsigned velocity);
@@ -1471,7 +1473,9 @@ static __attribute__((noinline)) void amb_prepare(void)
         t->p[P_LD_FLT]=t->p[P_LD_PIT]=t->p[P_LD_AMP]=0;
         if(l->lfo_dest==0)t->p[P_LD_FLT]=l->lfo_depth/2;
         else if(l->lfo_dest==1)t->p[P_LD_PIT]=l->lfo_depth/12;
-        t->p[P_LEVEL]=l->level;
+        /* The channel mixer smooths these offsets. Leave mute, manual
+         * playback, modulation, travel and saved levels untouched. */
+        t->p[P_LEVEL]=song.playing && l->level && l->generated?clamp(l->level+dialogue_trim[k],1,127):l->level;
         t->p[P_MUTE]=l->base[P_MUTE] || (ambr.solo>=0 && (unsigned)ambr.solo!=k);
         t->p[P_FCUT]=(int16_t)clamp(l->base[P_FCUT]-tone,8,127);
         if(l->engine==0) t->p[P_E4]=(int16_t)clamp(l->base[P_E4]-tone,8,120);
@@ -5225,14 +5229,14 @@ static void amb_draw(void)
                     unsigned t=(dialogue_tick-orch_start)&127;
                     char bar[]="BAR 1/8";bar[4]+=(char)(t>>4);
                     amb_text(164,112,bar,SCOPE_INK,8);
-                    amb_text(164,128,t>=112?"CHORD":t>=64?"DUET":t&16?"ANSWER":"CALL",TONO_ORANGE,7);
+                    amb_text(164,128,t>=112?"CHORD":t>=orch_split?"DUET":t&16?"ANSWER":"CALL",TONO_ORANGE,7);
                     cv_rect(29+(t>>3)*8,111,1,31,SCOPE_INK);
                 }
                 for(unsigned i=0;i<(orchestra?16:24);i++){
                     unsigned mask=0;
                     if(orchestra){
                         if(i>=14)for(unsigned j=0;j<count;j++)mask|=1u<<seats[j];
-                        else mask=1u<<seats[amb_orchestra_turn(i*8)%count];
+                        else mask=1u<<seats[amb_orchestra_turn(i*8,mock?64:orch_split)%count];
                     }else for(unsigned step=0;step<4;step++)mask|=amb_policy_events(&preview,i*4+step,parts);
                     for(unsigned lane=0;lane<4;lane++){
                         int active=(mask>>lane)&1;

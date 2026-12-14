@@ -8,8 +8,8 @@ SELECT picks a layer. REC stops or resumes it. EDIT opens Reply Links. Knobs set
 SELECT picks the receiver. K1 sets its caller. K2 picks Echo or Answer. K3 sets Beat or Bar. Orange marks a reply. EDIT goes back.
 [reply_knobs]
 Off unlinks. Written parts can call. Silent means the caller is off. Blocked needs an active Auto melody or drum part without Arp.
-Echo repeats the tune in this register. Answer turns it the other way, adds to a lone note and lands on the chord. Each layer replies once per phrase.
-Start the reply on the next beat or wait for a bar. Drums pass accents.
+Echo copies up to eight attacks with their timing and accents. Answer reshapes the tune over eight bars and lands on the chord. A lone note gets a two-note answer.
+Beat enters on a beat, leaving space if it would double a written loop. Bar waits for the downbeat. Drums pass accents.
 [zen]
 Train Ride is the default. First PLAY seeds the ride. Tempo sets speed. 64 bars per day. ALGORITHM shapes the weather. Watch for cacti, gulls in a V and large flocks folding over the hills, lightning, snow and tunnels. Most have arched windows. SCL switches to Contour.
 [mode]
@@ -550,7 +550,7 @@ ALTERNATE reserves one bar for each layer in turn. Each still needs its own rhyt
 COMPLEMENT gives priority to the first sounding layer and can fill empty beats with a single reply.
 SPARSE TALK allows one voice at a time and thins each part to a different three-step alignment.
 TIDE TOGETHER swells the layers together and rests them for the last four bars of every twelve.
-ORCHESTRA needs two free Auto melodies. Take turns for four bars, pair up for three and share a chord in bar eight.
+ORCHESTRA needs two free Auto melodies. Solos give way to duets and a chord in bar eight. The lead rotates. Players can borrow a written tune.
 [role_jobs]
 Let chord tones overlap for a soft bed. Raise SUSTAIN to carry the harmony between phrases.
 Hold a foundation under the chord changes. Add DRIFT for slow movement in the held tone.
