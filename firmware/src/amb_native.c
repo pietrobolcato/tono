@@ -196,7 +196,8 @@ enum { AMB_SCENE_GARDEN = 11, AMB_SCENE_INN = 12, AMB_SCENE_TIDE_ATLAS = 14, AMB
         AMB_SCENE_SOLAR_SAILS, AMB_SCENE_SOLAR_DUST, AMB_SCENE_SOLAR_SILK,
         AMB_SCENE_SOLAR_HOLLOW, AMB_SCENE_SOLAR_CLOCK, AMB_SCENE_SOLAR_RELAY,
         AMB_SCENE_SOLAR_BOW, AMB_SCENE_SOLAR_ANSWER, AMB_SCENE_SOLAR_CHOIR,
-        AMB_SCENE_SOLAR_LIGHT, AMB_SCENE_COUNT };
+        AMB_SCENE_SOLAR_LIGHT, AMB_SCENE_DREAM_MOON, AMB_SCENE_DREAM_HELLO,
+        AMB_SCENE_DREAM_IDEA, AMB_SCENE_DREAM_BLAST, AMB_SCENE_DREAM_AFTER, AMB_SCENE_COUNT };
 /* Each factory title can carry two lines of preview copy. */
 #define AMB_SONG(name, line1, line2) name /* pack.py stores the two lines in the LCD text stream. */
 /* Archived recipes remain addressable by their original IDs in the host
@@ -266,7 +267,12 @@ static const char *const AMB_SCENE[] = {
     AMB_SONG("The Long Bow","Four strings swell and recede","in a single long breath"),
     AMB_SONG("A Crooked Answer","A low call returns at an angle","in the higher voices"),
     AMB_SONG("Vapour Choir","Voices gather in the haze","then melt into a chord"),
-    AMB_SONG("Held Light","A bright thread hangs above","the slow turn of a chord")
+    AMB_SONG("Held Light","A bright thread hangs above","the slow turn of a chord"),
+    AMB_SONG("Moon","Two close voices rise","above a low open fifth"),
+    AMB_SONG("Hello Again","Glass tones carry the chord","above a still bass"),
+    AMB_SONG("A Little Idea","A short round pluck leaves","an echo inside the chord"),
+    AMB_SONG("Blast Off","A bright brass swell rises","over two octaves of C"),
+    AMB_SONG("Happily Ever After","The bass climbs beneath","a quick pulse of light")
 };
 #undef AMB_SONG
 #undef AMB_ARCHIVED
