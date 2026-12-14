@@ -38,7 +38,7 @@ static void amb_draw_arp(unsigned k)
 static void amb_draw_melody(unsigned k)
 {
     const amb_layer_t *l=&amb.layer[k];
-    unsigned arp=amb_controls.manual_arp[k].enabled;
+    unsigned arp=amb_manual_arp_page();
     unsigned chord=arp && amb_manual_style(k),amount=amb_manual_amount(k,chord);
     unsigned hits=chord?amount+2:1,order=amb_manual_order(k);
     unsigned speed=amb_routed(k,ROUTE_SPEED,l->speed,0,3);
@@ -51,7 +51,7 @@ static void amb_draw_melody(unsigned k)
         if(base<lo)lo=base;
         if(base>hi)hi=base;
         for(unsigned j=0;j<hits;j++){
-            int pitch=!arp?amb_melody_note(k,i):chord?amb_chord_pitch(k,base,j,hits,order,i):
+            int pitch=!arp?amb_melody_note(k,i):chord?amb_chord_pitch(k,amb_manual_note(k,i),j,hits,order,i):
                 amb_phrase_pitch(&pool,loop+i,order,k);
             heard[i][j]=pitch;changed+=pitch!=base;
             if(pitch<lo)lo=pitch;
@@ -59,7 +59,11 @@ static void amb_draw_melody(unsigned k)
         }
     }
     amb_text(12,52,arp?(chord?"CHORD REPLIES":"PHRASE ARP"):changed?"VARIATION":"ORIGINAL PHRASE",AINK,18);
-    if(!arp && changed){amb_number(145,52,changed,TONO_ORANGE);amb_text(162,52,"CHANGED",ADIM,8);}
+    if(arp){
+        unsigned mode=amb_source_mode(k);
+        amb_text(145,52,mode?melody_modes[mode]:"Fixed",mode?TONO_ORANGE:ADIM,12);
+    }
+    else if(changed){amb_number(145,52,changed,TONO_ORANGE);amb_text(162,52,"CHANGED",ADIM,8);}
     int range=hi-lo<8?8:hi-lo;
     uint16_t color=arp?amb_accent(k):TONO_ORANGE;
     for(unsigned i=0;i<16;i++){
