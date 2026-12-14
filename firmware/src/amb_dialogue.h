@@ -5,17 +5,21 @@ enum { REPLY_ECHO=8, REPLY_BAR=16 };
 typedef struct {
     amb_cell_t cell;
     uint32_t start;
-    uint8_t cursor,route;
+    uint8_t cursor,route,lit;
 } amb_reply_t;
 static amb_reply_t reply_due[4],reply_capture[4];
-static uint32_t dialogue_tick;
+static uint32_t dialogue_tick,orch_start;
 static uint8_t dialogue_sources,inside_reply,route_snapshot[4];
 static uint8_t orch_seats[4],orch_count,orch_root;
-static void amb_dialogue_clear(void)
+static void amb_routes_clear(void)
 {
     memset(reply_due,0,sizeof reply_due);
     memset(reply_capture,0,sizeof reply_capture);
-    dialogue_sources=orch_count=orch_root=0;
+    dialogue_sources=0;
+}
+static void amb_dialogue_clear(void)
+{
+    amb_routes_clear();orch_count=orch_root=0;
 }
 static int amb_chair_on(unsigned k)
 {
@@ -56,29 +60,30 @@ static void amb_send_cell(unsigned src,const amb_cell_t *cell,unsigned now)
         to->cell=*cell;to->cell.visited|=1u<<k;
         to->start=(now+grid)&~(grid-1u);to->cursor=0;to->route=r;
         unsigned centre=amb_chair_register(k);
-        int shift=nearest(centre,cell->notes[0]%12,27,101)-(int)cell->notes[0];
-        /* Echo carries the written cell. Answer turns it over across eight
-         * bars, with a rising reply, a busier middle and a softer cadence. */
+        int root=nearest(centre,cell->notes[0]%12,27,101);
+        /* Echo quotes the caller. Answer mirrors its motion, resolves
+         * against the chord, and gives even a lone note a two-note turn. */
         unsigned phrase=(now>>5)&3;
         int echo=r&REPLY_ECHO;
-        if(!echo && phrase==3 && cell->count==3)to->cell.count=2;
+        if(!echo && (cell->count==1 || phrase==3))to->cell.count=2;
         for(unsigned i=0;i<to->cell.count;i++){
-            unsigned j=(i+1==to->cell.count)?cell->count-1:i;
-            int note=cell->notes[j]+shift;
+            int last=i+1==to->cell.count;
+            unsigned j=last?cell->count-1:i;
+            int rise=(int)cell->notes[j]-cell->notes[0];
+            if(rise>12 || rise< -12)rise%=12;
+            int note=root+rise;
             if(amb.layer[src].role==4){
-                /* Give each drum lane a place in the current harmony. */
                 unsigned drum=cell->notes[j];
                 note=amb_chord_landing(centre+(drum==36?-4:drum==38?2:7));
-            }
-            if(!echo && i+1==to->cell.count)
-                note=amb_chord_landing(clamp(note+(phrase==1?4:phrase==2?7:-3),24,103));
+            }else if(!echo && i)note=amb_pool_nearest(root-rise);
+            if(!echo && last)note+=((const int8_t[]){-3,4,7,-3})[phrase];
             if(amb.layer[k].role==4)note=((const uint8_t[]){36,42,38})[i];
             to->cell.notes[i]=clamp(note,24,108);
-            unsigned timing=cell->offset[j];
+            unsigned timing=i && !j?4:cell->offset[j];
             if(!echo){
                 if(phrase==2)timing-=timing/3;
                 if(phrase==3)timing+=timing/2;
-                to->cell.accent[i]=clamp(cell->accent[j]+(int[]){-8,0,13,-18}[phrase],32,123);
+                to->cell.accent[i]=clamp(cell->accent[j]+(int8_t[]){-8,0,13,-18}[phrase],32,123);
             }
             to->cell.offset[i]=i?clamp(timing,to->cell.offset[i-1]+1,24):0;
         }
@@ -142,11 +147,12 @@ static void amb_dialogue_flush(unsigned step)
     }
 
     if(memcmp(route_snapshot,amb_controls.reply,4)){
-        amb_dialogue_clear();memcpy(route_snapshot,amb_controls.reply,4);
+        amb_routes_clear();memcpy(route_snapshot,amb_controls.reply,4);
     }
     dialogue_sources=0;
     if(!(route_snapshot[0]|route_snapshot[1]|route_snapshot[2]|route_snapshot[3]))return;
     for(unsigned k=0;k<4;k++){
+        if(reply_due[k].lit)reply_due[k].lit--;
         unsigned caller=amb_controls.reply[k]&7;
         if(caller && amb_reply_auto(k))dialogue_sources|=1u<<(caller-1);
         if(!amb_reply_auto(k) || (caller && !amb_chair_on(caller-1)))reply_due[k].cell.count=0;
@@ -229,30 +235,42 @@ static int amb_reply_step(unsigned k,unsigned step)
     if((int32_t)(step-r->start)<0)return amb_waits_for_caller(k);
     if(step-r->start>=r->cell.offset[i]){
         inside_reply=1;
-        int played=amb_dialogue_hit(k,step,r->cell.notes[i],
-            clamp(r->cell.accent[i]+(i==1?-10:12),32,122),i+1==r->cell.count?5:2);
+        int last=i+1==r->cell.count;
+        int note=r->cell.notes[i],accent=r->cell.accent[i];
+        if(!(r->route&REPLY_ECHO)){
+            if(last && amb.layer[k].role!=4)note=r->cell.notes[i]=amb_chord_landing(note);
+            accent=r->cell.accent[i]=clamp(accent+(i==1?-6:10),32,122);
+        }
+        int played=amb_dialogue_hit(k,step,note,accent,last?7:4);
         inside_reply=0;
-        if(!played){r->cell.count=0;return 1;}
+        if(played)r->lit=4;
         if(++r->cursor==r->cell.count){
-            amb_send_cell(k,&r->cell,step+2);r->cell.count=0;
+            if(played)amb_send_cell(k,&r->cell,step+2);
+            r->cell.count=0;
             /* Leave the kit audible between complete sung or played answers. */
             r->start=step+(amb.layer[(r->route&7)-1].role==4?12:0);
         }
     }
     return 1;
 }
-/* Eight bars: two pairs of soloists, shorter overlapping answers, a common
- * arrival. Chair order rotates with the phrase; harmony remains the song's. */
+/* The eight-bar score begins when Orchestra enters, including a queued
+ * change four bars into playback. The same turns drive the grid and notes. */
 static void amb_orchestra_seats(unsigned step)
 {
     orch_count=0;
     if(amb.policy.active[2]!=AMB_ORCHESTRA){orch_root=0;return;}
+    if(!orch_root)orch_start=step;
+    unsigned tick=step-orch_start;
     for(unsigned i=0;i<4;i++){
-        unsigned k=(i+step/128)&3;
+        unsigned k=(i+tick/128)&3;
         if(amb_reply_auto(k) && amb.layer[k].role!=4 && !(amb_controls.reply[k]&7))
             orch_seats[orch_count++]=k;
     }
-    if(!(step&127) || !orch_root)orch_root=(uint8_t)(ambr.voicing[0]%12+48);
+    if(!(tick&127))orch_root=(uint8_t)(ambr.voicing[0]%12+48);
+}
+static unsigned amb_orchestra_turn(unsigned t)
+{
+    return t<64?t>>4:(t>>3)-4;
 }
 static int amb_orchestra_step(unsigned k,unsigned step)
 {
@@ -260,45 +278,31 @@ static int amb_orchestra_step(unsigned k,unsigned step)
     unsigned chair=0;
     while(chair<orch_count && orch_seats[chair]!=k)chair++;
     if(chair==orch_count)return 0;
-    unsigned t=step&127;
+    unsigned tick=step-orch_start,t=tick&127;
     int centre=amb_chair_register(k);
-    if(amb.layer[k].role!=3)centre+=((int)chair-1)*5;
-    int root=nearest(centre,orch_root%12,30,95);
-    unsigned seed=amb_hash(amb.policy.seed+step/128);
-    int note=0,v=0,gate=1;
+    int v=amb.layer[k].engine==ENGI_AMB_SAMPLE?108:amb.layer[k].role==2?59:93;
     if(t>=112){
-        if(t==112+chair || t==118){
-            int pcs[4],n=amb_chord_tones(amb_pool(),amb.key,amb.chord,pcs);
-            note=nearest(centre,pcs[((const uint8_t[]){0,2,1,0})[chair]%n],26,98);
-            if(t!=118)note=amb_pool_nearest(note+(chair%2?2:-2));
-            v=t==118?99:82;gate=t==118?9:2;
+        if(t==112+chair){
+            int note=nearest(centre,ambr.voicing[chair]%12,30,96);
+            amb_dialogue_hit(k,step,note,v,16-chair);
         }
-    }else{
-        /* Entries in the first four bars each keep their own space. In the
-         * next three bars the previous instrument can still be answering. */
-        static const uint8_t starts[]={0,15,32,49,64,71,80,89,96,102,108};
-        static const uint8_t seats[]={0,1,2,3,0,2,1,3,0,1,2};
-        for(unsigned p=0;p<NELEM(starts);p++){
-            if(seats[p]%orch_count!=chair || t<starts[p])continue;
-            unsigned d=t-starts[p],answer=p&1,shorter=p>=4 && p!=8;
-            unsigned ix=d==0?0:d==(answer?3u:2u)?1:d==(answer?6u:7u)?2:d==10?3:4;
-            if(ix>=4 || (shorter && ix>1))continue;
-            static const int8_t contour[2][4]={{0,5,2,7},{0,2,7,5}};
-            int rise=contour[seed&1][ix];
-            if(p==2 || p==3)rise=ix<2?rise:-rise;
-            note=amb_pool_nearest(root+rise);
-            if(answer && ix==(shorter?1u:3u))note=amb_chord_landing(root+(p==3?-2:0));
-            v=72+(int)p*2+(answer?10:0)+((const int8_t[]){3,-16,6,-4})[ix];
-            gate=ix==(shorter?1u:3u)?(answer?5:3):ix==1?3:2;
-            break;
-        }
-        if(!note && chair==0 && t>=66 && t<110 && (t%8==3 || (t>90 && t%4==3))){
-            note=amb_chord_landing(centre-5);v=46+(t-66);gate=1;
-        }
-        if(!note && chair==(t/16+2)%orch_count && t%16==1 && t<93){
-            note=amb_chord_landing(centre-4);v=47;gate=10;
-        }
+        return 1;
     }
-    if(note)amb_dialogue_hit(k,step,note,v,gate);
+    unsigned turn=amb_orchestra_turn(t);
+    if(turn%orch_count!=chair)return 1;
+    unsigned fast=t>=64,d=fast?(t&7)*2:t&15;
+    /* Some cycles lean a little later on the second and third notes.
+     * Every player keeps the same phrasing throughout that cycle. */
+    if(d && (tick&128)){if(d<=2)return 1;d-=2;}
+    if(d!=0 && d!=4 && d!=8)return 1;
+    if(d && amb.layer[k].role==1 && (fast || d==4))return 1;
+    /* Repeat the first two notes in a new register. Let the next player
+     * find its own ending. Slow attacks can sing through the handover. */
+    unsigned shape=amb_hash(amb.policy.seed+tick/128)&3;
+    int root=nearest(centre,orch_root%12,30,95);
+    int rise=d?d==4?((const int8_t[]){3,5,-3,7})[shape]:((const int8_t[]){7,2,2,5})[shape]:0;
+    int note=d==8 && (turn&1)?amb_chord_landing(root-(turn&2?3:0)):amb_pool_nearest(root+rise);
+    int gate=amb.layer[k].role==1?18:d==8?14:5;
+    amb_dialogue_hit(k,step,note,v-(d==4?15:0),gate>>fast);
     return 1;
 }

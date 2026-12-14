@@ -4808,14 +4808,20 @@ static void amb_draw(void)
     }else if(proposal && (!ambr.view || ambr.proposal==255)){
         /* Standalone preview content is drawn below. */
     }else if(amb_reply_page()){
-        amb_text(12,34,"ANSWERING LAYER",ADIM,16);amb_text(135,34,"CALLER",ADIM,10);
+        amb_text(12,34,"RECEIVER",ADIM,10);amb_text(120,34,"FROM",ADIM,5);amb_text(165,34,"STATE",ADIM,6);
         for(k=0;k<4;k++){
             int y=52+20*k;unsigned r=amb_controls.reply[k]&7;
             cv_bg=k==ensemble_row?ASEL:ABG;cv_rect(8,y,224,19,cv_bg);
             if(k==ensemble_row)cv_rect(8,y,3,18,TONO_ORANGE);
-            amb_number(16,y+4,k+1,ADIM);amb_text(30,y+4,amb_patch_name(&amb.layer[k]),AINK,15);
-            if(r){amb_number(135,y+4,r,TONO_ORANGE);amb_text(151,y+4,AMB_ROLE[amb.layer[r-1].role],ADIM,8);}
-            else amb_text(135,y+4,"Off",ADIM,4);
+            amb_number(16,y+4,k+1,ADIM);amb_text(30,y+4,amb_patch_name(&amb.layer[k]),AINK,14);
+            if(r){
+                amb_reply_t *link=&reply_due[k];
+                int lit=song.playing && link->lit;
+                amb_number(132,y+4,r,TONO_ORANGE);
+                amb_text(165,y+4,!amb_reply_auto(k)?"Blocked":!amb_chair_on(r-1)?"Silent":
+                    lit?(amb_controls.reply[k]&REPLY_ECHO?"Echo":"Answer"):
+                    song.playing && link->cell.count?"Queued":"Ready",lit?TONO_ORANGE:ADIM,8);
+            }else amb_text(125,y+4,"Off",ADIM,4);
         }
     }else if(ambr.view==4){
         amb_draw_ensemble();
@@ -5059,9 +5065,10 @@ static void amb_draw(void)
             amb_text(17,100,"INTERPLAY",amb_theme()?amb_accent_text(2):DISPLAY_TRACE,10);
             amb_text(88,100,AMB_INTERPLAY[interplay],SCOPE_INK,24);
             if(ambr.gen_edit[2] || amb.policy.pending[2]!=255)amb_text(209,100,"Q",TONO_ORANGE,1);
-            if(interplay==AMB_ORCHESTRA){
-                amb_text(18,116,"Pass a phrase, then answer.",SCOPE_INK,28);
-                amb_text(18,132,"Meet on the eighth bar.",SCOPE_INK,25);
+            unsigned orchestra=interplay==AMB_ORCHESTRA,count=orch_count;
+            if(orchestra && (!song.playing || amb.policy.active[2]!=AMB_ORCHESTRA || count<2)){
+                amb_text(18,120,!song.playing?"PLAY for live score":amb.policy.active[2]!=AMB_ORCHESTRA?
+                    "Starts at next 4-bar mark":"Need 2 free Auto melodies",SCOPE_INK,26);
             }else if(interplay==5){
                 /* One full twelve-bar tide. The gate forces the final four bars to rest. */
                 cv_rect(18,128,204,1,DISPLAY_GRID);
@@ -5078,12 +5085,22 @@ static void amb_draw(void)
                     char number[2]={(char)('1'+lane),0};
                     cv_text(18,110+lane*8,&AF_TONO_NAV,number,SCOPE_INK);
                 }
-                for(unsigned i=0;i<24;i++){
+                if(orchestra){
+                    unsigned t=(dialogue_tick-orch_start)&127;
+                    char bar[]="BAR 1/8";bar[4]+=(char)(t>>4);
+                    amb_text(164,112,bar,SCOPE_INK,8);
+                    amb_text(164,128,t>=112?"CHORD":t>=64?"DUET":t&16?"ANSWER":"CALL",TONO_ORANGE,7);
+                    cv_rect(29+(t>>3)*8,111,1,31,SCOPE_INK);
+                }
+                for(unsigned i=0;i<(orchestra?16:24);i++){
                     unsigned mask=0;
-                    for(unsigned step=0;step<4;step++)mask|=amb_policy_events(&preview,i*4+step,parts);
+                    if(orchestra){
+                        if(i>=14)for(unsigned j=0;j<count;j++)mask|=1u<<orch_seats[j];
+                        else mask=1u<<orch_seats[amb_orchestra_turn(i*8)%count];
+                    }else for(unsigned step=0;step<4;step++)mask|=amb_policy_events(&preview,i*4+step,parts);
                     for(unsigned lane=0;lane<4;lane++){
                         int active=(mask>>lane)&1;
-                        cv_rect(30+i*8,114+lane*8,6,active?3:1,
+                        cv_rect(30+i*8,114+lane*8,orchestra && !(i&1)?8:6,active?3:1,
                             active?(amb_theme()?amb_accent(lane):DISPLAY_TRACE):DISPLAY_GRID);
                     }
                 }
