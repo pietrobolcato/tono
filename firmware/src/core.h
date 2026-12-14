@@ -13,6 +13,9 @@
 #ifndef TONO_USB_MAINTENANCE
 #define TONO_USB_MAINTENANCE AMBPLUS
 #endif
+/* The section arranger is armed by the JIANT panel or full editor.
+ * Keep the common sequencer clock for live notes in all builds. */
+#define JIANT_SECTION_ARRANGER (!AMBPLUS || !TONO_USB_MAINTENANCE)
 #define AMB_MAGIC 0x50424d41u /* Tono song payload signature in shared storage */
 #if AMBPLUS
 enum { CUE_OFF, CUE_PLAYING, CUE_TAIL };

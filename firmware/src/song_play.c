@@ -131,6 +131,7 @@ static void chain_start(void)                         /* (seq_start) */
     chain.carry = 0;
     chain.bar_pos = 0;
     chain.armed_bar = 0;
+#if JIANT_SECTION_ARRANGER
     if (!chain.armed)
         return;
     chain.armed = 0;
@@ -141,12 +142,14 @@ static void chain_start(void)                         /* (seq_start) */
     chain.running = 1;
     chain.scn = 0;
     chain_apply();
+#endif
 }
 static void chain_stop(void)                          /* (seq_stop) */
 {
     chain.armed = 0;
     chain.armed_bar = 0;
     live.req = -1;
+#if JIANT_SECTION_ARRANGER
     srec_stop();
     if (!chain.running)
         return;
@@ -154,6 +157,7 @@ static void chain_stop(void)                          /* (seq_stop) */
     chain.running = 0;
     scene_pfx = 0;                                    /* (a scene's punch-in effects end with the song) */
     chain.ended = chain.kept;                         /* (a quick chain keeps nothing: what plays stays) */
+#endif
 }
 static void chain_tick(uint32_t n)
 {
@@ -166,6 +170,7 @@ static void chain_tick(uint32_t n)
         return;
     chain.bar_pos -= bar;                             /* (a bar is longer than a block) */
     chain.carry = chain.bar_pos;
+#if JIANT_SECTION_ARRANGER
     srec_bar();
     if (chain.running) {
         uint32_t next = chain.row + 1u;
@@ -206,4 +211,5 @@ static void chain_tick(uint32_t n)
         if (live.srec == 2u)
             srec_add(live.cur);
     }
+#endif
 }

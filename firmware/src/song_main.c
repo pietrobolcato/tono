@@ -364,6 +364,10 @@ static int song_open(uint32_t n) { return song_switch(n, 0); }     /* (SAVE > PR
 static void song_poll(void)
 {
     uint32_t k;
+#if JIANT_SECTION_ARRANGER
+    /* Only the JIANT arranger and full editor can arm a section chain
+     * or record its rows. Tono stages its own scores in amb_native.c.
+     * Keep the index and dirty-slot flush below for USB maintenance. */
     if (chain.applied) {
         chain.applied = 0;
         for (k = 0; k < NTRK; k++)
@@ -411,6 +415,7 @@ static void song_poll(void)
             ui_message("SONG END");
         }
     }
+#endif
     if (memcmp(&chain_config, &song_idx.rows[song_cur], sizeof chain_config)) {   /* the rows changed */
         song_idx.rows[song_cur] = chain_config;
         song_idx_dirty = 1;
