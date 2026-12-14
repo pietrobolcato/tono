@@ -16,7 +16,23 @@ static struct {
     int8_t direction;
     uint32_t chapter, focused_chapter[4], focused_role[4], focused_moves[4];
     amb_walk_t walk;
-} travel;
+} travel __attribute__((section(".pool")));
+
+typedef struct {
+    uint8_t count,notes[3],offset[3],accent[3],visited;
+} amb_cell_t;
+enum { RP_HOME,RP_CALL,RP_ANSWER,RP_LIFT,RP_SPACE,RP_RETURN };
+static const char *const reprise_names[]={"Opening","Departure","Answer","Gathering","Breath","Returning"};
+static struct {
+    uint8_t stage,next,away;
+    amb_cell_t cell,opening[4];
+    uint32_t first[4];
+    uint8_t player,answered,borrowed;
+    uint32_t bar;
+#ifdef REPRISE_PREVIEW
+    unsigned answers;
+#endif
+} reprise;
 
 enum { LANE_FOLLOW = WALK_OFF };
 static uint8_t timing_tab;
@@ -81,7 +97,7 @@ static void amb_stop_automatic_changes(void)
 {
     amb_reset_lanes();
     amb_paused_rhythm_bar=ambr.step/16;
-    if(amb_notices.travel){
+    if(amb_notices.travel || amb_journey_style()==WALK_REPRISE){
         travel.paused=1;
         travel.pending_layers=0;
     }
@@ -150,10 +166,13 @@ static const char *amb_landscape_name(int position)
     if(position>=5)return "LIGHT / AIR";
     return position?"CLEAR / WIDE":"ORIGINAL COLOUR";
 }
+static void amb_travel_rebase(unsigned k);
 #include "amb_throughline.h"
 static void amb_landscape_start(void)
 {
     memset(through_seats,0,sizeof through_seats);
+    memset(&reprise,0,sizeof reprise);
+    if(amb_journey_style()==WALK_REPRISE)memcpy(travel.origin,amb.layer,sizeof travel.origin);
     int scale[12],count=amb_scale(amb_pool(),scale);
     for(int direction=-1;direction<=1;direction+=2){
         amb_walk_t walk={0};unsigned chord=amb.chord;
@@ -217,6 +236,10 @@ static void amb_travel_rebase(unsigned k)
 {
     if(!travel.ready)return;
     travel.origin[k]=amb.layer[k];
+    if(amb_journey_style()==WALK_REPRISE){
+        reprise.away&=~(1u<<k);travel.pending_layers&=~(1u<<k);
+        through_seats[k]=(through_seat_t){0};
+    }
     travel.stage[k]=amb_travel_stage(k,travel.wanted);
 }
 
@@ -243,15 +266,12 @@ static void amb_replace_role(unsigned k,unsigned role,unsigned patch)
     if(donor<4)next=amb_reset_piece.layer[donor];
     amb_fill_patch(&next,amb.key,k,role,role==6?0:patch);
     if(role==6)next.base[P_E0]=amb_sample_source(patch);
-    if(amb_journey_style()==WALK_THROUGHLINE){
-        through_seat_t *seat=&through_seats[k];
-        /* Start the new role at the player's mix level. Otherwise a trim on
-         * one instrument becomes the starting fader for every later role. */
-        if(seat->count && seat->last==l->patch && seat->role==l->role)
-            l->level=clamp((int)seat->origin_level+l->level-seat->last_level,0,127);
-        seat->count=0;
-        next.base[P_PAN]=l->base[P_PAN];
-        next.base[P_REV]=(next.base[P_REV]+l->base[P_REV])/2;
+    if(amb_journey_style()==WALK_REPRISE && !ambr.loading && !ambr.evolve_queued && travel.ready){
+        reprise_voice(k,&next);
+        through_seats[k]=(through_seat_t){0};
+        reprise.away|=1u<<k;reprise.borrowed=1;
+        travel.pending_layers&=~(1u<<k);
+        return;
     }
     amb_landscape_apply(k,&next);
     l->generated=1;l->speed=next.speed;l->follow=next.follow;
@@ -274,18 +294,11 @@ static int amb_role_proposal(unsigned k,unsigned dice,uint8_t *role,uint8_t *pat
 {
     if(amb.layer[k].role==6 && amb.layer[k].base[P_E0]==AMB_MIC_SOURCE)return 0;
     unsigned options=amb_role_options(k);
-    if(amb_journey_style()==WALK_THROUGHLINE){
-        for(unsigned j=0;j<4;j++){
-            const amb_layer_t *v=&amb.layer[j];
-            if((amb_uta(v) || amb_opera(v)) && v->level && !v->base[P_MUTE] && !(ensemble_stop_mask&(1u<<j))){
-                /* Under a singer, a written pulse can change kit. A pitched
-                 * reply can change family, but doesn't suddenly become hiss. */
-                const unsigned unpitched=(1u<<4)|(1u<<5)|(1u<<6);
-                if(unpitched&(1u<<amb.layer[k].role))return 0;
-                options&=~unpitched;
-                break;
-            }
-        }
+    if(amb_journey_style()==WALK_REPRISE){
+        /* A different chair still has to be able to play the line. */
+        options&=(1u<<0)|(1u<<1)|(1u<<2)|(1u<<7);
+        if(amb.layer[k].role==1 || amb.layer[k].mode==3)options&=3;
+        else options&=~(1u<<1);
     }
     for(unsigned n=0;n<8;n++){
         unsigned r=(dice+n)&7;
@@ -293,7 +306,7 @@ static int amb_role_proposal(unsigned k,unsigned dice,uint8_t *role,uint8_t *pat
         /* A fresh role starts with a foundation from the standard bank; larger
          * specialised voices are authored explicitly in the song. */
         *role=r;*patch=r==6?amb_sample_source((dice>>16)%13):amb_playable_patch(r,(dice>>8)%amb_playable_patch_count(r));
-        if(amb_journey_style()==WALK_THROUGHLINE && r!=6){
+        if(amb_journey_style()==WALK_REPRISE && r!=6){
             if(r<2)*patch=(dice>>8)%amb_bank[r].count;
             amb_layer_t voice=amb.layer[k];
             through_seat_t fresh={0};
@@ -312,7 +325,10 @@ static void amb_change_role(void)
     for(unsigned i=0;i<4;i++){
         unsigned k=(serial+i)&3;
         amb_layer_t *l=&amb.layer[k];
-        if(amb_journey_style()==WALK_THROUGHLINE && (!l->generated || amb_uta(l) || amb_opera(l)))continue;
+        if(amb_journey_style()==WALK_REPRISE &&
+            (!reprise_available(k) || (reprise.away&(1u<<k)) ||
+             (l->role>=3 && l->role!=7) || amb_play_mode(k)==AMB_ARP ||
+             amb_controls.reply[k] || !l->generated || amb_uta(l) || amb_opera(l)))continue;
         if(((amb_travel_guard()|role_pending)&(1u<<k)) || l->base[P_MUTE] || ambr.handoff[k] || ambr.fade_slot[k] ||
            (l->role==6 && l->base[P_E0]==AMB_MIC_SOURCE))continue;
         uint8_t role,patch;
@@ -384,7 +400,7 @@ static void amb_ensemble_downbeat(void)
     if(!amb_walk_value(0))return;
     if(!amb_calm_tick() && (amb_lane_due(0) || pattern_pending))amb_pattern_tick();
     if(amb_lane_due(1) || role_pending){
-        if(amb_journey_style()==WALK_THROUGHLINE && amb_tail_any())role_pending|=0x80u;
+        if(amb_journey_style()==WALK_REPRISE && (reprise.stage!=RP_LIFT || reprise.borrowed || amb_tail_any()))role_pending|=0x80u;
         else{amb_change_role();role_pending=0;}
     }
 }
@@ -409,22 +425,13 @@ static void amb_journey_phrase(unsigned style,int movement)
 {
     unsigned total=travel.distance+(unsigned)(movement<0?-movement:movement);
     travel.direction=movement<0?-1:1;
+    if(style==WALK_REPRISE){reprise_plan(!amb_notices.travel && movement<0);return;}
     unsigned interval=amb_chapter_interval(style);
     travel.distance=total%interval;
     if(total<interval)return;
     travel.chapter+=total/interval;
     unsigned layers=amb_chapter_layers(style,travel.chapter,&travel.anchor);
-    if(style==WALK_THROUGHLINE){
-        /* Rank on the panel clock. On the downbeat the audio callback only
-         * has to apply the choice, provided the player still has that sound. */
-        for(unsigned k=0;k<4;k++)if(layers&(1u<<k)){
-            through_seat_t *seat=&through_seats[k];
-            seat->from_role=amb.layer[k].role;seat->from_patch=amb.layer[k].patch;
-            seat->next=through_sound(k,travel.direction,travel.chapter);
-        }
-        travel.pending_layers|=layers;
-    }
-    else travel.pending_layers=layers;
+    travel.pending_layers=layers;
 }
 static unsigned amb_chapter_sound(unsigned k,unsigned role,int direction,unsigned chapter,unsigned current,unsigned previous)
 {
@@ -440,24 +447,15 @@ static unsigned amb_chapter_sound(unsigned k,unsigned role,int direction,unsigne
 }
 static void amb_journey_orchestrate(int playing)
 {
-    /* A due role change owns this downbeat. Keep the timbre handoff pending. */
-    if(playing && amb_journey_style()==WALK_THROUGHLINE && (role_pending || amb_tail_any()))return;
+    if(amb_journey_style()==WALK_REPRISE){reprise_commit(playing);return;}
     for(unsigned j=0;j<4;j++){
         unsigned k=(j+travel.chapter)&3;
         if(!(travel.pending_layers&(1u<<k)) || ambr.handoff[k] || ambr.fade_slot[k])continue;
         const amb_layer_t *layer=&amb.layer[k];
         unsigned current=layer->role==6?layer->base[P_E0]:layer->patch;
-        through_seat_t *seat=&through_seats[k];
-        if(amb_journey_style()==WALK_THROUGHLINE &&
-           (seat->from_role!=layer->role || seat->from_patch!=layer->patch)){
-            travel.pending_layers&=~(1u<<k);
-            continue;
-        }
-        unsigned choice=amb_journey_style()==WALK_THROUGHLINE?seat->next:
-            amb_chapter_sound(k,layer->role,travel.direction,travel.chapter,current,travel.previous_sound[k]);
+        unsigned choice=amb_chapter_sound(k,layer->role,travel.direction,travel.chapter,current,travel.previous_sound[k]);
         travel.previous_sound[k]=current+1;
-        if(amb_journey_style()==WALK_THROUGHLINE)through_handoff(k,choice);
-        else amb_patch(k,layer->role,choice);
+        amb_patch(k,layer->role,choice);
         if(amb_notices.travel)amb_auto_event(AUTO_SOUND,k,current,amb_sound_index(k));
         travel.pending_layers&=~(1u<<k);
         if(playing)break;
@@ -511,7 +509,8 @@ static int amb_landscape_bar(void)
     }
     if(position==travel.harmony)return 0;
     int scale[12],count=amb_scale(amb_pool(),scale);
-    if(style)amb.chord=amb_walk_next(&travel.walk,amb.policy.seed+travel.chapter*31+(uint32_t)position,amb.chord,count);
+    if(style==WALK_REPRISE && reprise.stage==RP_RETURN)amb.chord=travel.chord[AMB_TRAVEL_RANGE]%count;
+    else if(style)amb.chord=amb_walk_next(&travel.walk,amb.policy.seed+travel.chapter*31+(uint32_t)position,amb.chord,count);
     else if(position>=-18 && position<=18)amb.chord=travel.chord[AMB_TRAVEL_RANGE+position]%count;
     else amb.chord=(amb_hash(amb.policy.seed+(uint32_t)position/4u)+(uint32_t)position)%count;
     amb_revoice();travel.harmony=position;
@@ -522,19 +521,27 @@ static void amb_landscape_turn(int delta)
     ambr.loading=1;
     travel.paused=0;
     if(!travel.ready)amb_landscape_start();
-    int previous=travel.wanted;
-    int next=previous+delta;
+    int previous=travel.wanted,next=previous+delta;
+    int reprise_turn=amb_journey_style()==WALK_REPRISE && delta;
+    if(reprise_turn && reprise.stage==RP_RETURN && travel.pending_layers){ambr.loading=0;return;}
+    if(reprise_turn){
+        int reach=amb_walk_value(3);
+        unsigned phase=(!amb_notices.travel && delta<0)?RP_RETURN:(reprise.stage+1)%NELEM(reprise_names);
+        unsigned scale=((const uint8_t[]){0,1,2,3,1,0})[phase];
+        int side=travel.wanted?travel.wanted:delta;
+        next=(side<0?-1:1)*(int)((reach*scale+2)/3);
+    }
     /* Wrap the distant numeric readout while staying on the same side. */
     if(amb_endless())travel.wanted=next>999999?20+(next-1000000)%16:next< -999999?-20-(-next-1000000)%16:next;
     else travel.wanted=clamp(next,-AMB_TRAVEL_RANGE,AMB_TRAVEL_RANGE);
-    if(travel.wanted!=previous){
+    if(travel.wanted!=previous || reprise_turn){
         // Discard protected changes even if the edit or lock ends before the downbeat.
         travel.pending_layers&=~amb_travel_guard();
         travel.guarded_layers=(uint8_t)amb_travel_guard();
         for(unsigned k=0;k<4;k++)if(travel.guarded_layers&(1u<<k))amb_travel_rebase(k);
     }
-    if(amb_journey_style() && delta && travel.wanted!=previous)
-        amb_journey_phrase(amb_journey_style(),amb_endless()?delta:travel.wanted-previous);
+    if(reprise_turn || (amb_journey_style() && delta && travel.wanted!=previous))
+        amb_journey_phrase(amb_journey_style(),reprise_turn || amb_endless()?delta:travel.wanted-previous);
     travel.pending_layers&=~travel.guarded_layers;
     if(!song.playing){amb_landscape_colour(1);amb_landscape_bar();}
     ambr.dirty=1;
@@ -566,7 +573,7 @@ static void amb_evolution_preview(void)
     unsigned chapter=ambr.evolve_chapter;
     uint8_t anchor=ambr.evolve_anchor;
     do{chapter++;}while(!(amb_chapter_layers(style,chapter,&anchor)&(1u<<k)));
-    ambr.evolve_patch=style==WALK_THROUGHLINE?through_sound(k,ambr.evolve_direction,chapter):
+    ambr.evolve_patch=style==WALK_REPRISE?through_sound(k,ambr.evolve_direction,chapter):
         amb_chapter_sound(k,l->role,ambr.evolve_direction,chapter,current,ambr.evolve_previous);
     ambr.evolve_destination=chapter;
 }
@@ -584,7 +591,7 @@ static void amb_commit_evolution(void)
     }else{
         travel.focused_moves[k]++;
         travel.previous_sound[k]=(role==6?l->base[P_E0]:l->patch)+1;
-        if(amb_journey_style()==WALK_THROUGHLINE)through_handoff(k,patch);
+        if(amb_journey_style()==WALK_REPRISE)through_handoff(k,patch);
         else amb_patch(k,role,patch);
         if(amb_journey_style())travel.focused_chapter[k]=ambr.evolve_destination;
         amb_travel_rebase(k);

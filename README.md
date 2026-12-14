@@ -17,7 +17,7 @@
 
 A bassline can become a drum pattern. A piano phrase can find a different ending each time it comes around. Shape a sound with effects, write your own sequence, or let a favourite combination play for a while and hear where it goes. Each layer has its own voice, effects and sequencer.
 
-Throughline can hand a written part to a new instrument as a song travels. Use Orchestra for an eight-bar exchange between Auto players, or choose who answers whom in Reply Links. [0.99.5-opt controls and listening guide](docs/tono/releases/v0.99.5-opt.md)
+In this preview, [Reprise](ambplus/CONTROLS.md) replaces Throughline. It lets another instrument pick up three notes from the opening, then brings the first players back one at a time. Find it under GLO → Travel with SELECT. Use Orchestra for an eight-bar exchange between Auto players, or choose who answers whom in Reply Links. [0.99.5-opt controls and listening guide](docs/tono/releases/v0.99.5-opt.md)
 
 **[Play Tono in your browser](https://pietrobolcato.github.io/tono/)** · **[Get the firmware for free](https://github.com/pietrobolcato/tono/releases/latest)**
 

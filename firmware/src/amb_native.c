@@ -124,7 +124,7 @@ static int32_t amb_filter_state[NTRK][6][8] __attribute__((section(".lowbuf")));
 
 static uint8_t amb_tail_isolator[NTRK],amb_piece_isolator;
 /* The restart gesture restores layer-local values from the last loaded song. */
-static struct { amb_layer_t layer[4]; int8_t layer_eq[4][4],grain[4][4]; } amb_reset_piece;
+static struct { amb_layer_t layer[4]; int8_t layer_eq[4][4],grain[4][4]; } amb_reset_piece __attribute__((section(".pool")));
 /* Main-loop edits publish a revision; audio copies a full deep baseline only
  * when it changes. Macro destinations are restored explicitly every block. */
 static volatile uint32_t amb_base_revision[4];
@@ -702,6 +702,7 @@ static void amb_auto_event(unsigned kind,unsigned k,unsigned before,unsigned aft
 }
 static unsigned amb_sound_index(unsigned k)
 {return amb.layer[k].role==6?(unsigned)amb.layer[k].base[P_E0]:amb.layer[k].patch;}
+static unsigned amb_play_mode(unsigned k);
 #include "amb_landscape.h"
 /* UI scheduler. BARS publishes during the final sixteenth before the due
  * downbeat; the existing music engine applies both colour and harmony there.
@@ -739,6 +740,9 @@ static void amb_auto_tick(void)
 {
     unsigned clock=amb_walk_value(0);
     if(!clock || !song.playing || ambr.loading || recall_bar){amb_auto_reset();return;}
+    if(!travel.ready && amb_journey_style()==WALK_REPRISE){
+        ambr.loading=1;amb_landscape_start();ambr.loading=0;
+    }
     unsigned now=clock==WALK_BARS?ambr.step:fm1_ms;
     if(auto_walk.armed && (int32_t)(now-auto_walk.due)<0)return;
     unsigned dice=amb_hash(amb.policy.seed+(++auto_walk.serial)*65537u);
@@ -1480,7 +1484,7 @@ static __attribute__((noinline)) void amb_prepare(void)
                 t->p[P_E2]=53+distance/6;
             }
         }
-        if(amb_uta(l) || amb_opera(l))through_sing(k,t);
+        if(travel.ready && (through_seats[k].depth || through_seats[k].distance_q6))reprise_fader(k,t);
         if(l->lfo_dest==3 && l->lfo_depth)amb_volume_lfo(t,l->lfo_depth,t->lfo_val);
         if(other->depth && other->dest==3)amb_volume_lfo(t,other->depth,amb_second[k].val);
         if(amb_acid(l)){
@@ -1782,7 +1786,7 @@ static void amb_layer_step(unsigned k,unsigned step,unsigned mask)
         if(!l->generated && (l->role==5 || amb_mono_role(l)))amb_release(k);
         return;
     }
-    if(amb_reply_step(k,step) || amb_orchestra_step(k,step))return;
+    if(amb_reply_step(k,step) || amb_orchestra_step(k,step) || reprise_answer(k,step))return;
     if(l->generated && amb_play_mode(k)==AMB_ARP){
         const amb_arp_t *a=&amb_controls.arp[k];
         unsigned timing=amb_arp_switch(k,ROUTE_ARP_TIMING,a->layer_time);
@@ -2052,7 +2056,6 @@ static void amb_step(void)
             amb.chord=(uint8_t)amb_walk_next(&ambr.harmony_walk,amb.policy.seed,amb.chord,count);amb_revoice();
         }
     }
-    if(!(ambr.step&7u) && !recall_bar && travel.chapter && amb_journey_style()==WALK_THROUGHLINE)through_vocal_phrase();
     if(recall_bar)amb_recall_mix((recall_bar-1u)*16u+(ambr.step&15u));
     if(!recall_bar && !(ambr.step%16u)){amb_ensemble_downbeat();amb_commit_evolution();}
     if(!recall_bar && !(ambr.step%64u))amb_commit_generate();
@@ -2060,6 +2063,7 @@ static void amb_step(void)
      * Keep sounding voices, gates and effect tails on their normal clocks. */
     amb_policy_boundary(&amb.policy,ambr.step);
     amb_dialogue_flush(ambr.step);
+    if(!(ambr.step&7u) && !recall_bar && travel.ready && amb_journey_style()==WALK_REPRISE)reprise_mix();
     amb_orchestra_seats(ambr.step);
     if(amb.policy.active[0]==8){if(amb_walk_value(0) && !recall_bar)garden_harmony(ambr.step); }
     else garden_drift.limit=0;
@@ -5115,7 +5119,7 @@ static void amb_draw(void)
                 {"Drift darker or brighter.", "Travel farther to swap patches."},
                 {"Every 4 steps, one patch changes.", "Three layers keep their sounds."},
                 {"Every 3 steps, keep one patch.", "The others swap on downbeats."},
-                {"Keep the phrase and its space.", "One voice hands off at a time."}
+                {"Pass a phrase. Come home.", "HOME: ALGORITHM left returns."}
             };
             int timing=ambr.page==7;
             amb_text(12,58,timing?"TIMING":"JOURNEY",ADIM,20);
@@ -5139,6 +5143,8 @@ static void amb_draw(void)
                     timing_tab==1?(amb_lane_value(0,0)==2?"Random generator preset":"Rotate rhythm, phrase, interplay"):"Change one layer type";
             }
             if(!timing)status=amb_lane_value(1,0)?"Layer types can change":"Layer types stay fixed";
+            if(!timing && amb_journey_style()==WALK_REPRISE && !travel.paused)
+                status=reprise_names[travel.ready?reprise.stage:0];
             amb_text(12,129,status,AINK,36);
         } else if(ambr.view==2 && ambr.page==4) {
             amb_eq_plot(amb.eq,0);

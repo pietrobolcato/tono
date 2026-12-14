@@ -248,6 +248,12 @@ def audio_sections(ir, reach):
 
     def const(m):
         nonlocal nc
+        # These repetitive read-only tables share the initialised data region.
+        # The existing boot packer compresses that region losslessly. Leave
+        # the decoder, slot, memory boundaries and audio code unchanged.
+        if os.environ.get("AMBPLUS") == "1" and m.group(2) in {
+                "TP", "ambo_presets", "amb_recordings", "amb_vocal_motif"}:
+            return f'{m.group(1)}, section ".data.table.{m.group(2)}"{m.group(3)}'
         if m.group(2) not in reach or m.group(2).startswith(".") or ' section "' in m.group(0):
             return m.group(0)                           # (a string literal stays merged with the others)
         nc += 1

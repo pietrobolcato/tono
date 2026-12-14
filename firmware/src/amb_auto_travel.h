@@ -1,8 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Travel control encodings are shared by both generations of song saves. */
 enum { WALK_OFF, WALK_BARS, WALK_SECONDS, WALK_SECONDS_OFF, WALK_MINUTES, WALK_HOURS };
-enum { WALK_THROUGHLINE=3 };
-static const char *const amb_walk_styles[]={"Long Journeys","New Chapters","Branching Paths","Throughline"};
+enum { WALK_REPRISE=3 };
+static const char *const amb_walk_styles[]={"Long Journeys","New Chapters","Branching Paths","Reprise"};
 static const char *const amb_walk_clocks[]={"Off","Bars","Seconds","Seconds","Minutes","Hours"};
 static const char *const amb_walk_labels[]={"UNIT","MIN","MAX","REACH"};
 static uint8_t *amb_walk_config(void){return amb_controls.walk;}

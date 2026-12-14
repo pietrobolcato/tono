@@ -3,9 +3,6 @@
  * mask travels with a phrase, so a four-player ring has a definite ending. */
 enum { REPLY_ECHO=8, REPLY_BAR=16 };
 typedef struct {
-    uint8_t count,notes[3],offset[3],accent[3],visited;
-} amb_cell_t;
-typedef struct {
     amb_cell_t cell;
     uint32_t start;
     uint8_t cursor,route;
@@ -87,8 +84,32 @@ static void amb_send_cell(unsigned src,const amb_cell_t *cell,unsigned now)
         }
     }
 }
+/* Observe real note-ons separately from the Reply Links queue. A slow
+ * caller can take up to four bars. Preserve the ratios of its rests when
+ * fitting a longer opening into the guest’s one-bar reply. */
+static void reprise_listen(unsigned k,unsigned note,unsigned velocity)
+{
+    unsigned role=amb.layer[k].role;
+    if((role!=0 && role!=2 && role!=3 && role!=7) || !amb.layer[k].level ||
+        !amb_chair_on(k) || recall_bar || inside_reply || !song.playing)return;
+    amb_cell_t *c=&reprise.opening[k];
+    unsigned n=c->count,t=dialogue_tick-reprise.first[k];
+    if(n && t==c->offset[n-1])return;
+    if(!n || t>60){n=t=0;reprise.first[k]=dialogue_tick;}
+    c->notes[n]=note;c->accent[n]=velocity;c->offset[n]=t;c->count=n+1;
+    if(n<2)return;
+    c->count=0;
+    if(c->notes[0]==c->notes[1] && c->notes[1]==note)return;
+    if(t>=16){
+        c->offset[1]=clamp(14*c->offset[1]/t,1,13);
+        c->offset[2]=14;
+    }
+    reprise.cell=*c;reprise.cell.count=3;reprise.cell.visited=1u<<k;
+}
 static void amb_listen(unsigned k,unsigned note,unsigned velocity)
 {
+    if(travel.ready && !reprise.cell.count && !travel.paused && amb_journey_style()==WALK_REPRISE)
+        reprise_listen(k,note,velocity);
     if(!(dialogue_sources&(1u<<k)) || inside_reply || !song.playing || !amb_chair_on(k))return;
     amb_reply_t *c=&reply_capture[k];unsigned count=c->cell.count;
     if(count>=3 || (count && c->start+c->cell.offset[count-1]==dialogue_tick))return;
@@ -99,6 +120,21 @@ static void amb_listen(unsigned k,unsigned note,unsigned velocity)
 static void amb_dialogue_flush(unsigned step)
 {
     dialogue_tick=step;
+    if(!(step&15))reprise.player=0;
+    unsigned age=step/16-reprise.bar;
+    if(!(step&15) && (!(age&3) || (age==1 && !reprise.answered)) && reprise.cell.count && travel.ready && !travel.paused &&
+       !recall_bar && amb.policy.active[2]!=AMB_ORCHESTRA &&
+       amb_journey_style()==WALK_REPRISE && (reprise.stage==RP_ANSWER || reprise.stage==RP_SPACE)){
+        for(unsigned j=0;j<4;j++){
+            unsigned i=(j+travel.chapter+(step>>5))&3;
+            unsigned role=amb.layer[i].role;
+            if(!(reprise.cell.visited&(1u<<i)) && !amb_controls.reply[i] && !amb_uta(&amb.layer[i]) && !amb_opera(&amb.layer[i]) && amb_reply_auto(i) &&
+                reprise_available(i) && (role==2 || role==7 || !role)){
+                reprise.player=i+1;reprise.answered=1;break;
+            }
+        }
+    }
+
     if(memcmp(route_snapshot,amb_controls.reply,4)){
         amb_dialogue_clear();memcpy(route_snapshot,amb_controls.reply,4);
     }
@@ -129,6 +165,31 @@ static int amb_dialogue_hit(unsigned k,unsigned step,unsigned note,unsigned velo
     }
     ambr.recent[k][step&15]=note;ambr.recent_vel[k][step&15]=velocity;
     ambr.playhead[k]=step&15;ambr.recent_valid[k]=ambr.playhead_valid[k]=1;
+    return 1;
+}
+/* A guest borrows the contour and the gaps of three played notes. Give
+ * explicit routes, written patterns and Orchestra first refusal. */
+static int reprise_answer(unsigned k,unsigned step)
+{
+    if(reprise.player!=k+1 || !travel.ready || travel.paused || amb_journey_style()!=WALK_REPRISE ||
+       recall_bar || !reprise.cell.count)return 0;
+    unsigned tick=step&15;
+    if(!amb_reply_auto(k) ||
+       amb_controls.reply[k] || !reprise_available(k))return 0;
+    for(unsigned i=0;i<3;i++)if(tick==reprise.cell.offset[i]){
+        int centre=amb_chair_register(k);
+        int note=nearest(centre,reprise.cell.notes[0]%12,centre-8,centre+8)
+            +reprise.cell.notes[i]-reprise.cell.notes[0];
+        if(through_abs(note-centre)>10)note=nearest(centre,reprise.cell.notes[i]%12,centre-8,centre+8);
+        if(i==2 && reprise.stage==RP_SPACE)note=amb_chord_landing(note);
+        int velocity=amb.layer[k].engine==ENGI_AMB_SAMPLE?94:clamp(reprise.cell.accent[i],42,72);
+        int played=amb_dialogue_hit(k,step,clamp(note,32,94),velocity,i==2?6:4);
+#ifdef REPRISE_PREVIEW
+        reprise.answers+=played;
+#else
+        (void)played;
+#endif
+    }
     return 1;
 }
 /* A chain leaves room for its caller. In a closed ring anyone may ask a

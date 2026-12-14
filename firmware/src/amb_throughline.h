@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* Throughline changes the instrument while the rest of the phrase carries on. */
+/* Reprise uses Throughline’s measured patch colours and level calibration. */
 #include "amb_through_levels.h"
 /* The extended pad/drone slots follow these measured factory banks. */
 _Static_assert(NELEM(through_level_0)==NELEM(amb_pad_patches) && NELEM(through_colour_0)==NELEM(through_level_0), "pad calibration");
@@ -12,9 +12,9 @@ _Static_assert(NELEM(through_level_5)==22 && NELEM(through_colour_5)==22 && NELE
 static int through_abs(int n){return n<0?-n:n;}
 typedef struct {
     uint8_t count, recent[5];
-    uint8_t attack, colour, release, origin, last, role, origin_level, last_level;
+    uint8_t attack, colour, release, origin, last, role;
     int16_t distance_q6;
-    uint8_t vocal_distance, next, from_role, from_patch, with_singer;
+    uint8_t trim, depth, next, from_role, from_patch, with_singer;
 } through_seat_t;
 static through_seat_t through_seats[4];
 
@@ -35,12 +35,12 @@ static __attribute__((noinline,minsize)) int through_choose(unsigned k,int direc
 {
     unsigned role=l->role;
     if(role==6)return l->base[P_E0];
-    if(amb_uta(l) || amb_opera(l))return l->patch;
+    if(amb_uta(l) || amb_opera(l) || (role==5 && l->patch>=22))return l->patch;
     if(!l->generated && role<2 && l->patch>=amb_bank[role].count)return l->patch;
     unsigned bank=role==7?NELEM(amb_lead_patches):amb_bank[role].count;
     if(seat->count && (seat->last!=l->patch || seat->role!=role))seat->count=0;
     if(!seat->count){
-        seat->origin=l->patch;seat->role=role;seat->origin_level=l->level;seat->release=l->base[P_REL];
+        seat->origin=l->patch;seat->role=role;seat->release=l->base[P_REL];
         seat->attack=l->base[P_ATK];
         seat->colour=amb_recipe(role,l->patch)->color;
     }
@@ -60,6 +60,11 @@ static __attribute__((noinline,minsize)) int through_choose(unsigned k,int direc
     for(unsigned n=0;n<bank;n++){
         if(n==l->patch || (role==5 && (n>=22 || n!=amb_texture_current(n))))continue;
         const amb_recipe_t *r=amb_recipe(role,n);
+        /* A tuned bass, kit or close-miked keyboard shouldn't acquire
+         * vowel formants, extra chord notes or a piercing resonator. */
+        if((role==2 && r->engine==0) || (role==3 && r->engine==5) ||
+           (r->engine==ENGI_AMB_A22 && r->preset==15) ||
+           (bed && (r->engine==3 || r->engine==7 || (role==0 && n>=AMB_PAD_LOWER_CHOIR))))continue;
         int attack=r->engine==ENGI_AMB_A22?ENGINES[r->engine]->presets[r->preset].env[0]:r->attack;
         int score=-2*through_abs(attack-target)-through_abs((int)r->color-colour);
         if(seat->origin<measured){
@@ -67,12 +72,11 @@ static __attribute__((noinline,minsize)) int through_choose(unsigned k,int direc
             int desired=brightness[seat->origin]+direction*(seat->count<2?2:6);
             /* Keep ordinary neighbours eligible. Dampen only conspicuous jumps. */
             if(count)score-=2*clamp(through_abs(brightness[n]-desired)-7,0,63);
-            score-=through_abs(through_levels[role][seat->origin]-through_levels[role][n])*(seat->count<2?3:1);
+            score-=5*through_abs(through_levels[role][seat->origin]-through_levels[role][n]);
         }
         /* In a bass register vowel formants compete with the note itself.
          * A held pad next to another sustained voice needs a quieter colour. */
         if(bed && reg<55 && (r->engine==5 || (role==0 && n>=AMB_PAD_LOWER_CHOIR)))score-=150;
-        if(bed && reg<55 && r->engine==7)score-=60;
         if(melody && count && r->engine==ENGI_AMB_A22 && r->preset>=8 && seat->count<2)score-=65;
         if(vocals && seat->origin<measured){
             int brighter=(int)through_colours[role][n]-through_colours[role][seat->origin];
@@ -99,8 +103,6 @@ static __attribute__((noinline,minsize)) int through_choose(unsigned k,int direc
         }
         for(unsigned j=0;j<NELEM(seat->recent) && j<seat->count;j++)
             if(seat->recent[j]==n)score-=175-22*(int)j;
-        /* A voiced chord patch underneath a written line implies extra notes. */
-        if(melody && count && r->engine==ENGI_AMB_A22 && r->preset==15 && span>7)score-=150;
         unsigned h=amb_hash(amb.policy.seed+chapter*1153u+k*281u+n*37u);
         score+=(int)(h%(seat->count<2?54u:92u));
         if(score>best){best=score;choice=n;}
@@ -111,96 +113,167 @@ static int through_sound(unsigned k,int direction,unsigned chapter)
 {
     return through_choose(k,direction,chapter,&amb.layer[k],&through_seats[k]);
 }
+/* Changing the instrument must not load a new insert chain. Move only the
+ * oscillator, voicing and envelope. EQ, both LFOs, room, space, grain, pan,
+ * the step editor and running phrase clocks stay with the player. */
+static int reprise_tied(unsigned k)
+{
+    const amb_layer_t *l=&amb.layer[k];
+    /* Routes 4..11 address engine-specific controls. */
+    return (l->lfo_depth && (unsigned)(l->lfo_dest-4)<8) ||
+        (amb_controls.second[k].depth && (unsigned)(amb_controls.second[k].dest-4)<8);
+}
+static void reprise_voice(unsigned k,const amb_layer_t *v)
+{
+    amb_layer_t *l=&amb.layer[k];
+    amb_sound_change(k);
+    if(l->role!=v->role){l->role=v->role;l->mode=v->mode;l->density=v->density;}
+    l->patch=v->patch;l->engine=v->engine;
+    memcpy(l->base+P_E0,v->base+P_E0,8*sizeof *l->base);
+    memcpy(l->base+P_ATK,v->base+P_ATK,5*sizeof *l->base);
+    l->base[P_LN6]=v->base[P_LN6];l->base[P_LN7]=v->base[P_LN7];
+    l->base[P_FCUT]=v->base[P_FCUT];
+    l->base[P_VOICE]=v->base[P_VOICE];
+    ambr.recent_valid[k]=0;
+    if(!ambr.handoff[k])amb_apply_patch(k);
+    amb_base_revision[k]++;
+}
 static void through_handoff(unsigned k,unsigned choice)
 {
     amb_layer_t *l=&amb.layer[k];through_seat_t *seat=&through_seats[k];
-    if(l->role==6 || choice==l->patch)return;
-    for(unsigned i=NELEM(seat->recent)-1;i;i--)seat->recent[i]=seat->recent[i-1];
-    seat->recent[0]=l->patch;if(seat->count<255)seat->count++;
-    int trans=l->base[P_TRANS],pan=l->base[P_PAN],rev=l->base[P_REV],dly=l->base[P_DLY];
     unsigned role=l->role;
-    int poly=l->base[P_VOICE],chorus=l->base[P_CHOR];
-    if(seat->count>1 && l->level!=seat->last_level)
-        seat->origin_level=clamp(seat->origin_level+(int)l->level-seat->last_level,0,127);
-    amb_patch(k,role,choice);
-#ifndef THROUGH_SELECTION_ONLY
-    if(seat->with_singer){
-        if(!l->generated){l->base[P_VOICE]=poly;l->base[P_CHOR]=chorus;}
-        /* Leave a short breath between backing instruments under the sung
-         * line. The existing release curve and shared room carry the tail. */
-        if(ambr.handoff[k]){
-            ambr.overlap[k]=0;
-            if(ambr.tail_left[k]>8192)ambr.tail_left[k]=ambr.tail_total[k]=8192;
-        }
-    }
-    /* A written line retains its register. Leave the new instrument room to
-     * speak with its native envelope and just a little of the previous room. */
-    l->base[P_TRANS]=trans;l->base[P_PAN]=pan;
-    /* Keep a recognisable room as a pluck replaces a sustaining voice. */
-    l->base[P_REV]=(3*rev+l->base[P_REV])/4;l->base[P_DLY]=(dly+l->base[P_DLY])/2;
+    if(role==6 || choice==l->patch || reprise_tied(k))return;
+    for(unsigned i=NELEM(seat->recent)-1;i;i--)seat->recent[i]=seat->recent[i-1];
+    seat->recent[0]=choice;if(seat->count<255)seat->count++;
+    amb_layer_t v=*l;
+    amb_fill_patch(&v,amb.key,k,role,choice);
     if(role!=4 && role!=5){
-        l->base[P_ATK]=(7*l->base[P_ATK]+seat->attack)/8;
-        l->base[P_REL]=(3*l->base[P_REL]+seat->release)/4;
-        if(role==0 && !l->generated && l->base[P_ATK]>50)l->base[P_REV]=clamp(l->base[P_REV],0,67);
+        if(v.engine!=ENGI_AMB_SAMPLE)v.base[P_ATK]=(7*v.base[P_ATK]+seat->attack)/8;
+        v.base[P_REL]=(3*v.base[P_REL]+seat->release)/4;
     }
+    /* Leave the original filter sweep on synth voices. Acoustic
+     * recordings need their own cutoff to make the attacks speak. */
+    if(v.engine!=ENGI_AMB_SAMPLE)v.base[P_FCUT]=l->base[P_FCUT];
+    reprise_voice(k,&v);
+    reprise.away|=1u<<k;
+    /* Trim only the sounding track, never the stored or displayed fader. */
     unsigned measured=role==5?22:role==7?NELEM(amb_lead_patches):amb_bank[role].count;
     if(seat->origin<measured && choice<measured){
-        /* The patch's own fader sets its character. Only attenuate an
-         * unusually forward replacement, preserving a quiet player's mix. */
         int difference=through_levels[role][choice]-through_levels[role][seat->origin];
-        int gain=128-clamp(3*(difference-3),0,62);
-        l->level=clamp((seat->origin_level*gain+64)/128,0,127);
+        seat->trim=clamp(2*(difference-3),0,48);
     }
-#endif
-    seat->last=choice;seat->last_level=l->level;amb_base_revision[k]++;
+    seat->last=choice;
 }
 
-/* Every two beats, give the next singer space to answer. Keep every note-on
- * and lyric cursor running, even when a reply recedes into the room. */
-static void through_vocal_phrase(void)
+static int reprise_available(unsigned k)
 {
-    unsigned singers=0,backs=0,locked=amb_travel_guard();
+    const amb_layer_t *l=&amb.layer[k];
+    return !((amb_travel_guard()|ensemble_stop_mask)&(1u<<k)) && ambr.solo<0 &&
+        l->level && !l->base[P_MUTE] && !reprise_tied(k);
+}
+/* Panel clock. One invitation per movement, then a space before the return.
+ * A manual left turn calls back the actual opening parts, in staggered time. */
+static void reprise_plan(int back)
+{
+    travel.chapter++;
+    unsigned phase=back?RP_RETURN:(reprise.stage+1)%NELEM(reprise_names);
+    reprise.next=phase;
+    travel.pending_layers=0;
+    if(phase==RP_RETURN){
+        travel.pending_layers=reprise.away;
+        return;
+    }
+    if(!phase || phase==RP_SPACE)return;
+    if(phase==RP_LIFT && amb_lane_value(1,0))return;
+    unsigned start=amb_hash(amb.policy.seed+travel.chapter)&3;
+    for(unsigned i=0;i<4;i++){
+        unsigned k=(start+i)&3;
+        const amb_layer_t *l=&amb.layer[k];
+        if((reprise.away&(1u<<k)) || !reprise_available(k) || l->role==6 || l->role==3 || l->role==4 ||
+           amb_uta(l) || amb_opera(l) || (l->role==5 && l->patch>=22))continue;
+        through_seat_t *s=&through_seats[k];
+        s->from_role=l->role;s->from_patch=l->patch;
+        s->next=through_sound(k,travel.direction,travel.chapter);
+        /* A held chord leaves space for a short articulated acoustic answer. */
+        if(l->role==0 && l->generated && l->mode!=3 && s->with_singer)
+            s->next=(const uint8_t[]){19,20,22}[amb_hash(travel.chapter+amb.policy.seed+k)%3];
+        if(s->next!=l->patch){travel.pending_layers=1u<<k;return;}
+    }
+}
+/* Downbeat, not panel time. Even a very fast clock cannot stack four tails. */
+static void reprise_commit(int playing)
+{
+    if(reprise.stage!=reprise.next){
+        reprise.stage=reprise.next;
+        reprise.bar=ambr.step>>4;reprise.answered=reprise.borrowed=0;
+        ambr.dirty=1;
+    }
+    unsigned home=reprise.stage==RP_RETURN;
+    if(playing && amb_tail_any())return;
+    for(unsigned j=0;j<4;j++){
+        unsigned k=(j+travel.chapter)&3,bit=1u<<k;
+        if(!(travel.pending_layers&bit))continue;
+        if(ambr.handoff[k] || ambr.fade_slot[k])continue;
+        through_seat_t *s=&through_seats[k];
+        amb_layer_t *l=&amb.layer[k];
+        travel.pending_layers&=~bit;
+        if(!reprise_available(k)){
+            /* A stop, mute or solo may be temporary. Leave it alone. */
+            continue;
+        }
+        unsigned before=l->patch;
+        if(home){
+            reprise_voice(k,&travel.origin[k]);
+            reprise.away&=~bit;s->trim=0;s->last=l->patch;
+        }else{
+            if(l->role!=s->from_role || before!=s->from_patch)continue;
+            through_handoff(k,s->next);
+        }
+        if(amb_notices.travel)amb_auto_event(AUTO_SOUND,k,before,amb_sound_index(k));
+        if(playing)break;
+    }
+}
+/* The rhythm recedes first. The written singers continue on their own
+ * syllable clocks, even when they are behind an instrumental answer. */
+static void reprise_mix(void)
+{
+    unsigned phase=reprise.stage,bar=(ambr.step>>4)-reprise.bar;
+    unsigned singers=0,other=0;
     for(unsigned k=0;k<4;k++){
         const amb_layer_t *l=&amb.layer[k];
-        if(!l->level || l->base[P_MUTE] || (ensemble_stop_mask&(1u<<k)) || (ambr.solo>=0 && ambr.solo!=(int)k))continue;
-        if(amb_uta(l) || amb_opera(l))singers|=1u<<k;
-        else backs++;
+        if(l->base[P_MUTE] || !l->level || (ensemble_stop_mask&(1u<<k)))continue;
+        if(amb_opera(l) || amb_uta(l))singers|=1u<<k;
+        else if(l->role<3 || l->role==7)other++;
     }
-    unsigned count=0;
-    for(unsigned k=0;k<4;k++)count+=(singers>>k)&1u;
-    if(!count)return;
-    unsigned bar=ambr.step>>4,rank=0;
-    unsigned turn=((bar>>1)+(amb.policy.seed&255u))%count;
-    /* Renew the phrasing at long form boundaries without moving the notes. */
-    unsigned arc=amb_hash(amb.policy.seed+(bar>>4));
-    unsigned section=(bar+(arc>>8))&7;
+    unsigned solo=4;
+    for(unsigned j=0;j<4;j++){
+        unsigned i=(j+bar/2+travel.chapter)&3;
+        if(singers&(1u<<i)){solo=i;break;}
+    }
     for(unsigned k=0;k<4;k++){
-        if(!(singers&(1u<<k)))continue;
-        int responding=rank++!=turn;
-        unsigned depth;
-        if(count==1)depth=(section==7 && backs)?29:section==3?17:0;
-        else if(amb_opera(&amb.layer[k]))depth=responding?(section<4?36:17):section==7?12:0;
-        else if(section==7 && backs)depth=43;
-        else if(responding)depth=section==3?22:(ambr.step&8u)?46:66;
-        else depth=(section==5 && (ambr.step&8u))?30:0;
-        through_seats[k].vocal_distance=locked&(1u<<k)?0:depth;
+        const amb_layer_t *l=&amb.layer[k];
+        through_seat_t *s=&through_seats[k];
+        int depth=s->trim;
+        if(singers&(1u<<k)){
+            if(phase && phase!=RP_RETURN){
+                depth=k==solo?0:48;
+                if(other && (phase==RP_ANSWER || phase==RP_SPACE))
+                    depth=k==solo?54:78;
+            }
+        }else if(phase==RP_SPACE){
+            depth+=l->role==4?80:l->role==3?51:l->role==1?14:22;
+        }else if(phase==RP_RETURN && (l->role==4 || l->role==3))depth+=21;
+        if(reprise.player==k+1)depth=s->trim;
+        s->depth=((amb_travel_guard()&(1u<<k)) || ambr.solo>=0)?0:depth;
     }
 }
-
-static void through_sing(unsigned k,track_t *t)
+static void reprise_fader(unsigned k,track_t *t)
 {
-    if(amb_journey_style()!=WALK_THROUGHLINE || !travel.chapter || !song.playing)return;
-    through_seat_t *seat=&through_seats[k];
-    int current=seat->distance_q6;
-    current+=(seat->vocal_distance*64-current)/24;
-    seat->distance_q6=current;
-    int depth=(current+32)>>6;
+    through_seat_t *s=&through_seats[k];
+    int active=!travel.paused && amb_journey_style()==WALK_REPRISE && song.playing;
+    int goal=active?clamp(s->depth,0,90)*64:0;
+    int error=goal-s->distance_q6;
+    s->distance_q6+=error/128+(error>0)-(error<0);
+    int depth=s->distance_q6>>6;
     t->p[P_LEVEL]=(t->p[P_LEVEL]*(96-depth)+48)/96;
-    t->p[P_REV]=clamp(t->p[P_REV]+depth/2,0,127);
-    t->p[P_DLY]=clamp(t->p[P_DLY]+depth/3,0,104);
-    t->p[P_E4]=clamp(t->p[P_E4]-depth/4,0,127);
-    if(amb_opera(&amb.layer[k])){
-        t->p[P_E1]=clamp(t->p[P_E1]+depth,0,127);
-        t->p[P_E3]=clamp(t->p[P_E3]-depth/16,-24,24);
-    }
 }
