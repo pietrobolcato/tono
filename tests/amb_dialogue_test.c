@@ -101,6 +101,83 @@ int main(void)
     amb_controls.reply[1]|=REPLY_ECHO;
     amb_send_cell(0,&motif,96);
     assert(reply_due[1].cell.count==3 && reply_due[1].cell.offset[2]==7 && reply_due[1].cell.accent[0]==96);
+    /* Echo keeps a normal-sized cell. Answer takes its middle in the
+     * other direction. A held note can still elicit a two-note reply. */
+    unsigned first=reply_due[1].cell.notes[0];
+    assert(reply_due[1].cell.notes[1]==first+5 && reply_due[1].cell.notes[2]==first+7);
+    amb_dialogue_clear();
+    amb_controls.reply[1]=1;
+    amb_send_cell(0,&motif,0);
+    assert(reply_due[1].cell.notes[1]<first);
+    amb_dialogue_clear();
+    motif.count=1;
+    amb_send_cell(0,&motif,0);
+    assert(reply_due[1].cell.count==2 && reply_due[1].cell.offset[1]>0);
+    amb_dialogue_clear();
+    motif.count=3;motif.notes[1]=82;
+    amb_controls.reply[1]|=REPLY_ECHO;
+    amb_send_cell(0,&motif,0);
+    assert(reply_due[1].cell.notes[1]==first+10);
+    /* Density can omit the first onset without cancelling the rest. */
+    amb_controls.thinning=100;
+    assert(amb_reply_step(1,4));
+    assert(reply_due[1].cursor==1 && reply_due[1].cell.count==3);
+    amb_controls.thinning=0;
+    assert(amb_reply_step(1,7));
+    assert(ambr.recent[1][7]==first+10 && reply_due[1].lit);
+    /* A downstream Echo repeats the actual ending, including a new chord
+     * chosen after the Answer was queued. */
+    amb_dialogue_clear();
+    amb_controls.reply[1]=1;
+    amb_controls.reply[2]=2|REPLY_ECHO;
+    motif.count=1;
+    amb_send_cell(0,&motif,0);
+    assert(amb_reply_step(1,4));
+    amb.chord=2;
+    assert(amb_reply_step(1,8));
+    assert(reply_due[2].cell.count==2);
+    assert(ambr.recent[1][8]%12==reply_due[2].cell.notes[1]%12);
+    memset(amb_controls.reply,0,4);
+    amb_dialogue_clear();
+    amb.policy.active[2]=AMB_ORCHESTRA;
+    song.playing=1;
+    for(unsigned k=0;k<4;k++){
+        amb.layer[k].generated=1;
+        amb.layer[k].role=2;
+        amb.layer[k].mode=0;
+        amb.layer[k].level=80;
+    }
+    /* A queued entry may land on the second four-bar boundary.
+     * Hear four distinct calls, then two shorter turns per bar and
+     * a shared chord. Nothing interrupts a solo in its own bar. */
+    for(unsigned bar=0;bar<8;bar++){
+        unsigned hits[4]={0};
+        for(unsigned t=0;t<16;t++){
+            unsigned step=64+bar*16+t;
+            amb_orchestra_seats(step);
+            assert(orch_count==4);
+            for(unsigned i=0;i<4;i++){
+                ambr.recent[i][t]=0;
+                assert(amb_orchestra_step(i,step));
+                hits[i]+=ambr.recent[i][t]!=0;
+            }
+        }
+        unsigned voices=0;
+        for(int i=0;i<4;i++)voices+=!!hits[i];
+        assert(voices==(bar<4?1:bar<7?2:4));
+        if(bar<4)assert(hits[bar]==3);
+    }
+    for(unsigned t=0;t<16;t++){
+        amb_orchestra_seats(64+128+t);
+        assert(orch_seats[0]==1);
+        ambr.recent[1][t]=0;
+        assert(amb_orchestra_step(1,64+128+t));
+        assert(!!ambr.recent[1][t]==(t==0 || t==6 || t==10));
+    }
+    amb.layer[2].generated=0;amb.layer[3].mode=AMB_ARP;
+    amb_controls.reply[0]=2|REPLY_ECHO;
+    amb_orchestra_seats(64+144);
+    assert(orch_count==1 && !amb_orchestra_step(1,64+144));
     puts("Reply controls, slot round trip, four-chair ring and manual eligibility passed");
     return 0;
 }
