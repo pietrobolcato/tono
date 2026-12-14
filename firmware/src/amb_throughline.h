@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* Reprise uses Throughline’s measured patch colours and level calibration. */
+/* Giga Memory uses Throughline’s measured patch colours and level calibration. */
 #include "amb_through_levels.h"
 /* The extended pad/drone slots follow these measured factory banks. */
 _Static_assert(NELEM(through_level_0)==NELEM(amb_pad_patches) && NELEM(through_colour_0)==NELEM(through_level_0), "pad calibration");

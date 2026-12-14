@@ -499,7 +499,7 @@ Set the shortest wait on this lane's clock.
 [longest_interval]
 Set the longest wait on this lane's clock.
 [bounded_or_endless_travel]
-Bounded limits travel. Turn SELECT right from Long Journeys for Reprise. A player answers, then the opening sounds return. On HOME turn ALGORITHM left to return early.
+Bounded limits travel. Turn SELECT right from Long Journeys for Giga Memory. A player answers, then the opening sounds return. On HOME turn ALGORITHM left to return early.
 [sound_replacement_time]
 Set the time allowed for the old sound to fade.
 [release_or_crossfade]

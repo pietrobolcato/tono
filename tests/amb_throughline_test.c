@@ -9,6 +9,7 @@ int main(void)
     press(B_GLO);press(B_SCL);assert(ambr.page==6);
     /* Panel order differs from permanent on-flash IDs. */
     turn(EN_SELECT,1);assert(amb_journey_style()==WALK_REPRISE && amb_walk_config()[4]==3);
+    assert(!strcmp(amb_walk_styles[amb_journey_style()],"Giga Memory"));
     turn(EN_SELECT,1);assert(amb_journey_style()==1);
     turn(EN_SELECT,1);assert(amb_journey_style()==2);
     turn(EN_SELECT,1);assert(amb_journey_style()==0);
@@ -121,5 +122,5 @@ int main(void)
     assert(lead->role==opening.role && lead->mode==opening.mode && lead->patch==opening.patch);
     assert(lead->level==43 && ambr.step==256 && amb_controls.second[0].depth==19);
     assert(!reprise.away);
-    puts("Reprise panel, save, legacy travel, all starting banks, protected edits and voice scores PASS");
+    puts("Giga Memory panel, save, legacy travel, all starting banks, protected edits and voice scores PASS");
 }
