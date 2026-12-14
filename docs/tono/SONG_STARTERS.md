@@ -31,3 +31,7 @@ in a clipped Wurli riff
 ```
 
 Enter the copy in the factory song’s `AMB_SONG` entry in `firmware/src/amb_native.c`. Read both lines aloud as one thought and break at a natural pause. Compare with the adjacent songs and with the factory take, including any variation between seeds. Open HOME → PRESETS in the emulator and check both lines fit at the native font size. For a wording-only revision, the existing listening take and this screen check are sufficient.
+
+## Updating the factory bank
+
+After editing factory scores or patch defaults, generate the build headers in `build/gen`, then run `python3 tools/pack_factory.py` and commit the generated `firmware/src/amb_factory_data.h`. The packer builds both the C recipes and the device decoder and compares the staged songs, controls and lyrics byte for byte. `python3 tools/pack_factory.py --check` repeats the comparison without changing the file. The packed table covers only factory songs. User slots retain their own format.

@@ -2,6 +2,7 @@
 /* AMB+ native instrument. Saved parameter baselines are separate from runtime
  * modulation and scheduling. No extra playable browser implementation. */
 #include "amb_controls.h"
+#include "amb_prefix.h"
 #include "amb_policy.h"
 #include "amb_harmony.h"
 #include "amb_music.h"
@@ -1067,6 +1068,7 @@ static void amb_encore_score(amb_piece_t *p,unsigned scene)
 }
 /* Factory arrangements can start with their own editable Travel choices.
  * The same staged control record is used for immediate and bar-boundary recalls. */
+#if defined(AMB_RETAIN_ARCHIVED_SCENES) || defined(AMB_FACTORY_SOURCE)
 static void amb_stage_factory(unsigned scene)
 {
     memset(uta_pending,0,sizeof uta_pending);
@@ -1125,6 +1127,9 @@ static void amb_stage_factory(unsigned scene)
         memcpy(amb_pending_song.compact.walk,chapters,sizeof chapters);
     }
 }
+#else
+#include "amb_factory_bank.h"
+#endif
 static void amb_start_factory(unsigned scene)
 {
     unsigned i,j;amb_install(&amb_pending);amb_pending_ready=0;
