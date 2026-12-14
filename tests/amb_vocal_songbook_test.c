@@ -139,7 +139,7 @@ int main(int argc,char **argv)
     if(argc==1){
         /* Each song should start at a fresh power-on with no shared tail
          * or UI state left by the preceding check. */
-        for(unsigned i=0;i<AMB_SCENE_COUNT-AMB_SCENE_TONI;i++){
+        for(unsigned i=0;i<AMB_SCENE_SOLAR_BLUE_HOUR-AMB_SCENE_TONI;i++){
             pid_t pid=fork();assert(pid>=0);
             if(!pid){render_piece(i,0,0,20,NULL);fflush(stdout);_exit(0);}
             int status=0;assert(waitpid(pid,&status,0)==pid && WIFEXITED(status) && !WEXITSTATUS(status));
@@ -147,7 +147,7 @@ int main(int argc,char **argv)
         return 0;
     }
     if(argc!=6 && argc!=2){fprintf(stderr,"usage: %s index [alternate solo seconds WAV]\n",argv[0]);return 2;}
-    unsigned index=(unsigned)atoi(argv[1]);assert(index<AMB_SCENE_COUNT-AMB_SCENE_TONI);
+    unsigned index=(unsigned)atoi(argv[1]);assert(index<AMB_SCENE_SOLAR_BLUE_HOUR-AMB_SCENE_TONI);
     render_piece(index,argc==6?atoi(argv[2]):0,argc==6?atoi(argv[3]):0,argc==6?atoi(argv[4]):20,argc==6?argv[5]:NULL);
     return 0;
 }

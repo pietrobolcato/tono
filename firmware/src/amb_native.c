@@ -2,6 +2,7 @@
 /* AMB+ native instrument. Saved parameter baselines are separate from runtime
  * modulation and scheduling. No extra playable browser implementation. */
 #include "amb_controls.h"
+#include "amb_prefix.h"
 #include "amb_policy.h"
 #include "amb_harmony.h"
 #include "amb_music.h"
@@ -190,7 +191,12 @@ static unsigned amb_global_index(unsigned page)
 static const char *const AMB_MOOD[7] = {"homeward","warmer","brighter","suspended","deeper","open","darker"};
 #include "amb_nostalgic.h"
 _Static_assert(sizeof(amb_piece_t)==1440 && AMB_VERSION==5, "upgrade embedded song before changing format");
-enum { AMB_SCENE_GARDEN = 11, AMB_SCENE_INN = 12, AMB_SCENE_TIDE_ATLAS = 14, AMB_SCENE_LAST_TRAM = 16, AMB_SCENE_FIRST_FERRY = 17, AMB_SCENE_EVENING_ARRAY, AMB_SCENE_FUMAROLE, AMB_SCENE_WINDOW_LIGHT, AMB_SCENE_LINEN_AND_BOW, AMB_SCENE_UMBRA_MERIDIAN, AMB_SCENE_LONG_LEE, AMB_SCENE_EMBER_MERIDIAN, AMB_SCENE_COLD_DESERT, AMB_SCENE_303_FELLOWS, AMB_SCENE_ANALOG_DAYS, AMB_SCENE_ANALOG_WARM, AMB_SCENE_NIGHT_WIRE, AMB_SCENE_BLUE_HOUR, AMB_SCENE_KILN, AMB_SCENE_PIECE_A, AMB_SCENE_PIECE_B, AMB_SCENE_GLASS_LANDING, AMB_SCENE_NIGHT_BUS, AMB_SCENE_BLUE_PLATFORM, AMB_SCENE_AME, AMB_SCENE_COPPER_DIAL, AMB_SCENE_YORU, AMB_SCENE_LAST_BUS_EAST, AMB_SCENE_LAMPS, AMB_SCENE_RAIN_ON_GLASS, AMB_SCENE_LOW_TIDE_GLASS, AMB_SCENE_SAL, AMB_SCENE_PATIO, AMB_SCENE_KAMI, AMB_SCENE_TONI, AMB_SCENE_LENGUA, AMB_SCENE_LOGGIA, AMB_SCENE_APHELION, AMB_SCENE_NEEDLE, AMB_SCENE_COMPLINE, AMB_SCENE_TRABALENGUAS, AMB_SCENE_WARM_ORBIT, AMB_SCENE_SUELA, AMB_SCENE_KIPPU, AMB_SCENE_COUNT };
+enum { AMB_SCENE_GARDEN = 11, AMB_SCENE_INN = 12, AMB_SCENE_TIDE_ATLAS = 14, AMB_SCENE_LAST_TRAM = 16, AMB_SCENE_FIRST_FERRY = 17, AMB_SCENE_EVENING_ARRAY, AMB_SCENE_FUMAROLE, AMB_SCENE_WINDOW_LIGHT, AMB_SCENE_LINEN_AND_BOW, AMB_SCENE_UMBRA_MERIDIAN, AMB_SCENE_LONG_LEE, AMB_SCENE_EMBER_MERIDIAN, AMB_SCENE_COLD_DESERT, AMB_SCENE_303_FELLOWS, AMB_SCENE_ANALOG_DAYS, AMB_SCENE_ANALOG_WARM, AMB_SCENE_NIGHT_WIRE, AMB_SCENE_BLUE_HOUR, AMB_SCENE_KILN, AMB_SCENE_PIECE_A, AMB_SCENE_PIECE_B, AMB_SCENE_GLASS_LANDING, AMB_SCENE_NIGHT_BUS, AMB_SCENE_BLUE_PLATFORM, AMB_SCENE_AME, AMB_SCENE_COPPER_DIAL, AMB_SCENE_YORU, AMB_SCENE_LAST_BUS_EAST, AMB_SCENE_LAMPS, AMB_SCENE_RAIN_ON_GLASS, AMB_SCENE_LOW_TIDE_GLASS, AMB_SCENE_SAL, AMB_SCENE_PATIO, AMB_SCENE_KAMI, AMB_SCENE_TONI, AMB_SCENE_LENGUA, AMB_SCENE_LOGGIA, AMB_SCENE_APHELION, AMB_SCENE_NEEDLE, AMB_SCENE_COMPLINE, AMB_SCENE_TRABALENGUAS, AMB_SCENE_WARM_ORBIT, AMB_SCENE_SUELA, AMB_SCENE_KIPPU,
+        AMB_SCENE_SOLAR_BLUE_HOUR, AMB_SCENE_SOLAR_LAST_LIGHT, AMB_SCENE_SOLAR_OCHRE,
+        AMB_SCENE_SOLAR_SAILS, AMB_SCENE_SOLAR_DUST, AMB_SCENE_SOLAR_SILK,
+        AMB_SCENE_SOLAR_HOLLOW, AMB_SCENE_SOLAR_CLOCK, AMB_SCENE_SOLAR_RELAY,
+        AMB_SCENE_SOLAR_BOW, AMB_SCENE_SOLAR_ANSWER, AMB_SCENE_SOLAR_CHOIR,
+        AMB_SCENE_SOLAR_LIGHT, AMB_SCENE_COUNT };
 /* Each factory title can carry two lines of preview copy. */
 #define AMB_SONG(name, line1, line2) name /* pack.py stores the two lines in the LCD text stream. */
 /* Archived recipes remain addressable by their original IDs in the host
@@ -247,7 +253,20 @@ static const char *const AMB_SCENE[] = {
     AMB_SONG("Trabalenguas","A fourth tongue doubles back","through the gaps in the beat"),
     AMB_SONG("Warm Orbit","A low swell carries the aria","Soft tines echo in the gaps"),
     AMB_SONG("Suela de Papel","A low voice scuffs the beat","a second voice talks back"),
-    AMB_SONG("Yoru no Kippu","Two voices trade moon tickets","over a plucked night train")
+    AMB_SONG("Yoru no Kippu","Two voices trade moon tickets","over a plucked night train"),
+    AMB_SONG("The Blue Hour","A high line bends as the bass","drops beneath a held chord"),
+    AMB_SONG("The Last Light","One thin note rises as","the low strings fade away"),
+    AMB_SONG("Ochre","A low chord settles while","the top string changes colour"),
+    AMB_SONG("Two Sails","Two close voices drift apart","then cross on the way home"),
+    AMB_SONG("Dust at Noon","A reed calls over a fifth","and meets its own echo"),
+    AMB_SONG("Sun Through Silk","A bright string opens into","a faint octave of light"),
+    AMB_SONG("Hollow Earth","A vowel takes shape above","a low rumbling note"),
+    AMB_SONG("Glass Clock","Metallic taps leave a long","trail over a shifting bass"),
+    AMB_SONG("Night Relay","A quick pulse changes shape","above a slow bass line"),
+    AMB_SONG("The Long Bow","Four strings swell and recede","in a single long breath"),
+    AMB_SONG("A Crooked Answer","A low call returns at an angle","in the higher voices"),
+    AMB_SONG("Vapour Choir","Voices gather in the haze","then melt into a chord"),
+    AMB_SONG("Held Light","A bright thread hangs above","the slow turn of a chord")
 };
 #undef AMB_SONG
 #undef AMB_ARCHIVED
@@ -1063,10 +1082,16 @@ static void amb_encore_score(amb_piece_t *p,unsigned scene)
 }
 /* Factory arrangements can start with their own editable Travel choices.
  * The same staged control record is used for immediate and bar-boundary recalls. */
+#if defined(AMB_RETAIN_ARCHIVED_SCENES) || defined(AMB_FACTORY_SOURCE)
+#include "amb_solar_scores.h"
 static void amb_stage_factory(unsigned scene)
 {
     memset(uta_pending,0,sizeof uta_pending);
     amb_load_take=0;amb_load_controls=1;
+    if(scene>=AMB_SCENE_SOLAR_BLUE_HOUR && scene<AMB_SCENE_COUNT){
+        amb_solar_score(scene-AMB_SCENE_SOLAR_BLUE_HOUR);
+        return;
+    }
     amb_make_scene(&amb_pending,scene);
     amb_pending_song.compact=amb_factory_controls;
     if(scene>=AMB_SCENE_BLUE_PLATFORM){
@@ -1121,6 +1146,9 @@ static void amb_stage_factory(unsigned scene)
         memcpy(amb_pending_song.compact.walk,chapters,sizeof chapters);
     }
 }
+#else
+#include "amb_factory_bank.h"
+#endif
 static void amb_start_factory(unsigned scene)
 {
     unsigned i,j;amb_install(&amb_pending);amb_pending_ready=0;

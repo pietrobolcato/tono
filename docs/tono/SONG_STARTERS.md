@@ -31,3 +31,21 @@ in a clipped Wurli riff
 ```
 
 Enter the copy in the factory song’s `AMB_SONG` entry in `firmware/src/amb_native.c`. Read both lines aloud as one thought and break at a natural pause. Compare with the adjacent songs and with the factory take, including any variation between seeds. Open HOME → PRESETS in the emulator and check both lines fit at the native font size. For a wording-only revision, the existing listening take and this screen check are sufficient.
+
+
+## Building the factory bank
+
+Edit the source arrangements in `firmware/src/amb_native.c` and the score headers. The Solar parts live in `firmware/src/amb_solar_scores.h` in catalogue order. Use stable IDs and add them to `amb_picker_groups.h` in browsing order. The last numbered song may sit in the middle of the picker.
+
+After generating the usual build headers in `build/gen`, run these commands from the checkout.
+
+```sh
+python3 tools/help/pack.py
+python3 tools/pack_factory.py
+python3 tools/pack_factory.py --check
+bash ambplus/build.sh
+```
+
+The first command packs the descriptions and MAN text. The second compiles the production song recipes on the host and records the exact piece, compact controls and four lyric lines before playback. It splits them into the common header, four layers, remaining controls and lyric text. Each component stores edits to a prior component of the same kind or starts from zero. The longest parent chain is twelve, so loading a song never has to unpack the full bank. The firmware reads the generated table directly into the usual recall buffer.
+
+Check both generated headers into the same change as the score. The factory check compiles the production catalogue twice and compares every decoded byte with the authored result. Run it whenever a sound or shared patch default changes. Tests that enable historical scenes deliberately use the authoring path. Exercise the final package in the emulator too. No user slots are involved in factory storage.

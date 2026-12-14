@@ -5,6 +5,7 @@ set -eu
 AMB_PROJECT=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
 cd "$AMB_PROJECT"
 mkdir -p build/host build/amb-ui
+"${PYTHON:-python3}" tools/pack_factory.py --check
 "${PYTHON:-python3}" tests/tono_boot_payload_test.py build
 cc -O1 -w -Ibuild/gen -Ifirmware/src tests/tono_editor_test.c -lm -o build/host/tono_editor_test
 build/host/tono_editor_test

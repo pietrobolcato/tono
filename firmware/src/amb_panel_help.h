@@ -159,29 +159,6 @@ static unsigned amb_route_card(const amb_layer_t *l)
     return r==ROUTE_HOME_DENSITY?H_fewer_notes_home_macro:H_grain+r-ROUTE_GRAIN;
 }
 
-typedef struct { unsigned bit; } amb_help_reader_t;
-
-static unsigned amb_help_bits(amb_help_reader_t *r,unsigned count)
-{
-    unsigned value=0;
-    while(count--){
-        unsigned i=r->bit++;
-        value=(value<<1)|((help_data[i/8]>>(7-(i&7)))&1);
-    }
-    return value;
-}
-static unsigned amb_help_symbol(amb_help_reader_t *r,const uint8_t *table)
-{
-    const uint8_t *symbols=table+1+*table;
-    unsigned code=0;
-    for(;;){
-        unsigned count=*++table;
-        code=2*code+amb_help_bits(r,1);
-        if(code<count)return symbols[code];
-        symbols+=count;code-=count;
-    }
-}
-
 /* The previous canvas blit can be asynchronous. Once it is done the canvas
  * is disposable until cv_begin clears it. Decode there and copy out the two
  * small cards before drawing. No heap, extra BSS or audio buffer is needed. */
@@ -190,19 +167,19 @@ static void amb_help_read(char *overview,char *hint,unsigned first,unsigned seco
     _Static_assert(HELP_RAW_SIZE<=sizeof cv_px,"Help must fit the idle canvas");
     lcd_sync();
     uint8_t *text=(uint8_t *)cv_px;
-    amb_help_reader_t r={0};
+    amb_prefix_reader_t r={0,help_data};
     unsigned next_block=(first>second?first:second)/HELP_BLOCK_SIZE+1;
     unsigned end=next_block<NELEM(help_blocks)?help_blocks[next_block]:HELP_RAW_SIZE;
     for(unsigned at=0;at<end;){
-        unsigned token=amb_help_symbol(&r,help_literal);
+        unsigned token=amb_prefix_symbol(&r,help_literal);
         if(token<128){text[at++]=(uint8_t)token;continue;}
         unsigned n=token-128+3;
         if(token>=136){
             unsigned bits=token-133;
-            n=3+(1u<<bits)+amb_help_bits(&r,bits);
+            n=3+(1u<<bits)+amb_prefix_bits(&r,bits);
         }
-        unsigned bits=amb_help_symbol(&r,help_distance);
-        unsigned distance=(1u<<bits)+amb_help_bits(&r,bits);
+        unsigned bits=amb_prefix_symbol(&r,help_distance);
+        unsigned distance=(1u<<bits)+amb_prefix_bits(&r,bits);
         for(unsigned k=0;k<n;k++,at++)text[at]=text[at-distance];
     }
     for(unsigned k=0;k<2;k++){
