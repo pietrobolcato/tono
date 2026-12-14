@@ -676,6 +676,6 @@ A close aria brings the vowel forward.
 [slot_label]
 Move the underline to one of seven letters. SELECT changes slots and discards unsaved edits.
 Turn for A to Z, numbers, dash or space. A space clears the letter.
-Off or 48 icons in groups of eight. Layers, music, sky, land, travel and signs. Turn left from Off for a check mark.
+Off or 48 icons. Each colour marks eight icons. Layers, music, sky, land, travel and signs. Left from Off picks a check mark.
 Song saves the current music. Name only updates the selected slot's name and icon without changing the music saved there.
 PLAY stops playback and writes the queued save. HOME leaves it queued. Wait for the saved message before turning off.

@@ -4520,9 +4520,24 @@ static void amb_role_symbol(int x,int y,unsigned role,uint16_t ink)
             if(bits[row]&(1u<<(11-col)))cv_rect(x+col,y+row,1,1,ink);
 }
 
+/* Match the six banks on any of the neutral slot surfaces. The high
+ * red bit distinguishes paper from charcoal, including inverted cells
+ * and Dial's dark title strip. Saved marks store only their symbol. */
+static uint16_t amb_slot_ink(unsigned symbol,uint16_t bg)
+{
+    static const uint16_t inks[][6]={
+        {RGB(237,121,80),RGB(131,189,208),RGB(225,153,188),
+         RGB(240,203,117),RGB(146,201,174),RGB(194,171,217)},
+        {RGB(164,54,15),RGB(8,84,122),RGB(148,37,93),
+         RGB(122,79,0),RGB(20,93,63),RGB(101,57,134)}
+    };
+    _Static_assert(AMB_SLOT_ICONS==8*NELEM(inks[0]),"one colour per song icon family");
+    return inks[bg>>15][symbol/8];
+}
+
 static void amb_slot_title(const amb_tag_t *tag,int y)
 {
-    if(tag->icon)amb_role_symbol(15,y+4,tag->icon-1,AQUEUE);
+    if(tag->icon)amb_role_symbol(15,y+4,tag->icon-1,amb_slot_ink(tag->icon-1,ambr.view==3?SCOPE_BG:ABG));
     for(unsigned i=0;i<7;i++){
         int x=33+16*i;
         char c[]={amb_letters[tag->ch[i]],0};
@@ -5376,7 +5391,7 @@ static void amb_draw(void)
                 cv_rect(x,y,26,20,cv_bg);
                 unsigned icon=selected?amb_draft.icon:i+1==amb_save_slot?amb_capture_tag.icon:amb_tags[i].icon;
                 amb_number(x+(i<9?9:5),y+(icon?0:5),i+1,selected?ABG:state==AMB_EMPTY?ADIM:AINK);
-                if(icon)amb_role_symbol(x+7,y+11,icon-1,selected?ABG:AQUEUE);
+                if(icon)amb_role_symbol(x+7,y+11,icon-1,amb_slot_ink(icon-1,cv_bg));
                 else if(state!=AMB_EMPTY || i+1==amb_save_slot)
                     cv_rect(x,y+17,26,3,selected || i+1==amb_save_slot?TONO_ORANGE:state==AMB_SAVED?AINK:AQUEUE);
             }

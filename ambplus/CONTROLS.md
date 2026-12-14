@@ -90,7 +90,7 @@ In TIMING knob 1 chooses Bars, Seconds, Minutes or Hours independently of AUTO. 
 
 ## What follows a saved song
 
-SAVE shows 32 song slots in four rows of eight. Turn SELECT to choose a destination. One step left from 1 wraps to 32. An icon or underline marks a used slot. The selected slot shows its draft name and icon in the title strip. K1 moves the underline through seven positions. K2 chooses a space, A–Z, 0–9 or a dash. K3 chooses Off or 48 icons in six groups of eight. The original layer symbols come first, followed by music, sky, landscape, travel and signs. Turn one click left from Off for a check mark. These labels leave the music unchanged. Changing slots discards unconfirmed edits.
+SAVE shows 32 song slots in four rows of eight. Turn SELECT to choose a destination. One step left from 1 wraps to 32. An icon or underline marks a used slot. The selected slot shows its draft name and icon in the title strip. K1 moves the underline through seven positions. K2 chooses a space, A–Z, 0–9 or a dash. K3 chooses Off or 48 icons in six groups of eight. The colours identify the groups in SAVE and the saved song preview. Layers are orange, music blue, sky pink, landscape gold, travel green and signs violet. The shade adapts to the background in each theme. Turn one click left from Off for a check mark. These labels leave the music unchanged. Changing slots discards unconfirmed edits.
 
 Earlier icons keep their meanings. Older builds with only eight icons hide the entire label when they encounter a newer icon. Before going back to one of those builds, use Name only to choose Off or a layer symbol if you want to keep the name visible.
 
