@@ -202,6 +202,17 @@ int main(void)
     memset(amb_current_take(),0,sizeof *t);assert(amb_recall(4));
     assert(amb_journey_style()==0 && !memcmp(amb_current_take(),&old.take,sizeof old.take));
     assert(amb_recall(3));check_defaults();assert(!memcmp(amb_current_take(),&old.take,sizeof old.take));
+    /* Renaming a pre-label, full-size take must not encode it again from
+     * the current song or lose bytes after the normal piece payload. */
+    amb_scan_slots();ambr.view=3;amb_slot_edit(3);
+    amb_knob(3,1);amb_knob(1,1);amb_knob(2,5);
+    memset(amb_current_take(),0,sizeof *t);
+    amb_save();amb_scan_slots();
+    assert(amb_tags[3].ch[0]==1 && amb_tags[3].icon==5);
+    assert(st_load(amb_object(3),&amb_saved_song,sizeof amb_saved_song)==(int)sizeof old);
+    assert(!memcmp(&amb_saved_song,&old,sizeof old));
+    assert(amb_recall(3) && !memcmp(amb_current_take(),&old.take,sizeof old.take));
+    amb_slot_edit(0);ambr.view=0;
     /* A queued save owns the values at the SAVE gesture, including its trailer. */
     ambr.slot=5;amb_bar_octave[0]=2;ambr.zen_train=1;song.playing=1;
     amb_save();assert(amb_save_slot==6);

@@ -35,6 +35,9 @@ typedef struct { uint16_t off; uint8_t w; const char *label; } kc_t;
 #include "ui_font_x.h"                  /* (0.8.5) AF_X: the 5 x 7 mono pixel face (tools/gen_px_font.py) */
 #if AMBPLUS
 #include "tono_fonts.h"
+/* Share Tono's existing small face for calibration, update status and
+ * the proposed sound. The standalone JIANT UI keeps its original face. */
+#define AF_S AF_TONO_LABEL
 #endif
 #include "ui_palettes.h"
 #include "ui_keycaps.h"                 /* KC_*: the keycaps / badges (tools/gen_aa_keycaps.py), KNOB_* arcs */

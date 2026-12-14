@@ -2456,6 +2456,19 @@ static int amb_valid(const amb_piece_t *p)
 }
 enum { AMB_EMPTY, AMB_SAVED, AMB_UNREADABLE };
 static uint8_t amb_slot_state[AMB_SLOTS],amb_save_slot;
+/* A label identifies a save destination, never a layer or a factory song.
+ * Keep the on-panel draft independent of a snapshot waiting for STOP. */
+typedef struct { uint8_t ch[7],icon; } amb_tag_t;
+_Static_assert(sizeof(amb_tag_t)==sizeof(((st_hdr_t*)0)->rsv),"label fits commit header");
+static const char amb_letters[]=" ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-";
+static amb_tag_t amb_tags[AMB_SLOTS] __attribute__((section(".pool")));
+static amb_tag_t amb_draft,amb_capture_tag;
+static uint8_t amb_letter,amb_name_only;
+static void amb_slot_edit(unsigned slot)
+{
+    ambr.slot=slot;ambr.overwrite=0;amb_letter=amb_name_only=0;
+    amb_draft=amb_save_slot==slot+1?amb_capture_tag:amb_tags[slot];
+}
 static amb_song_record_t amb_saved_song __attribute__((section(".lowbuf")));
 #define amb_snapshot amb_saved_song.piece
 static unsigned amb_save_bytes;
@@ -2475,7 +2488,11 @@ static unsigned amb_trailer_index(unsigned used)
 }
 static int amb_read_slot(unsigned slot)
 {
-    int n=st_load(amb_object(slot),&amb_pending_song,sizeof amb_pending_song);
+    if(slot>=AMB_SLOTS)return -1;
+    amb_tag_t *tag=&amb_tags[slot];
+    int n=st_load_tag(amb_object(slot),&amb_pending_song,sizeof amb_pending_song,tag);
+    if(n<0 || tag->icon>8)memset(tag,0,sizeof *tag);
+    for(unsigned i=0;i<7;i++)if(tag->ch[i]>=sizeof amb_letters-1)tag->ch[i]=0;
     memset(uta_pending,0,sizeof uta_pending);
     if(n>=(int)sizeof amb_pending && amb_pending.magic==AMB_MAGIC && amb_pending.version==AMB_VERSION)
         for(unsigned k=0;k<4;k++)
@@ -2576,10 +2593,23 @@ static unsigned amb_next_piece(unsigned scene,int clicks)
 static void amb_commit_snapshot(void)
 {
     unsigned slot=amb_save_slot-1;
-    if(st_save(amb_object(slot),&amb_saved_song,amb_save_bytes))
+    /* Zero length requests a metadata edit. Read only when stopped and
+     * copy the entire verified payload, including any old schema or take. */
+    int n=amb_save_bytes?(int)amb_save_bytes:st_load(amb_object(slot),&amb_saved_song,sizeof amb_saved_song);
+    if(n<=0 || st_save_tag(amb_object(slot),&amb_saved_song,(unsigned)n,-1,&amb_capture_tag)){
         amb_say("SAVE FAILED - OLD COPY KEPT");
-    else {amb_slot_state[slot]=AMB_SAVED;amb_say("SONG SAVED");}
+        if(ambr.view==3 && ambr.slot==slot)amb_draft=amb_tags[slot];
+    }else{
+        amb_tags[slot]=amb_capture_tag;amb_slot_state[slot]=AMB_SAVED;
+        amb_say(amb_save_bytes?"SONG SAVED":"LABEL SAVED");
+    }
     amb_save_slot=0;
+}
+static void amb_queue_save(void)
+{
+    amb_capture_tag=amb_draft;ambr.overwrite=0;amb_save_slot=ambr.slot+1;
+    if(song.playing)amb_say("CAPTURED - WRITES ON STOP");
+    else amb_commit_snapshot();
 }
 static void amb_save(void)
 {
@@ -2588,6 +2618,9 @@ static void amb_save(void)
     if(!flash_ok){amb_say("UNSUPPORTED FLASH - SAVE REFUSED");return;}
 #endif
     if(amb_save_slot){amb_say("SAVE QUEUED UNTIL STOP");return;}
+    if(amb_name_only && amb_slot_state[ambr.slot]==AMB_SAVED){
+        amb_save_bytes=0;amb_queue_save();return;
+    }
     for(unsigned k=0;k<4;k++)if(amb.layer[k].engine==ENGI_AMB_SAMPLE && amb.layer[k].base[P_E0]==AMB_MIC_SOURCE && !amb_current_take()->length){
         amb_say("NO RECORDING TO SAVE");return;
     }
@@ -2622,9 +2655,7 @@ static void amb_save(void)
         if(amb_uta(&amb_snapshot.layer[k]) && !uta_wire(&amb_snapshot.layer[k],lines[k],1)){
             amb_say("LYRIC SAVE FAILED");return;
         }
-    ambr.overwrite=0;amb_save_slot=ambr.slot+1;
-    if(song.playing)amb_say("CAPTURED - WRITES ON STOP");
-    else amb_commit_snapshot();
+    amb_queue_save();
 }
 static int amb_stage_slot(unsigned slot)
 {
@@ -3082,6 +3113,14 @@ static void amb_knob(unsigned knob,int delta)
         ambr.dirty=1;return;
     }
     if(ambr.local_preset || ambr.reset_pending || ambr.help)return;
+    if(ambr.view==3){
+        if(amb_save_slot==ambr.slot+1)return;
+        if(!knob)amb_letter=amb_wrap((int)amb_letter+delta,7);
+        else if(knob==1)amb_draft.ch[amb_letter]=amb_wrap(amb_draft.ch[amb_letter]+delta,sizeof amb_letters-1);
+        else if(knob==2)amb_draft.icon=amb_wrap(amb_draft.icon+delta,9);
+        else if(amb_slot_state[ambr.slot]==AMB_SAVED)amb_name_only=delta>0;
+        ambr.overwrite=0;ambr.dirty=1;return;
+    }
     if(amb_home_alt_active(knob)){
         amb_home_alt(knob,delta,0,0);ambr.home_used=ambr.dirty=1;return;
     }
@@ -3746,7 +3785,7 @@ static void amb_input(void)
             if(ambr.view==1 || ambr.view==2) {ambr.reset_pending=0;ambr.page=ambr.view==1?(uint8_t)((ambr.page+1)%7):amb_global_order[(amb_global_index(ambr.page)+1)%NELEM(amb_global_order)];if(ambr.view==2 && ambr.page==3)ambr.fx%=5;ambr.recording=0;ambr.bank=0;ambr.detail=0;ambr.proposal=255;}
         } else if(b==B_SAVE && amb_generate_page()){
             ambr.local_preset=AMB_ALL_GENERATE+1;ambr.overwrite=0;
-        } else if(b==B_SAVE) {ambr.reset_pending=0;ambr.view=3;ambr.slot=0;ambr.overwrite=0;ambr.recording=0;ambr.proposal=ambr.piece_preview=255;}
+        } else if(b==B_SAVE) {ambr.reset_pending=0;ambr.view=3;amb_slot_edit(0);ambr.recording=0;ambr.proposal=ambr.piece_preview=255;}
         else if(home && b==B_REC && !ambr.view && !ambr.zen && !amb_proposing()){
             ambr.home_used=1;
             if(ambr.target)amb_toggle_layer_stop(ambr.target-1);
@@ -3782,7 +3821,7 @@ static void amb_input(void)
         else if(ambr.proposal!=255){ /* ALGORITHM owns this proposal until REC or navigation. */ }
         else if(ambr.view==0) amb_target(amb_wrap(ambr.target+sel,5));
         else if(ambr.view==4 || amb_reply_page())ensemble_row=(uint8_t)amb_wrap(ensemble_row+sel,4);
-        else if(ambr.view==3) {ambr.slot=(uint8_t)amb_wrap(ambr.slot+sel,AMB_SLOTS);ambr.overwrite=0;}
+        else if(ambr.view==3) amb_slot_edit(amb_wrap(ambr.slot+sel,AMB_SLOTS));
         else if(ambr.view==1) {
             amb_layer_t *l=&amb.layer[ambr.edit_layer];
             if(ambr.page==1) {
@@ -3879,7 +3918,7 @@ static int amb_rec_action(void)
     if(amb_generate_page())return REC_UNAVAILABLE;
     if(ambr.view==1 && ambr.page==4)
         return amb_melody_editor() && amb_controls.manual_arp[ambr.edit_layer].enabled?REC_UNAVAILABLE:REC_DIRECT;
-    if(ambr.view==3)return REC_DIRECT;
+    if(ambr.view==3)return amb_save_slot?REC_UNAVAILABLE:REC_DIRECT;
     if(amb_pending_ready || ambr.proposal!=255 || ambr.chord_q!=255 || ambr.piece_preview!=255)return REC_CONFIRM;
     return amb_mic_page() || ambr.view==4?REC_DIRECT:REC_UNAVAILABLE;
 }
@@ -3992,6 +4031,20 @@ static const param_desc_t *amb_knob_value(unsigned knob,char *label,char *value)
 {
     amb_layer_t *l=&amb.layer[ambr.edit_layer]; const param_desc_t *d=0;int v=0;unsigned id=0;
     const char *unit=0;
+    if(ambr.view==3){
+        if(amb_save_slot==ambr.slot+1)return 0;
+        if(knob==0){str_cpy(label,"POSITION",16);fmt_int(value,amb_letter+1);}
+        if(knob==1){
+            str_cpy(label,"LETTER",16);
+            if(amb_draft.ch[amb_letter]){value[0]=amb_letters[amb_draft.ch[amb_letter]];value[1]=0;}
+            else str_cpy(value,"Space",24);
+        }
+        if(knob==3 && amb_slot_state[ambr.slot]==AMB_SAVED){
+            str_cpy(label,"SAVE",16);str_cpy(value,amb_name_only?"Name only":"Song",24);
+        }
+        if(knob==2){str_cpy(label,"ICON",16);str_cpy(value,amb_draft.icon?AMB_ROLE[amb_draft.icon-1]:"Off",24);}
+        return 0;
+    }
     if(uta_edit){
         if(knob==0 && !uta_form){
             str_cpy(label,"LETTER",16);
@@ -4336,7 +4389,7 @@ static unsigned amb_screen_card(const amb_layer_t *l)
     if(ambr.overwrite && (ambr.view==3 || ambr.local_preset))return H_modal+2;
     if(ambr.local_preset)return H_modal+5+(amb_generate_page() && ambr.local_preset>AMB_ALL_GENERATE);
     if(ambr.proposal!=255)return H_modal+7+(ambr.view==1?(ambr.page==0?1:2):0);
-    if(ambr.view==3)return H_modal+1;
+    if(ambr.view==3)return amb_save_slot?H_slot_label+4:H_modal+1;
     if(amb_reply_page())return H_reply_links;
     if(ambr.view==4)return H_ensemble;
     if(!ambr.view)return ambr.zen?H_zen:H_home+!!ambr.target;
@@ -4459,6 +4512,16 @@ static void amb_role_symbol(int x,int y,unsigned role,uint16_t ink)
             if(rows[role][row]&(1u<<(11-col)))cv_rect(x+col,y+row,1,1,ink);
 }
 
+static void amb_slot_title(const amb_tag_t *tag,int y)
+{
+    if(tag->icon)amb_role_symbol(15,y+4,tag->icon-1,AQUEUE);
+    for(unsigned i=0;i<7;i++){
+        int x=33+16*i;
+        char c[]={amb_letters[tag->ch[i]],0};
+        cv_text(x,y,&AF_M,c,ambr.view==3?SCOPE_INK:AINK);
+        if(ambr.view==3)cv_rect(x,y+17,14,2,i==amb_letter?TONO_ORANGE:DISPLAY_GRID);
+    }
+}
 static void amb_stop_icon(int x,int y)
 {
     cv_rect(x,y,7,7,AQUEUE);
@@ -4599,7 +4662,7 @@ static unsigned amb_help_choices(const param_desc_t *d)
 static unsigned amb_help_pages(unsigned *control)
 {
     unsigned count=1;
-    if(ambr.view==3 || amb_proposing() || (ambr.view==2 && ambr.page==5))return count;
+    if(amb_proposing() || (ambr.view==2 && ambr.page==5))return count;
     count+=!ambr.view?2+!!ambr.target:ambr.view==1 && !ambr.page?NELEM(AMB_ROLE):0;
     for(unsigned k=0;k<4;k++){
         char label[16]={0},value[24]={0};
@@ -4895,7 +4958,12 @@ static void amb_draw(void)
             }
             amb_text(151,35,"L",SCOPE_INK,1);amb_number(158,35,ambr.edit_layer+1,SCOPE_INK);
             amb_text(173,35,AMB_ROLE[l->role],SCOPE_INK,8);
-        }else cv_text(16,30,&AF_M,ambr.view==2?(ambr.page==7 && timing_tab==3?"TRAVEL / CALM BREAKS":AMB_GLO[ambr.page]):"SAVE",SCOPE_INK);
+        }else if(ambr.view==3){
+            unsigned state=amb_slot_state[ambr.slot];
+            amb_slot_title(&amb_draft,29);
+            amb_text(153,34,amb_save_slot==ambr.slot+1?"QUEUED":ambr.overwrite?"REPLACE?":
+                state==AMB_SAVED?(amb_name_only?"RENAME":"SAVED"):state==AMB_EMPTY?"EMPTY":"UNREADABLE",SCOPE_INK,12);
+        }else cv_text(16,30,&AF_M,ambr.page==7 && timing_tab==3?"TRAVEL / CALM BREAKS":AMB_GLO[ambr.page],SCOPE_INK);
         cv_bg=ABG;
         int lyric_top=72;
         if(uta_edit){
@@ -5124,10 +5192,12 @@ static void amb_draw(void)
             amb_text(88,100,AMB_INTERPLAY[interplay],SCOPE_INK,24);
             if(ambr.gen_edit[2] || amb.policy.pending[2]!=255)amb_text(209,100,"Q",TONO_ORANGE,1);
             unsigned orchestra=interplay==AMB_ORCHESTRA,count=orch_count;
-            if(orchestra && (!song.playing || amb.policy.active[2]!=AMB_ORCHESTRA || count<2)){
-                amb_text(18,120,!song.playing?"PLAY for live score":amb.policy.active[2]!=AMB_ORCHESTRA?
-                    "Starts at next 4-bar mark":"Need 2 free Auto melodies",SCOPE_INK,26);
-            }else if(interplay==5){
+            /* A stationary example shares the live score's grid. Never write
+             * through the audio scheduler's seats while previewing. */
+            unsigned mock=orchestra && (!song.playing || amb.policy.active[2]!=AMB_ORCHESTRA || count<2);
+            const uint8_t *seats=mock?(const uint8_t[]){0,1,2,3}:orch_seats;
+            if(mock)count=4;
+            if(interplay==5){
                 /* One full twelve-bar tide. The gate forces the final four bars to rest. */
                 cv_rect(18,128,204,1,DISPLAY_GRID);
                 for(unsigned i=0;i<16;i++){
@@ -5143,7 +5213,11 @@ static void amb_draw(void)
                     char number[2]={(char)('1'+lane),0};
                     cv_text(18,110+lane*8,&AF_TONO_NAV,number,SCOPE_INK);
                 }
-                if(orchestra){
+                if(mock){
+                    unsigned waiting=amb.policy.active[2]!=AMB_ORCHESTRA;
+                    amb_text(164,112,!song.playing?"PLAY":waiting?"NEXT":"NEED 2",TONO_ORANGE,8);
+                    amb_text(164,128,!song.playing?"to start":waiting?"4-bar mark":"Auto parts",SCOPE_INK,10);
+                }else if(orchestra){
                     unsigned t=(dialogue_tick-orch_start)&127;
                     char bar[]="BAR 1/8";bar[4]+=(char)(t>>4);
                     amb_text(164,112,bar,SCOPE_INK,8);
@@ -5153,8 +5227,8 @@ static void amb_draw(void)
                 for(unsigned i=0;i<(orchestra?16:24);i++){
                     unsigned mask=0;
                     if(orchestra){
-                        if(i>=14)for(unsigned j=0;j<count;j++)mask|=1u<<orch_seats[j];
-                        else mask=1u<<orch_seats[amb_orchestra_turn(i*8)%count];
+                        if(i>=14)for(unsigned j=0;j<count;j++)mask|=1u<<seats[j];
+                        else mask=1u<<seats[amb_orchestra_turn(i*8)%count];
                     }else for(unsigned step=0;step<4;step++)mask|=amb_policy_events(&preview,i*4+step,parts);
                     for(unsigned lane=0;lane<4;lane++){
                         int active=(mask>>lane)&1;
@@ -5292,8 +5366,10 @@ static void amb_draw(void)
                 unsigned state=amb_slot_state[i];
                 cv_bg=selected?AINK:ASEL;
                 cv_rect(x,y,26,20,cv_bg);
-                amb_number(x+(i<9?9:5),y+5,i+1,selected?ABG:state==AMB_EMPTY?ADIM:AINK);
-                if(state!=AMB_EMPTY || i+1==amb_save_slot)
+                unsigned icon=selected?amb_draft.icon:i+1==amb_save_slot?amb_capture_tag.icon:amb_tags[i].icon;
+                amb_number(x+(i<9?9:5),y+(icon?0:5),i+1,selected?ABG:state==AMB_EMPTY?ADIM:AINK);
+                if(icon)amb_role_symbol(x+7,y+11,icon-1,selected?ABG:AQUEUE);
+                else if(state!=AMB_EMPTY || i+1==amb_save_slot)
                     cv_rect(x,y+17,26,3,selected || i+1==amb_save_slot?TONO_ORANGE:state==AMB_SAVED?AINK:AQUEUE);
             }
             cv_bg=ABG;
@@ -5356,6 +5432,7 @@ static void amb_draw(void)
         }else{
             cv_text(16,64,&AF_M,"USER SLOT",AINK);
             amb_number(113,69,preview-AMB_SCENE_COUNT+1,AINK);
+            amb_slot_title(&amb_tags[preview-AMB_SCENE_COUNT],94);
         }
     } else if(!ambr.help && ambr.view==0 && ambr.proposal!=255) {
         amb_text(18,58,"NEXT HARMONY",ADIM,24);
@@ -5411,11 +5488,9 @@ static void amb_draw(void)
         else if(ambr.evolve_role==255)amb_text(15,10,"No eligible role",ADIM,24);
     }
     if(ambr.help || proposal)goto finish_footer;
-    if(ambr.view==3) {
-        unsigned state=amb_slot_state[ambr.slot];
-        amb_text(12,10,"SLOT",ADIM,6);amb_number(49,10,ambr.slot+1,AINK);
-        cv_text(82,5,&AF_M,amb_save_slot==ambr.slot+1?"QUEUED":state==AMB_SAVED?"SAVED":state==AMB_EMPTY?"EMPTY":"UNREADABLE",AQUEUE);
-        amb_text(12,32,amb_save_slot?"CAPTURED - WRITES ON STOP":ambr.overwrite?"OVERWRITE ARMED":"DESTINATION READY",ambr.overwrite?AQUEUE:ADIM,32);
+    if(ambr.view==3 && amb_save_slot==ambr.slot+1){
+        amb_text(12,10,amb_save_bytes?"Song and label captured":"Label captured",AINK,30);
+        amb_text(12,28,"Writes when playback stops",ADIM,32);
     }else if(!(ambr.view==2 && ambr.page==5))for(unsigned divider=1,k=0;k<4;k++) {
         char label[16]={0},value[24]={0};amb_knob_value(k,label,value);if(!label[0])continue;cv_bg=ABG;
         int width=amb_melody_editor() && !amb_manual_arp_page()?76:57;

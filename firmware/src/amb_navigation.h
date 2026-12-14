@@ -61,9 +61,12 @@ static __attribute__((noinline)) void amb_footer(const amb_layer_t *l)
         if(draft==UTA_READY){secondary=B_REC;action="Apply";cancel=1;}
         else{secondary=B_HOME;action=draft==UTA_BLANK?"Cancel":"Back";}
     }
+    else if(ambr.view==3 && amb_save_slot){
+        control=B_PLAY;verb="Stop and write";secondary=B_HOME;action="Back";
+    }
     else if(ambr.reset_pending || ambr.view==3 || (amb_generate_page() && ambr.local_preset>AMB_ALL_GENERATE)){
         if(ambr.reset_pending || ambr.overwrite){control=B_REC;verb=ambr.reset_pending?"Restore":"Replace";secondary=B_HOME;action="Cancel";}
-        else{control=NC_SELECT;verb="Slot";secondary=B_REC;action="Save";cancel=1;}
+        else{control=NC_SELECT;verb="Slot";secondary=B_REC;action=ambr.view==3 && amb_name_only?"Rename":"Save";cancel=1;}
     }else if(ambr.evolve_open && ambr.evolve_queued){control=B_HOME;verb="Cancel";}
     else if(ambr.local_preset || ambr.piece_preview!=255 || ambr.proposal!=255 || ambr.evolve_open){
         cancel=1;control=ambr.local_preset || ambr.piece_preview!=255?NC_PRESETS:NC_ALGO;verb=ambr.evolve_open?"Choose":ambr.local_preset?"Pick":"Browse";secondary=B_REC;action=ambr.evolve_open?"Trigger":ambr.piece_preview!=255?"Recall":"Apply";

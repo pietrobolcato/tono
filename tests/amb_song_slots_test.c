@@ -41,6 +41,52 @@ int main(void)
     amb_save();amb_flash_fail=-1;
     assert(amb_recall(31) && amb.master==805);
     for(unsigned i=0;i<31;i++)assert(amb_recall(i) && amb.master==500+i);
+    /* A slot label belongs to the same A/B copy as its music. */
+    press(B_HOME);press(B_SAVE);
+    assert(!ambr.slot && !amb_draft.icon && !amb_draft.ch[0]);
+    assert(amb_help_pages(NULL)==5);
+    amb_knob(1,4);amb_knob(0,1);amb_knob(1,2);amb_knob(2,3);
+    assert(amb_draft.ch[0]==4 && amb_draft.ch[1]==2 && amb_draft.icon==3);
+    press(B_REC);assert(ambr.overwrite);
+    press(B_HOME);press(B_SAVE);assert(!amb_draft.icon && !amb_draft.ch[0]);
+    amb_knob(1,4);amb_knob(0,-1);amb_knob(1,-1);amb_knob(2,-1);
+    amb_tag_t label=amb_draft;
+    assert(label.icon==8 && label.ch[6]);
+    press(B_REC);press(B_REC);
+    memset(amb_tags,0,sizeof amb_tags);amb_scan_slots();
+    assert(!memcmp(&amb_tags[0],&label,sizeof label));
+    press(B_HOME);press(B_SAVE);assert(!memcmp(&amb_draft,&label,sizeof label));
+    /* Edits after arming need a new confirmation. */
+    press(B_REC);amb_knob(1,1);assert(!ambr.overwrite);
+    song.playing=1;press(B_REC);press(B_REC);assert(amb_save_slot==1);
+    amb_tag_t captured=amb_draft;
+    turn(EN_SELECT,1);amb_knob(2,4);
+    assert(!memcmp(&amb_tags[0],&label,sizeof label));
+    song.playing=0;amb_input();amb_scan_slots();
+    assert(!memcmp(&amb_tags[0],&captured,sizeof captured) && !amb_tags[1].icon);
+    turn(EN_SELECT,-1);amb_knob(1,2);amb_flash_fail=2;press(B_REC);press(B_REC);
+    amb_flash_fail=-1;amb_scan_slots();assert(!memcmp(&amb_tags[0],&captured,sizeof captured));
+    st_hdr_t h;assert(st_current(amb_object(0),&h)>=0);
+    /* Label-only updates must never substitute the currently playing song.
+     * Switch destinations while queued, then power up with the original payload. */
+    static unsigned char original[ST_PAYLOAD_MAX],check[ST_PAYLOAD_MAX];
+    int n=st_load(amb_object(0),original,sizeof original);assert(n>0);
+    press(B_HOME);press(B_SAVE);assert(amb_help_pages(NULL)==5);
+    amb.master=999;amb_knob(3,1);amb_knob(1,2);amb_knob(2,1);
+    amb_tag_t renamed=amb_draft;
+    song.playing=1;before=amb_writes;press(B_REC);
+    assert(amb_save_slot==1 && !ambr.overwrite && amb_writes==before);
+    turn(EN_SELECT,1);press(B_HOME);song.playing=0;amb_input();
+    assert(!amb_save_slot && amb_writes==before+1);
+    assert(st_load(amb_object(0),check,sizeof check)==n && !memcmp(check,original,n));
+    amb_scan_slots();assert(!memcmp(&amb_tags[0],&renamed,sizeof renamed));
+    press(B_SAVE);amb_knob(3,1);amb_knob(2,3);amb_flash_fail=2;press(B_REC);
+    amb_flash_fail=-1;amb_scan_slots();
+    assert(!memcmp(&amb_tags[0],&renamed,sizeof renamed));
+    assert(st_load(amb_object(0),check,sizeof check)==n && !memcmp(check,original,n));
+    /* Pre-label headers and generic writes have all reserved bytes erased. */
+    assert(!st_save(amb_object(0),original,n));
+    amb_scan_slots();assert(!amb_tags[0].icon && !amb_tags[0].ch[0]);
     puts("32 songs: sector pairs, IDs, browse, cancel, stop-time write and recovery PASS");
     return 0;
 }

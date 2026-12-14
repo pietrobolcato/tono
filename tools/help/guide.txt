@@ -52,7 +52,7 @@ Press FX in GLO, then turn SELECT to EQ. Shape the whole mix here. Each layer ha
 [global]
 Set how strongly each aspect of the piece drifts. The interval spaces automatic chord changes.
 Set the root, available notes and tempo for generated parts. Changing scale replaces the note pool.
-Rhythm sets when notes land, phrase sets their path and interplay sets who plays together. In Orchestra, rows show layers. Follow the line across eight bars. Styles change at four-bar marks.
+Rhythm sets when notes land, phrase sets their path and interplay sets who plays together. Orchestra shows a sample score until the line moves. Rows are layers. Follow eight bars.
 Turn SELECT for Dial, Studio Dark or Studio Light. Dial uses dark markings on a light face. Studio themes colour-code layers.
 SELECT picks a journey. Forgotten Memory remembers three notes. Other players can echo them before the opening sounds come back.
 [masterfx]
@@ -72,8 +72,8 @@ Shortest gap between breaks in the selected unit. Equal limits give a fixed gap.
 Longest gap. Choose up to 512 bars, 128 minutes or 128 hours. Each gap is picked between the limits.
 How long the calm recipe plays before returning. Choose 4 to 512 bars or 1 to 128 minutes or hours. Manual layer patterns keep playing.
 [modal]
-PRESETS picks a song. SELECT jumps groups. SOLAR and DREAM have four written parts. SAVED skips empty slots. Set HANDOFF and LENGTH. REC recalls. HOME cancels.
-SELECT picks slots 1 to 32. Underlines mark used slots. REC saves. During play it queues the write for STOP. Back up all slots with a whole-flash backup in FM-SWITCH.
+PRESETS picks a song. SELECT jumps groups. SOLAR and DREAM have four written parts. SAVED shows names and icons. Set HANDOFF and LENGTH. REC recalls. HOME cancels.
+SELECT picks a slot. REC saves the song and label. For an old song, set SAVE to Name only to keep the music. During play the write waits for STOP.
 This slot holds data. REC replaces it. HOME keeps it.
 Restore this layer's sound, mix and pattern from the last loaded piece. Other layers keep playing.
 Keep the role to change its sound, or replace the role and start an automatic pattern. During play the change lands next bar.
@@ -673,3 +673,9 @@ A rounded vowel opens into a narrow vibrato.
 A close mezzo leaves a short tail.
 A bright open vowel grows a wide vibrato.
 A close aria brings the vowel forward.
+[slot_label]
+Move the underline to one of seven letters. SELECT changes slots and discards unsaved edits.
+Turn for A to Z, numbers, dash or space. A space clears the letter.
+Pick a layer symbol or Off. The icon labels the slot and leaves the music alone.
+Song saves the current music. Name only updates the selected slot's name and icon without changing the music saved there.
+PLAY stops playback and writes the queued save. HOME leaves it queued. Wait for the saved message before turning off.
