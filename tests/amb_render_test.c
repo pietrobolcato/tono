@@ -44,6 +44,23 @@ static void ar_blit(int x,int y,unsigned row)
 {
     unsigned i,j;(void)row;
     if(!y && ar_name){
+        if(!strncmp(ar_name,"cp_preview_",11)){
+            unsigned found=0,mode=0,change=0,automatic=0;
+            for(i=0;i<ar_n;i++){
+                const char *s=ar_boxes[i].s;
+                if(*s=='L' && s[1]>='1' && s[1]<='4' && !s[2])found|=1u<<(s[1]-'1');
+                mode+=!strcmp(s,amb_memory_names[amb_memory_mode()]);
+                change+=!strcmp(s,"Switch to Auto");
+                automatic+=!strcmp(s,"Already on Auto");
+            }
+            unsigned expected=0,eligible=0;
+            for(i=0;i<4;i++)if(cp_eligible(i)){
+                eligible|=1u<<i;
+                if(!amb.layer[i].generated)expected|=1u<<i;
+            }
+            assert(mode==1 && found==(expected?expected:eligible));
+            assert(change==!!expected && automatic==(!expected && !!eligible));
+        }
         const char *expected=0;
         if(!strcmp(ar_name,"sound_proposal"))
             expected=amb_sound_group(amb.layer[ambr.edit_layer].role,ambr.proposal);
@@ -197,6 +214,22 @@ int main(int argc,char **argv)
     unsigned role,page,bank,target,fx,style;char name[80];const char *dir=argc>1?argv[1]:".";
     memset(amb_nor,255,sizeof amb_nor);ui_power_on();amb_init();amb_fixture_scene(0);
     ar_splash(dir);
+    /* Only show parts the take can actually convert. Check all three
+     * Memory captions, including the case where both Roam lanes are off. */
+    amb_fixture_scene(AMB_SCENE_DREAM_MOON);
+    ambr.view=2;ambr.page=2;ambr.local_preset=1;
+    for(unsigned m=0;m<6;m++){
+        amb.policy.memory=MEM_TAG|(m<3?m:MEM_ROAM|((m-2)<<2));
+        snprintf(name,sizeof name,"cp_preview_memory_%u",m);
+        ar_frame(name,dir,1);
+    }
+    amb.layer[1].generated=1;amb_controls.manual_arp[2].enabled=1;
+    ar_frame("cp_preview_mixed",dir,1);
+    amb.layer[0].generated=amb.layer[3].generated=1;
+    ar_frame("cp_preview_auto",dir,1);
+    for(unsigned i=0;i<4;i++){amb.layer[i].generated=0;amb_controls.manual_arp[i].enabled=1;}
+    ar_frame("cp_preview_none",dir,1);
+    ambr.local_preset=0;amb_fixture_scene(0);
     /* A scale edit changes the corresponding printed key and leaves the
      * other eleven tiles intact. Sample the fill above each note label. */
     ambr.view=2;ambr.page=1;

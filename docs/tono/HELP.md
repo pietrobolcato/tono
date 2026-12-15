@@ -88,7 +88,7 @@ In **EDIT → Timing**, turn SELECT to **Patterns** or **Layer types**. In Roam 
 
 **Counterpoint in Generate**
 
-**Try it on The Blue Hour.** On HOME in Garden, turn PRESETS one click right, then SELECT three clicks right. Confirm with REC and start PLAY. Open GLO → GENERATE, turn **PRESETS** one click right and check **Counterpoint Auto**. The preview lists which layers will switch. Press **REC** to apply, or **HOME** to cancel. When playing, the change lands at the next four-bar mark. When stopped it is ready for PLAY.
+**Try it on The Blue Hour.** On HOME in Garden, turn PRESETS one click right, then SELECT three clicks right. Confirm with REC and start PLAY. Open GLO → GENERATE, turn **PRESETS** one click right and check **Counterpoint Auto**. The coloured numbers beside **Switch to Auto** show which layers will switch. Their written notes stay in SEQ. **Already on Auto** means the indicated layers get a fresh melody without switching source. The header shows when the take begins. The Travel section shows whether Auto turns on or stays on, how often it moves and what your Memory choice keeps. Press **REC** to apply, or **HOME** to cancel. When playing, the change lands at the next four-bar mark. When stopped it is ready for PLAY.
 
 **K2 → Counterpoint** changes only the phrase played by eligible Auto layers. It keeps your rhythm, interplay, variation, layer sources and Travel settings. On an entirely written song like Moon, use the preset below to hear a new take.
 
@@ -106,6 +106,8 @@ In **EDIT → Timing**, turn SELECT to **Patterns** or **Layer types**. In Roam 
 The other five presets keep written patterns, sounds and Travel settings. The preview shows the rhythm, phrase, interplay and variation before you apply it.
 
 Counterpoint chooses parts by their musical roles. A bass or drone can anchor the harmony while higher voices pass a short theme back and forth. The sound envelopes, glide, reverb and speeds help shape the writing. The theme can come back before the next one begins. K1 can thin the upper lines, K3 changes who plays together and K4 influences the next theme.
+
+**To let all four sounds change**, wait until the take begins, then go to **GLO → Travel** and turn **SELECT** one click right to **New Chapters**. Leave Auto on. Each four steps of travel can change one unlocked sound. The Counterpoint phrase continues. Leave Patterns and Layer types off to keep the Generate settings and instrument types. In Forgotten Memory, even Roam protects the two supporting parts shown in the preview. On Ochre, L1 and L2 can play new notes while keeping their Velvet Saw sound. Fast repeating parts can also keep their sounds.
 
 The take starts with Tidal, Counterpoint, Blend and Variation 53. It uses Forgotten Memory with Auto on, Crossfade and Movement set to Bars, Min 4, Max 4 and Reach 4. It keeps your K1 Memory choice and clears independent rotation clocks. In Roam the two lanes follow the stages unless you explicitly switched them off. Change the interval in GLO → TRAVEL → EDIT.
 

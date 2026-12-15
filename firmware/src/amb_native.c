@@ -720,7 +720,7 @@ static const struct {
     const amb_generator_recipe_t *recipe;
     const char *first,*second;
 } amb_generate_menu[]={
-    {&amb_take_recipe,"Pitched parts trade a new theme.","Start a fresh Auto take."},
+    {&amb_take_recipe,"Layers pass a melody back and forth.","Your notes stay in SEQ."},
     {&amb_generate_recipes[0],"Each layer loops at its own pace.","Listen as the loops drift apart."},
     {&amb_generate_recipes[21],"A short motif keeps returning","with long gaps between notes."},
     {&amb_generate_recipes[2],"Bass or lead plays short runs","with accents and slides."},
@@ -4524,6 +4524,11 @@ static const char *amb_guide_title(const amb_layer_t *l)
     return amb_reply_page()?"REPLY LINKS":ambr.view==3?"SAVE":ambr.view==4?"ENSEMBLE":ambr.zen?"ZEN":"HOME";
 }
 
+static int amb_take_preview(void)
+{
+    return amb_generate_page() && ambr.local_preset && ambr.local_preset<=AMB_MENU_GENERATE &&
+        amb_generate_menu[ambr.local_preset-1].recipe==&amb_take_recipe;
+}
 static unsigned amb_screen_card(const amb_layer_t *l)
 {
     if(uta_edit)return H_uta_lyrics;
@@ -4531,6 +4536,7 @@ static unsigned amb_screen_card(const amb_layer_t *l)
     if(ambr.reset_pending)return H_modal+3;
     if(ambr.piece_preview!=255)return H_modal;
     if(ambr.overwrite && (ambr.view==3 || ambr.local_preset))return H_modal+2;
+    if(amb_take_preview())return H_counterpoint_preview;
     if(ambr.local_preset)return H_modal+5+(amb_generate_page() && ambr.local_preset>AMB_ALL_GENERATE);
     if(ambr.proposal!=255)return H_modal+7+(ambr.view==1?(ambr.page==0?1:2):0);
     if(ambr.view==3)return amb_save_slot?H_slot_label+4:H_modal+1;
@@ -4969,16 +4975,70 @@ static const uint8_t *amb_generate_selection(unsigned index)
     const uint8_t *v=amb_user_recipe(index-AMB_MENU_GENERATE);
     return amb_recipe_used(v)?v:0;
 }
+/* This preset also switches part sources and starts Travel. Give the
+ * player those consequences first. The slot colours match HOME. */
+static void amb_take_card(unsigned index,const char *number)
+{
+    unsigned parts=0,written=0;
+    for(unsigned k=0;k<4;k++)if(cp_eligible(k)){
+        parts|=1u<<k;
+        if(!amb.layer[k].generated)written|=1u<<k;
+    }
+    /* Read the same role order as cp_begin without running the planner
+     * on a redraw. Ties go to the lower layer number. */
+    unsigned first=255,second=255;
+    for(unsigned k=0;k<4;k++){
+        unsigned key=4*cp_rank(k)+k;
+        if(key<first){second=first;first=key;}
+        else if(key<second)second=key;
+    }
+    const unsigned shown=written?written:parts;
+    cv_bg=ABG;
+    amb_text(128,8,song.playing?"On next 4-bar mark":"Apply now",ADIM,19);
+    cv_text(12,29,&AF_M,amb_take_recipe.name,AINK);
+    amb_text(206,34,number,ADIM,3);
+    amb_text(12,46,amb_generate_menu[index].first,AINK,38);
+    amb_text(12,61,written?"Switch to Auto":parts?"Already on Auto":"No free pitched layers",parts?AINK:AQUEUE,25);
+    for(unsigned k=0;k<4;k++)if(shown&(1u<<k)){
+        int x=122+27*k;
+        char id[]="L1";id[1]+=k;
+        cv_bg=amb_accent(k);
+        cv_rect(x,59,23,14,cv_bg);
+        amb_text(x+5,61,id,TONO_INK,2);
+    }
+    cv_bg=ABG;
+    amb_text(12,75,written?amb_generate_menu[index].second:parts?
+        "These layers get a new melody.":"Use a pitched layer without Arp.",ADIM,36);
+    if(second<20 && (parts&(1u<<(first&3))) && (parts&(1u<<(second&3)))){
+        char keep[]="L1 and L1 keep their sounds.";
+        keep[1]+=first&3;keep[8]+=second&3;
+        amb_text(12,88,keep,AINK,32);
+    }
+    cv_rect(12,101,216,1,ALINE);
+    unsigned mode=amb_memory_mode();
+    amb_text(12,105,amb_walk_value(0)?"Auto Travel stays on":"Auto Travel turns on",AINK,22);
+    amb_text(157,105,"Every 4 bars",AINK,14);
+    amb_text(12,119,"Forgotten Memory",ADIM,20);
+    amb_text(157,119,amb_memory_names[mode],amb_accent_text(1),8);
+    /* The take clears independent clocks but preserves both Roam opt-outs. */
+    static const char *const effect[]={
+        "The previous sounds come back.",
+        "Keep a new sound every other visit.",
+        "New sounds stay. Rhythm & roles vary.",
+        "New sounds stay. Roles can change.",
+        "New sounds stay. Rhythm can change.",
+        "New sounds stay. Same rhythm & roles."};
+    amb_text(12,133,effect[mode==MEM_ROAM?mode+((amb.policy.memory>>2)&3):mode],AINK,38);
+}
 static void amb_generate_card(unsigned index)
 {
     const uint8_t *v=amb_generate_selection(index);
     unsigned factory=index<AMB_MENU_GENERATE;
-    int take=factory && amb_generate_menu[index].recipe==&amb_take_recipe;
     unsigned players=0,melodies=0,bass=0;
-    char number[]="1/6",title[]="User 1",layers[]="To Auto             ";
+    char number[]="1/6",title[]="User 1";
     if(factory)number[0]+=index;
     else title[5]+=index-AMB_MENU_GENERATE;
-    unsigned pos=7;
+    if(amb_take_preview()){amb_take_card(index,number);return;}
     for(unsigned k=0;k<4;k++){
         const amb_layer_t *l=amb.layer+k;
         if(l->generated && amb_chair_on(k)){
@@ -4986,11 +5046,7 @@ static void amb_generate_card(unsigned index)
             if(amb_mono_role(l) && amb_play_mode(k)!=AMB_ARP)bass++;
         }
         if(amb_reply_auto(k) && l->role!=4 && !(amb_controls.reply[k]&7))melodies++;
-        if(!l->generated && cp_eligible(k)){
-            layers[pos++]=' ';layers[pos++]='L';layers[pos++]='1'+k;
-        }
     }
-    layers[pos]=0;
     cv_bg=ABG;
     amb_text(12,32,!v?"USER PRESET":song.playing?"APPLY AT NEXT 4-BAR MARK":"APPLY NOW",ADIM,30);
     if(factory)amb_text(206,32,number,ADIM,3);
@@ -5001,26 +5057,24 @@ static void amb_generate_card(unsigned index)
         return;
     }
     amb_text(12,69,factory?amb_generate_menu[index].first:"Recall your four Generate settings.",AINK,36);
-    if(take){
-        amb_text(12,84,pos>7?layers:amb_generate_menu[index].second,AQUEUE,36);
-        amb_text(12,99,"Written notes stay in SEQ.",ADIM,36);
-        amb_text(12,114,"Forgotten Memory Auto / 4 bars",AINK,35);
-        amb_text(12,129,"Reach 4 / Crossfade /",ADIM,23);
-        amb_text(145,129,amb_memory_names[amb_memory_mode()],ADIM,9);
-    }else{
-        amb_text(12,84,factory?amb_generate_menu[index].second:"Keep the sounds in this song.",AINK,36);
-        const char *need=v[2]==AMB_ORCHESTRA && melodies<2?"Needs 2 free Auto melodies":
-            v[1]==AMB_ACID_PHRASE && !bass?"Acid runs need Auto bass or lead":
-            !players?"No active Auto layers":0;
-        amb_text(12,106,need?need:"Auto layers only",need?AQUEUE:amb_accent_text(1),36);
-        amb_text(12,122,need?"Use SEQ to set a layer to Auto.":"Manual parts and Travel stay.",ADIM,36);
-    }
+    amb_text(12,84,factory?amb_generate_menu[index].second:"Keep the sounds in this song.",AINK,36);
+    const char *need=v[2]==AMB_ORCHESTRA && melodies<2?"Needs 2 free Auto melodies":
+        v[1]==AMB_ACID_PHRASE && !bass?"Acid runs need Auto bass or lead":
+        !players?"No active Auto layers":0;
+    amb_text(12,106,need?need:"Auto layers only",need?AQUEUE:amb_accent_text(1),36);
+    amb_text(12,122,need?"Use SEQ to set a layer to Auto.":"Manual parts and Travel stay.",ADIM,36);
 }
 static void amb_generate_values(const uint8_t *v)
 {
     amb_text(12,5,"RHYTHM",amb_accent_text(0),8);amb_text(79,5,AMB_RHYTHMS[v[0]],AINK,14);
-    amb_text(12,20,"PHRASE",amb_accent_text(1),8);amb_text(79,20,AMB_PHRASES[v[1]],AINK,14);
-    amb_text(12,35,"INTERPLAY",amb_accent_text(2),10);amb_text(79,35,AMB_INTERPLAY[v[2]],AINK,14);
+    if(amb_take_preview()){
+        amb_text(12,20,"INTERPLAY",amb_accent_text(2),10);amb_text(79,20,AMB_INTERPLAY[v[2]],AINK,14);
+        amb_text(12,35,"HANDOFF",amb_accent_text(1),8);amb_text(79,35,"Crossfade",AINK,12);
+        amb_text(159,20,"REACH",amb_accent_text(3),6);amb_text(205,20,"4",AINK,1);
+    }else{
+        amb_text(12,20,"PHRASE",amb_accent_text(1),8);amb_text(79,20,AMB_PHRASES[v[1]],AINK,14);
+        amb_text(12,35,"INTERPLAY",amb_accent_text(2),10);amb_text(79,35,AMB_INTERPLAY[v[2]],AINK,14);
+    }
     amb_text(177,5,"VAR",amb_accent_text(3),4);amb_number(205,5,v[3]&127,AINK);
 }
 static void amb_draw(void)

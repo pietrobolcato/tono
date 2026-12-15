@@ -84,6 +84,8 @@ Save rhythm, phrase, interplay and variation together. User slots leave Travel a
 Choose a chord for the generated layers.
 Choose this layer's next instrument role and Auto pattern.
 ALGO picks a sound. SELECT jumps groups. Auto favours another engine from the travel palette. REC applies. HOME cancels.
+[counterpoint_preview]
+REC applies now if stopped or at the next 4-bar mark. Written notes stay in SEQ. Travel moves every 4 bars. For new sounds on all four layers, choose New Chapters in GLO Travel after the take starts. HOME cancels.
 [acid]
 Open the resonant low-pass filter.
 Emphasize the tone around the cutoff.
