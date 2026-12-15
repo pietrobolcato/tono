@@ -177,9 +177,26 @@ static int glow_y(const glow_lane_t *r,int note)
 }
 static void glow_ribbon(int x,int end,int y,int half,uint16_t ink)
 {
-    int w=clamp(end-x,2,248),cut=w>=6 && half>=3?2:1;
+    int w=clamp(end-x,2,260),cut=w>=6 && half>=3?2:1;
     cv_rect(x,y-half+cut,w,2*(half-cut)+1,ink);
     if(w>2*cut)cv_rect(x+cut,y-half,w-2*cut,2*half+1,ink);
+}
+/* A sustained note can span many steps. Join the forecast as soon as
+ * its first note touches the live gate. Rounding phase and gate down
+ * separately can leave one tick between two touching ends. */
+static int glow_gate_end(const glow_lane_t *r,int pitch,int phase,int remaining)
+{
+    int b=remaining?glow_x(remaining):63;
+    if(r->mono && r->count){
+        const glow_span_t *n=r->plan;
+        int join=n->pitch==pitch && n->a<=phase+remaining+1;
+        int edge=glow_x((join?n->b:n->a)-phase)-1;
+        if(join || edge<b)b=edge;
+    }else for(unsigned j=0;j<r->count;j++){
+        const glow_span_t *n=r->plan+j;
+        if(n->pitch==pitch && n->a<=phase && n->b>phase)b=glow_x(n->b-phase);
+    }
+    return clamp(b,63,240);
 }
 /* Bloom over the ribbon without punching dark rings through it. */
 static void glow_star(int y,uint16_t ink,unsigned age)
@@ -226,17 +243,7 @@ static void glow_draw_lane(const glow_lane_t *r,int k,unsigned tick,unsigned pha
         if(!v->pitch)continue;
         int x=glow_x((int32_t)(v->start-tick)),b=63,y=glow_y(r,v->pitch);
         if(!drum){
-            if(ambr.off[k])b=glow_x(ambr.off[k]*16/(FS*15u/amb.global[G_BPM]));
-            for(unsigned j=0;j<r->count;j++){
-                const glow_span_t *n=r->plan+j;
-                if(n->pitch==v->pitch && n->a<=(int)phase && n->b>(int)phase)b=glow_x(n->b-(int)phase);
-            }
-            if(r->mono && r->count){
-                const glow_span_t *n=r->plan;
-                int edge=glow_x((n->pitch==v->pitch && n->a<=(int)phase+16?n->b:n->a)-(int)phase);
-                if(edge<b || (n->pitch==v->pitch && n->a<=(int)phase+16))b=edge-1;
-            }
-            b=clamp(b,63,240);
+            b=glow_gate_end(r,v->pitch,phase,ambr.off[k]*16/(FS*15u/amb.global[G_BPM]));
             glow_ribbon(x-3,b+3,y,half+3,ux_mix(bg,ink,10));
             glow_ribbon(x-1,b+1,y,half+1,ux_mix(bg,ink,28));
             glow_ribbon(x,b,y,half,ink);

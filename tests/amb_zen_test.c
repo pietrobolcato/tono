@@ -11,6 +11,26 @@ static uint32_t zen_image(unsigned scene,int open)
     return st_crc32(host_screen,sizeof host_screen);
 }
 
+/* Moon and other slow lines renew a held gate on every beat. The end
+ * of a tied ribbon must stay in place as the forecast is refreshed. */
+static void check_glow_ties(void)
+{
+    glow_lane_t lane={.mono=1,.count=1};
+    for(int tick=0;tick<192;tick++){
+        int phase=tick%16, next=64-(tick%64);
+        lane.plan[0]=(glow_span_t){next+phase,256-tick+phase,48};
+        assert(glow_gate_end(&lane,48,phase,next-1)==glow_x(256-tick)-1);
+        assert(glow_gate_end(&lane,48,phase,1500)==glow_x(256-tick)-1);
+    }
+    /* Leave genuine rests, rearticulations and changes of pitch visible. */
+    lane.plan[0]=(glow_span_t){64,256,48};
+    assert(glow_gate_end(&lane,48,0,48)==glow_x(48));
+    assert(glow_gate_end(&lane,52,0,128)==glow_x(64)-1);
+    assert(glow_gate_end(&lane,48,0,0)==63);
+    lane.mono=0;
+    assert(glow_gate_end(&lane,48,0,64)==glow_x(64));
+}
+
 /* Walk the seeded route for just over two hours at 64 BPM. An old seven-stop
  * trip had the very same biome at every cell seven apart. */
 static void check_route(void)
@@ -276,6 +296,7 @@ int main(void)
         if(flash)strikes++;
     }
     assert(strikes>0 && strikes<800);
+    check_glow_ties();
     check_route();
     check_tunnel();
     memset(amb_nor,255,sizeof amb_nor);ui_power_on();amb_init();
