@@ -4,7 +4,7 @@ static unsigned amb_remember(unsigned k,unsigned note,int percussion)
 {
     const amb_policy_t *policy=&amb_layer_score(k)->policy;
     unsigned style=policy->active[1];
-    if(style<AMB_LOCKED || (percussion && style==AMB_MARKOV))return note;
+    if(style==AMB_COUNTERPOINT || style<AMB_LOCKED || (percussion && style==AMB_MARKOV))return note;
     amb_memory_t *m=&amb_memory[k];
     unsigned tag=style+(percussion?16:0);
     if(m->style!=tag){

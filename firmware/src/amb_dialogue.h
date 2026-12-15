@@ -15,7 +15,7 @@ static amb_reply_t reply_due[4] __attribute__((section(".pool")));
 static amb_reply_t reply_next[4] __attribute__((section(".pool")));
 static amb_reply_t reply_capture[4] __attribute__((section(".pool")));
 static amb_motif_t orch_quote __attribute__((section(".pool")));
-static uint32_t dialogue_tick,orch_start;
+static uint32_t orch_start;
 static uint8_t dialogue_sources,inside_reply,route_snapshot[4];
 static uint8_t orch_seats[4],orch_count,orch_root,orch_split,orch_shape;
 static amb_motif_t orch_line __attribute__((section(".pool")));
@@ -356,6 +356,7 @@ static int amb_reply_step(unsigned k,unsigned step)
 }
 /* The eight-bar score begins when Orchestra enters, including a queued
  * change four bars into playback. The same turns drive the grid and notes. */
+static const uint8_t orch_time[4][5]={{0,3,6,10,14},{0,4,7,12,14},{1,3,8,11,14},{0,5,7,10,13}};
 static void amb_orchestra_seats(unsigned step)
 {
     orch_count=0;
@@ -391,11 +392,10 @@ static void amb_orchestra_seats(unsigned step)
         }else{
             /* Use the harmony as the anchor. Choose contour independently
              * of the rhythm, then let the next player complete the thought. */
-            static const uint8_t time[4][5]={{0,3,6,10,14},{0,4,7,12,14},{1,3,8,11,14},{0,5,7,10,13}};
             static const int8_t pitch[4][5]={{0,3,7,5,2},{0,-2,-5,2,3},{0,5,3,7,10},{0,7,5,-2,2}};
             orch_line.count=3+((orch_shape+(tick>>5))%3);
             for(unsigned i=0;i<orch_line.count;i++){
-                orch_line.offset[i]=time[(orch_shape>>2)&3][i];
+                orch_line.offset[i]=orch_time[(orch_shape>>2)&3][i];
                 orch_line.notes[i]=amb_pool_nearest(orch_root+pitch[orch_shape&3][i]);
                 orch_line.accent[i]=((const uint8_t[]){93,74,86,80,68})[i];
             }

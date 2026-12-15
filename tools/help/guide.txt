@@ -1,6 +1,6 @@
 # Groups occupy consecutive entries. Each line is one card.
 [home]
-SELECT picks Master or a layer. Turn MASTER fully down then up for 0 to 100%. Hold HOME to reposition it. PRESETS opens songs. SELECT jumps groups.
+SELECT picks Master or layer. MASTER reaches 0 to 100%. Hold HOME to reposition it. PRESETS opens songs. In Forgotten Memory turn ALGO right to advance or left to return. NEXT waits for the bar. NOW is playing.
 MASTER sets this layer. Fully down then up gives 0 to 100%. Hold HOME to reposition it or use the second knob bank. HOME + REC stops or resumes the layer.
 [ensemble]
 SELECT picks a layer. REC stops or resumes it. EDIT opens Reply Links. Knobs set gains. GEN and FX show one core's time for voices and layer inserts. Shared FX run once for all layers.
@@ -52,7 +52,7 @@ Press FX in GLO, then turn SELECT to EQ. Shape the whole mix here. Each layer ha
 [global]
 Set how strongly each aspect of the piece drifts. The interval spaces automatic chord changes.
 Set the root, available notes and tempo for generated parts. Changing scale replaces the note pool.
-Rhythm sets when notes land, phrase sets their path and interplay sets who plays together. Orchestra shows a sample score until the line moves. Rows are layers. Follow eight bars.
+Follow the line across four layers. Marks start notes. Lines hold them. Upcoming notes can change. K2 Counterpoint + REC starts a new Auto take and keeps written notes.
 Turn SELECT for Dial, Studio Dark or Studio Light. Dial uses dark markings on a light face. Studio themes colour-code layers.
 SELECT picks a journey. Forgotten Memory remembers three notes. Other players can echo them before the opening sounds come back.
 [masterfx]
@@ -395,9 +395,9 @@ Off holds the chord. The other choices wait 1, 2, 4, 8, 16, 32 or 64 bars before
 [rhythmic_event_grid]
 Choose the grid that places generated notes.
 [phrase_contour]
-Choose the path taken by generated pitches.
+Choose how Auto notes move. On Counterpoint press REC for a new four-bar Forgotten Memory take.
 [how_layers_take_turns]
-Choose when layers play together or leave gaps.
+Choose who plays together. The score spans four bars, eight for Orchestra and twelve for Tide.
 [chance_of_extra_events]
 0 to 100. Adds a chance of extra cues at each layer's offset. Interplay can still suppress a cue. Manual steps keep their own timing.
 [reverb_room_size]
@@ -467,7 +467,7 @@ Set how closely notes follow the current chord.
 [select_an_edit_slot]
 Choose which manual step to edit.
 [pitch_of_this_slot]
-Set the pitch stored on this step.
+Set the pitch on this step. C4 is middle C. REST leaves a gap. The letters above the bars show pitch. PLAY follows the clock. EDIT follows SELECT.
 [strength_of_this_slot]
 Set how hard the note plays on this step.
 [choose_a_drum_voice]
@@ -544,13 +544,14 @@ ACID LINE turns rhythm cues into short accented runs with slides on automatic Ba
 LOCKED LOOP remembers an eight-note cell and repeats its pitches or drum voices as cues arrive.
 DRIFT LOOP repeats a remembered cell and occasionally replaces one member, so the motif changes gradually.
 MARKOV WALK learns transitions from the opening cell and chooses its next move from those connections.
+COUNTERPOINT gives Auto melodies a shared theme. REC starts Forgotten Memory with Tidal and Blend. SEQ restores each written part.
 BLEND lets each layer answer its own cues. Several parts can enter together.
 STAGGER offsets each layer's rhythm and phrase clock by three more steps, splitting their entrances.
 ALTERNATE reserves one bar for each layer in turn. Each still needs its own rhythm cue.
 COMPLEMENT gives priority to the first sounding layer and can fill empty beats with a single reply.
 SPARSE TALK allows one voice at a time and thins each part to a different three-step alignment.
 TIDE TOGETHER swells the layers together and rests them for the last four bars of every twelve.
-ORCHESTRA needs two free Auto melodies. Solos give way to duets and a chord in bar eight. The lead rotates. Players can borrow a written tune.
+ORCHESTRA needs two free Auto melodies. Solos become duets, then a chord in bar eight. The lead rotates. Players can borrow a written tune.
 [role_jobs]
 Let chord tones overlap for a soft bed. Raise SUSTAIN to carry the harmony between phrases.
 Hold a foundation under the chord changes. Add DRIFT for slow movement in the held tone.

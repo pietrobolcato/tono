@@ -252,8 +252,13 @@ def audio_sections(ir, reach):
         # These repetitive read-only tables share the initialised data region.
         # The existing boot packer compresses that region losslessly. Leave
         # the decoder, slot, memory boundaries and audio code unchanged.
-        if os.environ.get("AMBPLUS") == "1" and m.group(2) in {
-                "TP", "ambo_presets", "amb_recordings", "amb_vocal_motif"}:
+        if os.environ.get("AMBPLUS") == "1" and (
+                "constant %struct.engine_t {" in m.group(1) or m.group(2) in {
+                    "TP", "ambo_presets", "amb_recordings", "amb_vocal_motif",
+                    "FM6_INIT", "amb_factory_controls", "A22_PATCH", "FMT_WDESC",
+                    "FM6_FACTORY", "FM6_PRESETS", "DRW_REG", "AMB_MACRO",
+                    "amb_pcm_context", "amb_ambo_patches", "rain_bands",
+                    "NOISE_SEQ", "FM6_ALG", "MENU_FLAGS"}):
             return f'{m.group(1)}, section ".data.table.{m.group(2)}"{m.group(3)}'
         if m.group(2) not in reach or m.group(2).startswith(".") or ' section "' in m.group(0):
             return m.group(0)                           # (a string literal stays merged with the others)

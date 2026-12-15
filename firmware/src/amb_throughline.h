@@ -162,6 +162,8 @@ static void through_handoff(unsigned k,unsigned choice)
     /* Leave the original filter sweep on synth voices. Acoustic
      * recordings need their own cutoff to make the attacks speak. */
     if(v.engine!=ENGI_AMB_SAMPLE)v.base[P_FCUT]=l->base[P_FCUT];
+    /* Changing timbre must not turn a single line into a stack of voices. */
+    if(amb.policy.active[1]==AMB_COUNTERPOINT)v.base[P_VOICE]=travel.origin[k].base[P_VOICE];
     reprise_voice(k,&v);
     reprise.away|=1u<<k;
     /* Trim only the sounding track, never the stored or displayed fader. */
@@ -210,6 +212,7 @@ static void reprise_commit(int playing)
 {
     if(reprise.stage!=reprise.next){
         reprise.stage=reprise.next;
+        if(travel.indicator)travel.turned_ms=fm1_ms;
         reprise.bar=ambr.step>>4;reprise.answered=reprise.borrowed=0;
         ambr.dirty=1;
     }

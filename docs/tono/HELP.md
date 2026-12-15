@@ -36,13 +36,13 @@ The first page explains the screen. Other pages explain the assigned controls, t
 | EDIT / LFO | Wave, speed, depth and destination. MIN and MAX estimate the limits from both LFO depths. NOW shows the current value. Linked knobs show the LFO number or 1+2, the small base value and the larger moving value. Use HOME + LFO on a Manual drum Hit, Slide In or applied vocal Hold to modulate a switch. |
 | EDIT / LFO Rate | Fixed or random timing, rate limits and beat-synced durations |
 | EDIT / Pattern / Arp | Play the current song chord or use Held or Latch. The pitch display follows the source. Choose note order and octave range on the main page. Press EDIT for source, timing, gate and order. Press EDIT again to return. Up/Dn and Dn/Up turn around without repeating the ends. Random chooses a chord tone at each onset |
-| EDIT / Pattern | Automatic generation and manual steps, with pitched, drum, texture and mono editing behavior |
+| EDIT / Pattern | Pitch letters sit above the steps. PLAY follows the clock. EDIT follows SELECT. On a manual melody K3 NOTE shows the pitch and octave or REST. C4 is middle C. Drum steps show ON or REST |
 | EDIT / FX | Drive, chorus and pan, delay send, reverb send, spatial controls, granular processing and layer filter |
 | EDIT / FX / Tremolo | Left and right gain curves, rate, depth, wave and stereo phase. Turn PRESETS for Low swell, Mid pulse or High chop. REC applies the setting to the selected layer and HOME cancels |
 | EDIT / Layer EQ | Low, middle and high bands and output trim for the selected layer |
 | GLO / Evolve | Slow changes to harmony, timbre, rhythm and effects |
 | GLO / Harmony | Key, scale and tempo |
-| GLO / Generate | Rhythm, phrase, interplay and variation, with factory and user recipes |
+| GLO / Generate | Follow the four layers under Interplay. K2 chooses a phrase. With Counterpoint selected, REC New take starts a new Auto arrangement |
 | GLO / Master FX | Shared reverb, delay and tape, motion and warmth |
 | GLO / EQ | Low, middle and high bands and output trim for the master mix |
 | GLO / Theme | Studio Dark, Studio Light and Dial |
@@ -70,7 +70,19 @@ On HOME, the overview explains the selected target. Turn SELECT for the held-HOM
 
 The numbered knob cards follow the active context. Available cards depend on the current role, engine, effect module and edit mode. See the [control card](../../ambplus/CONTROLS.md) for the full control reference.
 
-On Generate, Interplay shows four numbered layer lanes. Each column summarizes a quarter note in an illustrative pattern. Tide Together has its own view of the full twelve-bar cycle. The first eight bars follow the shared density envelope, then all layers rest for four bars.
+The score under **Interplay** follows all four layers. Thick marks show attacks, thin lines show held notes and the white cursor tracks playback. Read left of the cursor for what played and right for what’s likely next. The forecast can change as players answer, modulation moves or a new pattern takes over. A score normally spans four bars. Orchestra spans eight. Tide Together spans twelve, with a shared rest in the last four. A centred message tells you when to press PLAY, when changes will land or when Orchestra needs two free Auto melodies.
+
+**Counterpoint in Generate**
+
+**Try it on The Blue Hour.** On HOME in Garden, turn PRESETS one click right, then SELECT three clicks right. Confirm with REC and start PLAY. Open GLO → GENERATE and turn **K2 PHRASE** to **13 Counterpoint**. With **REC New take** in the footer, press REC once to hear a fresh arrangement. If a PRESETS proposal is open, REC applies that proposal instead.
+
+**K2 alone** changes how Auto parts play. It leaves manual parts in your hands. During playback the change waits for the next four-bar boundary. Dial back to the current phrase to cancel. **REC New take** starts immediately. It switches eligible pitched parts to Auto, keeps their written steps, velocities and speeds, and chooses a fresh seed. Drums, textures, samples, dedicated singers and arpeggios keep their own parts.
+
+The lower pair anchors the harmony. The upper pair passes a short theme back and forth, keeping faster subdivisions where the parts call for them. The sound envelopes, glide, reverb and speeds help shape the writing. The theme can come back before the next one begins. K1 can thin the upper lines, K3 changes who plays together and K4 influences the next theme.
+
+New take selects Tidal, Counterpoint, Blend and Variation 53. It turns on Forgotten Memory with a four-bar interval, Reach 4, Endless travel and Crossfade. Pattern and layer-type rotation start off. Change the interval in GLO → TRAVEL → EDIT. On HOME, turn ALGORITHM right to advance or left to return. **NEXT** marks a queued change. **NOW** marks the stage you’re hearing.
+
+To bring back one written part, select its layer on HOME, press SEQ to open Pattern, then press SEQ again for Manual. REC on an Auto Pattern captures new steps. To restore the whole original arrangement, recall the song again. Use SAVE in a different slot to keep both.
 
 ## Evolve a manual melody
 
@@ -120,6 +132,6 @@ Try three rising notes followed by a rest, with an Auto bell answering. Echo car
 
 A rest can close a phrase early. Beat comes in on a beat and leaves one extra beat if the reply would double a written loop. Bar waits for the next downbeat. A second phrase can queue while the first plays. Ready means listening, Queued means waiting for an entrance and orange Echo or Answer marks a played reply. Silent means the caller is unavailable. For Blocked, enable an Auto melody or drum layer without Arp and check mute, solo and stop.
 
-On GLO → GENERATE turn K3 to Orchestra. A stationary score beside PLAY shows an example. A pending change begins at the next four-bar boundary. The moving line follows the live score. Each row is a layer and each column covers half a bar. In the first eight bars, solo calls and answers take four bars, quicker duets take three and a shared chord closes the phrase. The lead then rotates. The switch to duets can move a bar earlier or later. The players can pick up a tune from a written part, while drones sustain through the exchanges.
+On GLO → GENERATE turn K3 to Orchestra. Until playback starts, the score shows an example under the PLAY prompt. During playback a new selection starts on the next four-bar boundary. Follow the white line across the four rows. In the first eight bars, solo calls and answers take four bars, quicker duets take three and a shared chord closes the phrase. The lead then rotates. The switch to duets can move a bar earlier or later. The players can pick up a tune from a written part, while drones sustain through the exchanges.
 
 Orchestra needs two free Auto melody parts. Drums, manual, arpeggiated, texture and sample parts keep their own music. A Reply Link takes priority on its receiver. During an exchange Tono can bring a quiet Auto soloist forward or soften a loud one. These temporary moves leave the saved gains and stereo positions intact.

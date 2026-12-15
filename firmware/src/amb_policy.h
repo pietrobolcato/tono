@@ -6,9 +6,9 @@
 #include <stdint.h>
 static const char *const AMB_RHYTHMS[] = {
     "AMB DRIFT", "EUCLIDEAN", "ODD LOOPS", "POLYRHYTHM", "SPARSE", "TIDAL", "BROKEN", "SLOW CLOCK","GARDEN"};
-enum { AMB_ACID_PHRASE = 8, AMB_LOCKED, AMB_DRIFT, AMB_MARKOV };
+enum { AMB_ACID_PHRASE = 8, AMB_LOCKED, AMB_DRIFT, AMB_MARKOV, AMB_COUNTERPOINT };
 static const char *const AMB_PHRASES[] = {
-    "AMB BREATHE", "LONG ARC", "WANDER", "BLOOM", "CALL ANSWER", "DRIFT SHIFT", "MEMORY", "MINIMAL", "ACID LINE", "LOCKED LOOP", "DRIFT LOOP", "MARKOV WALK"};
+    "AMB BREATHE", "LONG ARC", "WANDER", "BLOOM", "CALL ANSWER", "DRIFT SHIFT", "MEMORY", "MINIMAL", "ACID LINE", "LOCKED LOOP", "DRIFT LOOP", "MARKOV WALK", "COUNTERPOINT"};
 static const char *const AMB_INTERPLAY[] = {
     "BLEND", "STAGGER", "ALTERNATE", "COMPLEMENT", "SPARSE TALK", "TIDE TOGETHER", "ORCHESTRA"};
 enum { AMB_ORCHESTRA=6 };
@@ -84,6 +84,7 @@ static int amb_phrase_event(const amb_policy_t *p, uint32_t t, unsigned layer)
     case 4: return (bar / 2u + layer) % 4u < 2u;
     case 5: return (t + bar / 4u + layer * 7u) % 37u < 24u;
     case 6: return (bar % 16u < 4u || (bar % 16u >= 8u && bar % 16u < 12u)) && r < 82u;
+    case AMB_COUNTERPOINT: /* The line planner owns the pitch. */
     case AMB_LOCKED: case AMB_DRIFT: case AMB_MARKOV:
     case AMB_ACID_PHRASE: return 1; /* Rhythm supplies the cues for this line. */
     case 7: return bar % 16u < 2u && t % 8u == 0;

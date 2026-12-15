@@ -361,7 +361,7 @@ static int amb_acid(const amb_layer_t *l)
 static int amb_mono_role(const amb_layer_t *l){return l->role==3 || l->role==7;}
 static int amb_home_glide(const amb_layer_t *l,unsigned knob)
 {return ambr.view==0 && knob==2 && amb_mono_role(l) && !amb_acid(l);}
-static int amb_acid_phrase(const amb_piece_t *score,const amb_layer_t *l){return score->policy.active[1]>=AMB_ACID_PHRASE && amb_mono_role(l);}
+static int amb_acid_phrase(const amb_piece_t *score,const amb_layer_t *l){return score->policy.active[1]>=AMB_ACID_PHRASE && score->policy.active[1]!=AMB_COUNTERPOINT && amb_mono_role(l);}
 static const char *const acid_macro[]={"CUTOFF","RES","ENV MOD","DECAY"};
 #include "amb_uta.h"
 static void amb_fill_patch(amb_layer_t *l,unsigned key,unsigned k,unsigned role,unsigned patch)
@@ -497,8 +497,13 @@ static unsigned amb_melody_mode(unsigned k);
 static int amb_reply_page(void){return ambr.view==5;}
 static void amb_dialogue_clear(void);
 static void amb_listen(unsigned k,unsigned note,unsigned velocity);
+/* One twelve-bar ring. Low bits record attacks, high bits held lines.
+ * No simulated events are sent to the synth by the display. */
+static uint8_t amb_played[192] __attribute__((section(".lowbuf")));
+static uint32_t dialogue_tick;
 static void amb_strike(unsigned k,unsigned note,unsigned velocity)
 {
+    if(k<4)amb_played[dialogue_tick%192]|=1u<<k;
     amb_listen(k,note,velocity);
     trk_note_on(&trk[k],note,velocity);
 }
@@ -1830,6 +1835,7 @@ static void amb_melody_advance(unsigned k)
         pass->offset[slot]=(int8_t)(clamp(note,1,127)-(int)base);
     }
 }
+#include "amb_counterpoint.h"
 static void amb_layer_step(unsigned k,unsigned step,unsigned mask)
 {
     const amb_piece_t *score=amb_layer_score(k);
@@ -1845,7 +1851,11 @@ static void amb_layer_step(unsigned k,unsigned step,unsigned mask)
         if(!l->generated && (l->role==5 || amb_mono_role(l)))amb_release(k);
         return;
     }
-    if(amb_reply_step(k,step) || amb_orchestra_step(k,step) || reprise_answer(k,step))return;
+    if(amb_reply_step(k,step) || amb_orchestra_step(k,step))return;
+    if(cp.length && l->generated && score->policy.active[1]==AMB_COUNTERPOINT && amb_play_mode(k)!=AMB_ARP && cp_line(k)){
+        cp_emit(k,step,speed,mask);return;
+    }
+    if(reprise_answer(k,step))return;
     if(l->generated && amb_play_mode(k)==AMB_ARP){
         const amb_arp_t *a=&amb_controls.arp[k];
         unsigned timing=amb_arp_switch(k,ROUTE_ARP_TIMING,a->layer_time);
@@ -2120,6 +2130,8 @@ static void amb_step(void)
     /* A generator change schedules future notes on the same instruments.
      * Keep sounding voices, gates and effect tails on their normal clocks. */
     amb_policy_boundary(&amb.policy,ambr.step);
+    cp_tick(ambr.step);
+    amb_played[ambr.step%192]=0;
     amb_dialogue_flush(ambr.step);
     if(!(ambr.step&7u) && !recall_bar && travel.ready && amb_journey_style()==WALK_REPRISE)reprise_mix();
     amb_orchestra_seats(ambr.step);
@@ -2141,6 +2153,7 @@ static void amb_step(void)
         if(delay) {ambr.due[k]=delay;ambr.due_step[k]=ambr.step;ambr.due_mask[k]=mask;}
         else amb_layer_step(k,ambr.step,mask);
     }
+    for(k=0;k<4;k++)if(ambr.held_n[k])amb_played[ambr.step%192]|=16u<<k;
     ambr.step++;ambr.dirty=1;
 }
 static __attribute__((noinline)) void amb_clock(uint32_t n)
@@ -3452,6 +3465,25 @@ static void amb_end_capture(void)
     int ok=amb_take_finish();amb_capture_page=amb_replace_take=0;
     amb_say(ok?(amb_current_take()->period_q8?"TAKE READY - PITCH MATCHED":"TAKE READY - ROOT C4"):"NO INPUT - TAKE KEPT");
 }
+/* Explicit shortcut for turning a written arrangement into a new take.
+ * K2 on its own never changes a layer's Auto flag or the travel clock. */
+static int cp_offer(void)
+{
+    return amb_generate_page() && amb_gen_style(1)==AMB_COUNTERPOINT && !amb_pending_ready && !recall_bar;
+}
+static void cp_start(unsigned seed)
+{
+    for(unsigned k=0;k<4;k++)if(cp_line(k) && amb_play_mode(k)!=AMB_ARP)amb_set_generated(k,1);
+    ambr.loading=1;
+    memset(ambr.gen_edit,0,sizeof ambr.gen_edit);ambr.generate_queued=0;
+    amb.policy.seed=seed;
+    amb_apply_generate((const uint8_t[]){5,AMB_COUNTERPOINT,0,53});
+    memcpy(amb_controls.walk,(const uint8_t[]){WALK_BARS,4,4,4,WALK_REPRISE,2},6);
+    amb_reset_lanes();amb_auto_reset();memset(&travel,0,sizeof travel);
+    amb_landscape_start();
+    cp.length=0;ambr.loading=0;ambr.dirty=1;
+    amb_say("AUTO / MANUAL NOTES KEPT");
+}
 static void amb_rec(void)
 {
     if(ambr.local_preset){amb_apply_page_preset();return;}
@@ -3476,7 +3508,8 @@ static void amb_rec(void)
         memset(&melody_pass[k],0,sizeof melody_pass[k]);
         ambr.bank=0;ambr.loading=0;amb_say("PHRASE KEPT");return;
     }
-    if(ambr.view==2 && ambr.page==2)return;
+    if(cp_offer()){cp_start(amb_hash(amb.policy.seed+fm1_ms));return;}
+    if(amb_generate_page())return;
     if(ambr.view==3) {amb_save();return;}
     if(ambr.view==1 && ambr.page==4) {
         amb_layer_t *l=&amb.layer[ambr.edit_layer];
@@ -3946,7 +3979,7 @@ static int amb_rec_action(void)
         return REC_CONFIRM;
     }
     if(ambr.reset_pending || ambr.overwrite || amb_replace_take)return REC_CONFIRM;
-    if(amb_generate_page())return REC_UNAVAILABLE;
+    if(amb_generate_page())return cp_offer()?REC_DIRECT:REC_UNAVAILABLE;
     if(ambr.view==1 && ambr.page==4)
         return amb_melody_editor() && amb_controls.manual_arp[ambr.edit_layer].enabled?REC_UNAVAILABLE:REC_DIRECT;
     if(ambr.view==3)return amb_save_slot?REC_UNAVAILABLE:REC_DIRECT;
@@ -4053,6 +4086,10 @@ static void amb_number(int x,int y,int n,uint16_t color)
 {
     char b[24];if(n<0) {b[0]='-';fmt_int(b+1,-n);} else fmt_int(b,n);
     amb_text(x,y,b,color,10);
+}
+static void amb_pitch_label(char *b,unsigned n)
+{
+    if(n)note_name(b,n);else str_cpy(b,"REST",8);
 }
 static const char *const amb_play_modes[]={"UP","DOWN","WALK","CHORD","SPARSE","CHANT","Arp"};
 static const char *const amb_noise_modes[]={"STEADY","PULSE","DRIFT","BURSTS","SPARSE"};
@@ -4208,8 +4245,8 @@ static const param_desc_t *amb_knob_value(unsigned knob,char *label,char *value)
                 if(knob==0)v=ambr.cursor+1;
                 else if(knob==1){str_cpy(value,l->role==4?amb_drum_lanes[ambr.lane]:amb_speeds[l->speed],24);return 0;}
                 else if(knob==2 && l->role==4){str_cpy(value,((l->drums[ambr.lane]>>ambr.cursor)&1u)?"ON":"REST",24);return 0;}
-                else if(knob==2 && !l->notes[ambr.cursor]){str_cpy(value,"REST",24);return 0;}
-                else v=knob==2?l->notes[ambr.cursor]:l->role==4?l->swing:l->velocity[ambr.cursor];
+                else if(knob==2){amb_pitch_label(value,l->notes[ambr.cursor]);return 0;}
+                else v=l->role==4?l->swing:l->velocity[ambr.cursor];
             }else if(!id){
                 str_cpy(label,l->role==4?drums[knob]:pitched[knob],16);
                 if(l->role==4) v=knob==0?l->density:knob==1?l->swing:knob==2?l->fill:l->mutation;
@@ -4847,6 +4884,7 @@ static unsigned amb_sound_cue_card(unsigned role,unsigned patch,unsigned variant
     return HELP_GUIDE_COUNT+3*entry+cue_patch_delta[entry]+variant;
 }
 
+#include "amb_score.h"
 static void amb_draw(void)
 {
     if(ambr.control_activity && (int32_t)(fm1_ms-ambr.control_until)>=0){
@@ -4867,15 +4905,15 @@ static void amb_draw(void)
     tono_frame_inks=&tono_inks[amb_theme()];
     /* Tono supplies RGB inks independently of the upstream palette. */
     if(ux.mono || ux.light!=!TE_DARK){ux.mono=0;ux.light=!TE_DARK;ux.gen++;}
-    if(fm1_ms-travel.turned_ms>=1200u)travel.indicator=0;
+    if(fm1_ms-travel.turned_ms>=1200u && !(song.playing && amb_journey_style()==WALK_REPRISE && reprise.next!=reprise.stage))
+        travel.indicator=0;
     static uint8_t was_zen;
     unsigned zen_layout=amb_zen_fullscreen();
     if(zen_layout || was_zen)dc_frame(zen_layout!=was_zen);
     was_zen=(uint8_t)zen_layout;
     if(zen_layout){amb_draw_zen();return;}
-    /* Both drawing strips leave the final three canvas rows untouched. */
-    _Static_assert(240*147*sizeof(*cv_px)+2*HELP_TEXT_CAP<=sizeof cv_px,"Help text scratch");
-    char *overview=(char *)(cv_px+240*147),*hint=overview+HELP_TEXT_CAP;
+    /* Only this panel frame needs the two decoded cards. */
+    char overview[HELP_TEXT_CAP],hint[HELP_TEXT_CAP];
     char *continued=0;
     int continued_y=0;
     unsigned slot=0,part=0;
@@ -5155,21 +5193,33 @@ static void amb_draw(void)
             amb_draw_melody(ambr.edit_layer);
         } else if(ambr.view==1 && ambr.page==4) {
             amb_display(49,75);
+            unsigned lane=ambr.edit_layer,at=ambr.playhead[lane]&15;
+            const uint8_t *pitch=l->generated?ambr.recent[lane]:l->notes;
             for(i=0;i<16;i++){
-                int x=19+13*i, on=l->role==4?(l->drums[ambr.lane]>>i)&1u:(l->generated?ambr.recent[ambr.edit_layer][i]:l->notes[i])!=0;
-                int height=l->generated || l->role==4?21:7+l->velocity[i]*28/127;
-                if(i%4==0)cv_rect(x,60,8,1,DISPLAY_GRID);
-                cv_rect(x,98-(on?height:1),8,on?height:1,on?(amb_theme()?amb_accent(ambr.edit_layer):DISPLAY_TRACE):DISPLAY_GRID);
-                if(song.playing && ambr.playhead_valid[ambr.edit_layer] && ambr.playhead[ambr.edit_layer]==i)cv_rect(x,101,8,2,TONO_ORANGE);
-                if(i==ambr.cursor){cv_line(x,108,x+4,105,SCOPE_INK);cv_line(x+4,105,x+8,108,SCOPE_INK);}
+                int x=20+27*i/2,n=l->role==4?(l->drums[ambr.lane]>>i)&1u:pitch[i];
+                int height=l->generated || l->role==4?21:6+l->velocity[i]*26/127;
+                if(n && l->role!=4){
+                    const char *name=N_NOTE[n%12];
+                    amb_text(x-text_w(&AF_TONO_LABEL,name)/2,51,name,i==ambr.cursor?amb_accent_text(lane):SCOPE_INK,3);
+                }
+                if(i%4==0)cv_rect(x-4,63,9,1,DISPLAY_GRID);
+                cv_rect(x-4,98-(n?height:1),9,n?height:1,n?(amb_theme()?amb_accent(lane):DISPLAY_TRACE):DISPLAY_GRID);
+                if(song.playing && ambr.playhead_valid[lane] && at==i)cv_rect(x-4,101,9,2,TONO_ORANGE);
+                if(i==ambr.cursor){cv_line(x-4,108,x,105,SCOPE_INK);cv_line(x,105,x+4,108,SCOPE_INK);}
             }
             amb_text(17,112,l->generated?"AUTO":amb_melody_layer(l) && amb_melody_mode(ambr.edit_layer)?melody_modes[amb_melody_mode(ambr.edit_layer)]:"MANUAL",SCOPE_INK,12);
             amb_text(175,112,"16 STEPS",SCOPE_INK,9);cv_bg=ABG;
             amb_text(10,132,"PLAY",ADIM,5);
-            if(song.playing && ambr.playhead_valid[ambr.edit_layer])amb_number(40,132,ambr.playhead[ambr.edit_layer]+1,AQUEUE);
-            else amb_text(40,132,"-",ADIM,1);
+            char note[8];
+            if(song.playing && ambr.playhead_valid[lane]){
+                amb_number(41,132,at+1,AQUEUE);
+                if(l->role!=4){amb_pitch_label(note,pitch[at]);amb_text(61,132,note,AQUEUE,5);}
+            }else amb_text(40,132,"-",ADIM,1);
             if(l->role==4)amb_text(98,132,amb_drum_lanes[ambr.lane],AINK,12);
-            else {amb_text(98,132,"EDIT",ADIM,5);amb_number(129,132,ambr.cursor+1,AINK);}
+            else{
+                amb_text(123,132,"EDIT",ADIM,5);amb_number(154,132,ambr.cursor+1,AINK);
+                amb_pitch_label(note,pitch[ambr.cursor]);amb_text(176,132,note,amb_accent_text(lane),5);
+            }
         } else if(ambr.view==1 && ambr.page==6) {
             amb_eq_plot(amb.layer_eq[ambr.edit_layer],ambr.edit_layer+1);
             amb_text(12,130,"LAYER SPECTRUM / EQ (DB)",ADIM,35);
@@ -5187,7 +5237,7 @@ static void amb_draw(void)
             amb_text(12,132,N_NOTE[amb.key],AINK,3);amb_text(40,132,amb.scale==0?"MINOR":amb.scale==1?"MAJOR":amb.scale==2?"DORIAN":"LYDIAN",ADIM,10);
         } else if(ambr.view==2 && ambr.page==2) {
             amb_display(49,94);
-            amb_participation_t parts[4]={{1,40},{1,35},{1,48},{1,25}};
+
             for(k=0;k<2;k++){
                 int y=53+k*23;
                 unsigned style=amb_gen_style(k);
@@ -5200,13 +5250,14 @@ static void amb_draw(void)
                 if(k==1 && style>=AMB_ACID_PHRASE){
                     static const uint8_t contour[][8]={
                         {1,0,3,5,0,2,4,1}, {2,4,3,1,2,6,5,3},
-                        {2,4,3,1,2,6,5,3}, {2,5,3,2,5,6,3,2}
+                        {2,4,3,1,2,6,5,3}, {2,5,3,2,5,6,3,2}, {1,3,3,2,4,5,3,2}
                     };
                     int previous=y+17;
                     for(unsigned t=0;t<24;t++){
                         unsigned j=t%8, pass=t/8;
                         int x=19+pass*70+j*8;
                         unsigned pitch=contour[style-AMB_ACID_PHRASE][j];
+                        if(style==AMB_COUNTERPOINT)cv_rect(18+t*8,y+20,8,1,amb_accent(0));
                         int accent=0;
                         if(style==AMB_DRIFT && pass && (j==3 || (pass==2 && j==6))){
                             pitch+=2;accent=1;
@@ -5239,52 +5290,7 @@ static void amb_draw(void)
             amb_text(17,100,"INTERPLAY",amb_theme()?amb_accent_text(2):DISPLAY_TRACE,10);
             amb_text(88,100,AMB_INTERPLAY[interplay],SCOPE_INK,24);
             if(ambr.gen_edit[2] || amb.policy.pending[2]!=255)amb_text(209,100,"Q",TONO_ORANGE,1);
-            unsigned orchestra=interplay==AMB_ORCHESTRA,count=orch_count;
-            /* A stationary example shares the live score's grid. Never write
-             * through the audio scheduler's seats while previewing. */
-            unsigned mock=orchestra && (!song.playing || amb.policy.active[2]!=AMB_ORCHESTRA || count<2);
-            const uint8_t *seats=mock?(const uint8_t[]){0,1,2,3}:orch_seats;
-            if(mock)count=4;
-            if(interplay==5){
-                /* One full twelve-bar tide. The gate forces the final four bars to rest. */
-                cv_rect(18,128,204,1,DISPLAY_GRID);
-                for(unsigned i=0;i<16;i++){
-                    int h=1+amb_triangle(i*2,48)*16/100;
-                    cv_rect(18+i*8,129-h,6,h,DISPLAY_TRACE);
-                }
-                amb_text(18,133,"SWELL",SCOPE_INK,6);
-                amb_text(152,133,"SHARED REST",SCOPE_INK,12);
-            }else{
-                amb_policy_t preview=amb.policy;
-                for(unsigned i=0;i<3;i++)preview.active[i]=(uint8_t)amb_gen_style(i);
-                for(unsigned lane=0;lane<4;lane++){
-                    char number[2]={(char)('1'+lane),0};
-                    cv_text(18,110+lane*8,&AF_TONO_NAV,number,SCOPE_INK);
-                }
-                if(mock){
-                    unsigned waiting=amb.policy.active[2]!=AMB_ORCHESTRA;
-                    amb_text(164,112,!song.playing?"PLAY":waiting?"NEXT":"NEED 2",TONO_ORANGE,8);
-                    amb_text(164,128,!song.playing?"to start":waiting?"4-bar mark":"Auto parts",SCOPE_INK,10);
-                }else if(orchestra){
-                    unsigned t=(dialogue_tick-orch_start)&127;
-                    char bar[]="BAR 1/8";bar[4]+=(char)(t>>4);
-                    amb_text(164,112,bar,SCOPE_INK,8);
-                    amb_text(164,128,t>=112?"CHORD":t>=orch_split?"DUET":t&16?"ANSWER":"CALL",TONO_ORANGE,7);
-                    cv_rect(29+(t>>3)*8,111,1,31,SCOPE_INK);
-                }
-                for(unsigned i=0;i<(orchestra?16:24);i++){
-                    unsigned mask=0;
-                    if(orchestra){
-                        if(i>=14)for(unsigned j=0;j<count;j++)mask|=1u<<seats[j];
-                        else mask=1u<<seats[amb_orchestra_turn(i*8,mock?64:orch_split)%count];
-                    }else for(unsigned step=0;step<4;step++)mask|=amb_policy_events(&preview,i*4+step,parts);
-                    for(unsigned lane=0;lane<4;lane++){
-                        int active=(mask>>lane)&1;
-                        cv_rect(30+i*8,114+lane*8,orchestra && !(i&1)?8:6,active?3:1,
-                            active?(amb_theme()?amb_accent(lane):DISPLAY_TRACE):DISPLAY_GRID);
-                    }
-                }
-            }
+            amb_score(interplay);
             cv_bg=ABG;
         } else if(ambr.view==2 && ambr.page==3) {
             if(ambr.fx%5==4)amb_limiter_plot();else {
@@ -5556,7 +5562,16 @@ static void amb_draw(void)
         }
     }
     cv_bg=ABG;
-    if(travel_footer){
+    if(travel_footer && amb_journey_style()==WALK_REPRISE){
+        unsigned phase=reprise.next,pending=phase!=reprise.stage;
+        uint16_t ink=pending?AQUEUE:amb_accent_text(1);
+        cv_rect(8,57,224,1,ALINE);
+        amb_text(9,65,amb_walk_styles[WALK_REPRISE],AINK,19);
+        amb_text(111,65,pending?"NEXT":"NOW",ink,5);
+        amb_text(146,65,reprise_names[phase],AINK,15);
+        for(i=0;i<6;i++)cv_rect(9+37*i,82,33,3,i==phase?ink:ALINE);
+        if(pending)cv_rect(10+37*phase,83,31,1,ABG);
+    }else if(travel_footer){
         int position=travel.wanted;
         cv_rect(8,57,224,1,ALINE);
         amb_text(10,65,"TRAVEL",ADIM,7);

@@ -90,7 +90,7 @@ typedef struct { uint16_t off; uint8_t w; const char *label; } kc_t;
 #define AL_N(n) ((uint32_t)(n) << 8)
 
 #if AMBPLUS
-#define CV_MAX (240u * 149u)      /* 147 rows for amb_draw and two rows for the open Help cards. */
+#define CV_MAX (240u * 147u)      /* Taller of the two Tono LCD strips. */
 #else
 #define CV_MAX (240u * 150u)      /* the graph strip: 240 x 150 (0.8.5: a lens page's panel, 140; was 124; 0.8.9 HUD's HOME:
                                    * its middle, 150) */
@@ -340,12 +340,12 @@ static void cv_blit_from(uint32_t x, uint32_t y, uint32_t r0)
  * of them a window. A frame drawn in full (dc_frame(1): ui.force, a page change, a wake, a blit outside the cells) sends
  * them all. Exact by construction: a cell goes out when any of its pixels changed (a 32-bit hash: a change missed about once
  * in 4e9 changed cells, until that cell changes again) */
-/* Tono draws two strips. At 8 x 6, 30 columns x at most 41
- * rows leave space for the travel and reset memories in the pool. */
+/* 20 columns, 15 + 10 rows across the two Tono strips. The same
+ * pixels are drawn and hashed, with fewer, slightly wider LCD writes. */
 #if AMBPLUS && !defined(DC_CW)
-#define DC_CW 8u
-#define DC_CH 6u
-#define DC_MAX 1248u
+#define DC_CW 12u
+#define DC_CH 10u
+#define DC_MAX 500u
 #else
 #ifndef DC_CW
 #define DC_CW 8u                        /* a cell: 8 x 4 (8 x 8 sent ~15 % more, 4 x 4 wants twice the hashes) */

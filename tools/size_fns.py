@@ -148,6 +148,12 @@ def main(src, dst):
             "amb_walk_next", "amb_chord_tones", "amb_chord_landing", "amb_apply_patch",
             "amb_apply_generate", "amb_lane_value", "amb_lane_due", "amb_ensemble_downbeat",
             "amb_walk_value", "amb_walk_unit", "amb_stop_automatic_changes"}}
+        # Single notes and bar boundaries only, outside the sample loop.
+        boundary.update(n for n in body if n.startswith(("amb_orchestra_", "amb_reply_", "reprise_", "through_",
+                                                        "amb_melody_", "amb_recall_", "amb_auto_", "amb_dialogue_"))
+                        or n in {"amb_generated_notes", "amb_align_cue", "amb_participation", "amb_acid_step",
+                                 "amb_arp_step", "amb_keep_onset", "amb_remember", "amb_step", "amb_arp_order",
+                                 "cp_cell", "cp_begin", "cp_emit", "cp_motion", "cp_mel", "cp_event", "cp_pitch"})
         names.update(boundary)
         out.update(boundary)
         # Share repeated cold UI/editor operations across their many call sites.

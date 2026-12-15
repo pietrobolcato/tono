@@ -107,7 +107,12 @@ static void amb_stop_automatic_changes(void)
 }
 static unsigned amb_travel_guard(void)
 {
-    return ((ambr.evolve_open || ambr.evolve_queued)?1u<<ambr.evolve_layer:0)|amb_sound_locks()|(ambr.view==1?1u<<ambr.edit_layer:0);
+    unsigned keep=0;
+    if(amb.policy.active[1]==AMB_COUNTERPOINT && amb_journey_style()==WALK_REPRISE){
+        keep=3; /* The bass, anchor and fast ostinati keep their sounds. */
+        for(unsigned k=2;k<4;k++)if(amb.layer[k].speed<2)keep|=1u<<k;
+    }
+    return keep|((ambr.evolve_open || ambr.evolve_queued)?1u<<ambr.evolve_layer:0)|amb_sound_locks()|(ambr.view==1?1u<<ambr.edit_layer:0);
 }
 static int amb_endless(void){return (amb_controls.walk[5]&2)!=0;}
 static int amb_vary_patterns(void){return (amb_controls.walk[5]&4)!=0;}
@@ -397,7 +402,7 @@ static void amb_pattern_tick(void)
     unsigned f=(lane_clock[0].serial-1)%3;
     if(amb.policy.pending[f]==255){
         unsigned previous=amb.policy.active[f];
-        unsigned next=amb_journey_style()==WALK_REPRISE?reprise_pattern(f,previous):(previous+1)%amb_style_count(f);
+        unsigned next=amb_journey_style()==WALK_REPRISE?reprise_pattern(f,previous):(previous+1)%(f==1?AMB_COUNTERPOINT:amb_style_count(f));
         amb_policy_choose(&amb.policy,f,next,0);
         amb_auto_event(AUTO_RHYTHM+f,0,previous,amb.policy.active[f]);
     }

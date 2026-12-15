@@ -66,7 +66,7 @@ def main(path):
     sine = [round(32767 * math.sin(2 * math.pi * i / 1024)) for i in range(1025)]
     quarter = sine[:257]
     assert sine == quarter + quarter[-2::-1] + [-x for x in quarter[1:]] + [-x for x in quarter[-2::-1]]
-    L += ["#if AMBPLUS", 'static int16_t SINE[1280];']
+    L += ["#if AMBPLUS", 'static int16_t SINE[1280] __attribute__((section(".lowbuf")));']
     slopes = [b-a for a,b in zip(quarter, quarter[1:])]
     bends = [b-a for a,b in zip(slopes, slopes[1:])] + [0]
     assert min(bends) >= -8 and max(bends) < 8

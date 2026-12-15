@@ -17,7 +17,11 @@ typedef struct {
     uint8_t order[4];
 } amb_pcm_cache_t;
 
+#if AMBPLUS
+static amb_pcm_cache_t amb_pcm_cache[NTRK] __attribute__((section(".pool")));
+#else
 static amb_pcm_cache_t amb_pcm_cache[NTRK];
+#endif
 
 static void amb_pcm_invalidate(unsigned track)
 {

@@ -17,7 +17,7 @@ typedef struct {
     garden_event_t event[12];
     uint8_t ready, role, pulse_rest, hits, rotation[3], pulse_count[3], bass_note;
 } garden_layer_t;
-static garden_layer_t garden_layer[4];
+static garden_layer_t garden_layer[4] __attribute__((section(".pool")));
 static const uint8_t garden_length[] = {13, 17, 23, 29}, garden_register[] = {72, 67, 79, 62};
 static const uint8_t garden_pulse_len[] = {16, 12, 7}, garden_hits[] = {5, 7, 3};
 static unsigned garden_random(garden_layer_t *g, unsigned range)
@@ -265,22 +265,11 @@ static void garden_harmony(unsigned step)
     garden_reset_drift();
     garden_drift.rest = amb.chord != old && (r >> 16) % 1000 < amb.policy.variation * 3u;
 }
-static void garden_step(unsigned k, unsigned step)
+/* Shared between the live player and the read-only score. */
+static int garden_allow(const amb_policy_t *policy,unsigned step,unsigned k)
 {
-    const amb_piece_t *score=amb_layer_score(k);
-    amb_layer_t *l = &amb.layer[k];
-    garden_layer_t *g = &garden_layer[k];
-    int scale[12], count = amb_scale(amb_pool(), scale);
-    unsigned density = clamp((int)amb_routed(k,ROUTE_DENSITY,l->density,0,100) + (l->role == 4 ? ((int)l->macro[1] - 64) / 2 : 0), 0, 100);
-    unsigned variation = clamp((int)score->policy.variation + (int)amb_routed(k,ROUTE_MUTATE,l->mutation,0,100), 0, 100);
-    unsigned stride = 1u << amb_routed(k,ROUTE_SPEED,l->speed,0,3), slot = (step / stride) % 16;
-    unsigned mode=amb_routed(k,ROUTE_MODE,l->mode,0,l->role==0?AMB_CHANT:4);
-    unsigned follow=amb_routed(k,ROUTE_FOLLOW,l->follow,0,100);
-    unsigned degree_base =
-        follow == 100 || amb_hash(score->policy.seed + step / 16 + k) % 100 < follow ? amb.chord : 0;
-    int arc = garden_arc.value * (int)amb.evolve[1] / 25600;
-    int allow = (!score->policy.active[1] || amb_phrase_event(&score->policy, step, k));
-    switch (score->policy.active[2]) {
+    int allow = (!policy->active[1] || policy->active[1]==AMB_COUNTERPOINT || amb_phrase_event(policy, step, k));
+    switch (policy->active[2]) {
     case 1:
         allow &= (step / 4 + k) % 5 != 0;
         break;
@@ -297,6 +286,23 @@ static void garden_step(unsigned k, unsigned step)
         allow &= step / 16 % 12 < 8;
         break;
     }
+    return allow;
+}
+static void garden_step(unsigned k, unsigned step)
+{
+    const amb_piece_t *score=amb_layer_score(k);
+    amb_layer_t *l = &amb.layer[k];
+    garden_layer_t *g = &garden_layer[k];
+    int scale[12], count = amb_scale(amb_pool(), scale);
+    unsigned density = clamp((int)amb_routed(k,ROUTE_DENSITY,l->density,0,100) + (l->role == 4 ? ((int)l->macro[1] - 64) / 2 : 0), 0, 100);
+    unsigned variation = clamp((int)score->policy.variation + (int)amb_routed(k,ROUTE_MUTATE,l->mutation,0,100), 0, 100);
+    unsigned stride = 1u << amb_routed(k,ROUTE_SPEED,l->speed,0,3), slot = (step / stride) % 16;
+    unsigned mode=amb_routed(k,ROUTE_MODE,l->mode,0,l->role==0?AMB_CHANT:4);
+    unsigned follow=amb_routed(k,ROUTE_FOLLOW,l->follow,0,100);
+    unsigned degree_base =
+        follow == 100 || amb_hash(score->policy.seed + step / 16 + k) % 100 < follow ? amb.chord : 0;
+    int arc = garden_arc.value * (int)amb.evolve[1] / 25600;
+    int allow=garden_allow(&score->policy,step,k);
     if (!g->ready || g->role != l->role) {
         garden_cancel(k);
         memset(g, 0, sizeof *g);
