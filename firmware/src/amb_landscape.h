@@ -105,12 +105,12 @@ static void amb_stop_automatic_changes(void)
     amb_notices.showing=0;
     amb_calm_end(1);
 }
+static unsigned cp_keep(void);
 static unsigned amb_travel_guard(void)
 {
     unsigned keep=0;
     if(amb.policy.active[1]==AMB_COUNTERPOINT && amb_journey_style()==WALK_REPRISE){
-        keep=3; /* The bass, anchor and fast ostinati keep their sounds. */
-        for(unsigned k=2;k<4;k++)if(amb.layer[k].speed<2)keep|=1u<<k;
+        keep=cp_keep(); /* Keep both foundations and fast ostinati in place. */
     }
     return keep|((ambr.evolve_open || ambr.evolve_queued)?1u<<ambr.evolve_layer:0)|amb_sound_locks()|(ambr.view==1?1u<<ambr.edit_layer:0);
 }
@@ -178,6 +178,7 @@ static void amb_landscape_start(void)
     memset(through_seats,0,sizeof through_seats);
     memset(&reprise,0,sizeof reprise);
     if(amb_journey_style()==WALK_REPRISE){
+        if(amb.policy.active[1]==AMB_COUNTERPOINT)reprise.bar=ambr.step>>4;
         memcpy(reprise.home,amb.policy.active,sizeof reprise.home);
         memcpy(travel.origin,amb.layer,sizeof travel.origin);
     }

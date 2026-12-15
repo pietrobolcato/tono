@@ -15,6 +15,7 @@ typedef struct {
     uint8_t attack, colour, release, origin, last, role;
     int16_t distance_q6;
     uint8_t trim, depth, next, from_role, from_patch;
+    uint32_t entrance;
 } through_seat_t;
 static through_seat_t through_seats[4];
 
@@ -194,6 +195,10 @@ static void reprise_plan(int back)
         return;
     }
     if(!phase || phase==RP_SPACE)return;
+    /* Keep the melodic clock independent of the sound changes. One
+     * automatic guest at Gathering, then restore it at Returning. */
+    if(amb_notices.travel && amb.policy.active[1]==AMB_COUNTERPOINT &&
+       (phase!=RP_LIFT || reprise.away))return;
     if(phase==RP_LIFT && amb_lane_value(1,0))return;
     unsigned start=amb_hash(amb.policy.seed+travel.chapter)&3;
     for(unsigned i=0;i<4;i++){
@@ -236,6 +241,12 @@ static void reprise_commit(int playing)
         }else{
             if(l->role!=s->from_role || before!=s->from_patch)continue;
             through_handoff(k,s->next);
+        }
+        /* A rest can leave no outgoing voice to crossfade. Ease that
+         * exposed arrival in as well, without touching the saved gain. */
+        if(playing && amb.policy.active[1]==AMB_COUNTERPOINT && !amb_fading_in(k) && !ambr.handoff[k]){
+            s->entrance=ambr.step;
+            s->distance_q6=82*64;
         }
         if(amb_notices.travel)amb_auto_event(AUTO_SOUND,k,before,amb_sound_index(k));
         if(playing)break;
@@ -280,6 +291,11 @@ static void reprise_fader(unsigned k,track_t *t)
     through_seat_t *s=&through_seats[k];
     int active=!travel.paused && amb_journey_style()==WALK_REPRISE && song.playing;
     int goal=active?clamp(s->depth,0,90)*64:0;
+    if(active && s->entrance && amb.policy.active[1]==AMB_COUNTERPOINT){
+        unsigned age=ambr.step-s->entrance;
+        if(age<10)goal+=((96*64-goal)*(10-age))/11;
+        else s->entrance=0;
+    }
     int error=goal-s->distance_q6;
     s->distance_q6+=error/128+(error>0)-(error<0);
     int depth=s->distance_q6>>6;

@@ -6,7 +6,7 @@
  * note and to the travel knob from the ordinary motion of each landscape. */
 static uint32_t zen_image(unsigned scene,int open)
 {
-    ambr.zen_train=scene>=4;ambr.step=2+(scene<4?scene*32:(scene-4)*64);
+    ambr.zen_scene=scene>=4;ambr.step=2+(scene<4?scene*32:(scene-4)*64);
     travel.colour=open*4;amb_draw_zen();
     return st_crc32(host_screen,sizeof host_screen);
 }
@@ -292,7 +292,7 @@ int main(void)
     unsigned garden_seed=amb.policy.seed;
     /* The near hill at this mixed dunes/woodland boundary must keep
      * one material under the dunes and trees; only the pole crosses it. */
-    amb.policy.seed=6474;ambr.zen_train=1;ambr.train_session_seed=0;
+    amb.policy.seed=6474;ambr.zen_scene=1;ambr.train_session_seed=0;
     travel.colour=32;ambr.step=81;ambr.phase=0;
     amb_draw_zen();
     unsigned edges=0;
@@ -311,7 +311,7 @@ int main(void)
     ui_power_on();amb_init();
     fm1_in.buttons|=1u<<panel.btn[B_HOME];frame();press(B_ARP);
     fm1_in.buttons&=~(1u<<panel.btn[B_HOME]);frame();
-    assert(ambr.zen && ambr.zen_train && !ambr.view);
+    assert(ambr.zen && ambr.zen_scene && !ambr.view);
     ambr.dirty=1;amb_draw();
     uint64_t sent=ui_sent_px;
     ambr.dirty=1;amb_draw();
@@ -324,8 +324,10 @@ int main(void)
     assert(amb_journey_style()==WALK_REPRISE && reprise.stage==RP_HOME);
     turn(EN_ALGO,4);
     assert(ambr.zen && reprise.stage==RP_CALL && travel.wanted==2);
-    press(B_SCL);assert(!ambr.zen_train && ambr.zen);
-    press(B_SCL);assert(ambr.zen_train && ambr.zen);
+    press(B_SCL);assert(ambr.zen_scene==ZEN_AFTERGLOW && ambr.zen);
+    ambr.dirty=1;amb_draw();
+    press(B_SCL);assert(ambr.zen_scene==ZEN_CONTOUR && ambr.zen);
+    press(B_SCL);assert(ambr.zen_scene==ZEN_TRAIN && ambr.zen);
     amb_prepare();trk[0].engine=trk[0].eng_req;trk[0].xf_on=0;
     trk_note_on(&trk[0],60,88);
     zen_layer_t layer=zen_read_layer(0);
@@ -344,7 +346,7 @@ int main(void)
     /* Slide through each route boundary. A one-tick crossing must not
      * repaint a whole town, sea, or a forest in a single step. */
     static uint16_t previous[240*240];
-    ambr.zen_train=1;travel.colour=0;
+    ambr.zen_scene=1;travel.colour=0;
     for(unsigned boundary=1;boundary<=7;boundary++){
         ambr.step=boundary*64;ambr.phase=FS*60u/(amb.global[G_BPM]*4u)-1;
         amb_draw_zen();memcpy(previous,host_screen,sizeof previous);
@@ -369,6 +371,22 @@ int main(void)
     fm1_in.buttons|=1u<<panel.btn[B_HOME];frame();press(B_ARP);
     fm1_in.buttons&=~(1u<<panel.btn[B_HOME]);frame();
     turn(EN_ALGO,4);assert(ambr.zen && travel.wanted==4);
+    /* Forecasting a busy Garden must never move a live queue or advance
+     * the audio RNG. A stopped layer goes dark even with a long release. */
+    amb_fixture_scene(AMB_SCENE_GARDEN);
+    amb_prepare();amb_render(FS/8);press(B_PLAY);amb_render(FS*2);
+    garden_layer_t live[4];memcpy(live,garden_layer,sizeof live);
+    amb_piece_t piece=amb;
+    assert(garden_layer[0].ready);
+    glow_fresh=1;zen_afterglow();
+    glow_state_t *s=(glow_state_t *)(void *)(cv_px+240*120);
+    assert(s->lane[0].count && s->lane[3].count);
+    assert(!memcmp(live,garden_layer,sizeof live) && !memcmp(&amb,&piece,sizeof amb));
+    unsigned lit=0;
+    for(unsigned i=0;i<NVOICE;i++)lit+=!!s->lane[0].live[i].pitch;
+    assert(lit);
+    ensemble_stop_mask|=1;zen_afterglow();assert(!s->lane[0].enabled);
+    ensemble_stop_mask=0;zen_afterglow();assert(s->lane[0].enabled);
     puts("Zen LED blackout and restore, HOME controls, actual onset, decay, muted voice and exit PASS");
     return 0;
 }

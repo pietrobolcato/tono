@@ -95,9 +95,8 @@ static void garden_cancel(unsigned k)
             trk_note_off(&trk[k], g->event[i].note);
     g->ready = 0;
 }
-static void garden_schedule(unsigned k, unsigned note, unsigned vel, unsigned wait, unsigned gate, unsigned shade)
+static void garden_schedule(garden_layer_t *g, unsigned note, unsigned vel, unsigned wait, unsigned gate, unsigned shade)
 {
-    garden_layer_t *g = &garden_layer[k];
     for (unsigned i = 0; i < NELEM(g->event); i++) {
         garden_event_t *e = &g->event[i];
         if (e->velocity)
@@ -163,7 +162,7 @@ static void garden_advance(unsigned k, unsigned frames)
     }
     if(!remaining && amb_layer_score(k)->policy.active[0]!=8)g->ready=0;
 }
-static void garden_pulse(garden_layer_t *g, unsigned k, unsigned step, unsigned density, unsigned evolve, int allow)
+static void garden_pulse(garden_layer_t *g, unsigned k, unsigned step, unsigned density, unsigned evolve, int allow, uint8_t *preview)
 {
     static const uint8_t rotation[] = {0, 2, 3}, gm[] = {36, 42, 46};
     if (g->hits != density + 1) {
@@ -196,7 +195,10 @@ static void garden_pulse(garden_layer_t *g, unsigned k, unsigned step, unsigned 
         if (allow && !g->pulse_rest && (g->pulse_pattern[i] >> (step % garden_pulse_len[i]) & 1))
         {
             unsigned velocity=(step % garden_pulse_len[i] ? 60 : 88) + garden_random(g,21);
-            if(amb_keep_onset(k,step))amb_strike(k,amb_remember(k,gm[i],1),velocity);
+            if(amb_keep_onset(k,step)){
+                if(preview)preview[i]=gm[i];
+                else amb_strike(k,amb_remember(k,gm[i],1),velocity);
+            }
         }
 }
 /* Upstream drift is measured in seconds, then committed on a bar. AUTO
@@ -288,11 +290,12 @@ static int garden_allow(const amb_policy_t *policy,unsigned step,unsigned k)
     }
     return allow;
 }
-static void garden_step(unsigned k, unsigned step)
+/* A forecast runs the same scheduler on a copy. It must not sound a
+ * note, change the playhead or teach anything to the pitch memory. */
+static void garden_plan(garden_layer_t *g,unsigned k,unsigned step,uint8_t *preview)
 {
     const amb_piece_t *score=amb_layer_score(k);
     amb_layer_t *l = &amb.layer[k];
-    garden_layer_t *g = &garden_layer[k];
     int scale[12], count = amb_scale(amb_pool(), scale);
     unsigned density = clamp((int)amb_routed(k,ROUTE_DENSITY,l->density,0,100) + (l->role == 4 ? ((int)l->macro[1] - 64) / 2 : 0), 0, 100);
     unsigned variation = clamp((int)score->policy.variation + (int)amb_routed(k,ROUTE_MUTATE,l->mutation,0,100), 0, 100);
@@ -304,7 +307,7 @@ static void garden_step(unsigned k, unsigned step)
     int arc = garden_arc.value * (int)amb.evolve[1] / 25600;
     int allow=garden_allow(&score->policy,step,k);
     if (!g->ready || g->role != l->role) {
-        garden_cancel(k);
+        if(!preview)garden_cancel(k);
         memset(g, 0, sizeof *g);
         g->role = l->role;
         g->ready = 1;
@@ -318,16 +321,17 @@ static void garden_step(unsigned k, unsigned step)
         for (unsigned i = 0; i < 4; i++)
             g->breath_due[i] = FS * startup_ms[i] / 1000;
     }
-    if (!(step % stride)) {
+    if (!preview && !(step % stride)) {
         ambr.recent[k][slot] = 0;
         ambr.recent_valid[k] = 1;
     }
     if (l->role == 4) {
-        if (l->engine == ENGI_SOFTPULSE)
+        if (!preview && l->engine == ENGI_SOFTPULSE)
             trk[k].p[P_ROOT] = (amb.key + scale[amb.chord % count]) % 12;
-        garden_pulse(g, k, step, density, variation, allow);
-        if (allow && step % 64 == 63 && garden_random(g, 100) < amb_routed(k,ROUTE_FILL,l->fill,0,100) && amb_keep_onset(k,step))
-            amb_strike(k, 42, 56);
+        garden_pulse(g, k, step, density, variation, allow, preview);
+        if (allow && step % 64 == 63 && garden_random(g, 100) < amb_routed(k,ROUTE_FILL,l->fill,0,100) && amb_keep_onset(k,step)){
+            if(preview)preview[3]=42;else amb_strike(k, 42, 56);
+        }
         return;
     }
     unsigned note = 0, vel = 0;
@@ -345,7 +349,7 @@ static void garden_step(unsigned k, unsigned step)
                     unsigned voice = mode == 1 ? 3 - i : mode == 0 ? (i + step / 16) % 4 : i;
                     note = ambr.voicing[voice];
                     vel = 65 + garden_random(g, 25);
-                    garden_schedule(k, note, vel, wait, duration / 100 * (42 + density / 4), 0);
+                    garden_schedule(g, note, vel, wait, duration / 100 * (42 + density / 4), 0);
                 }
             }
     } else if (l->role == 3) {
@@ -361,7 +365,7 @@ static void garden_step(unsigned k, unsigned step)
             g->bass_note = note = target;
             vel = 80;
             if (target)
-                garden_schedule(k, note, vel, 0, FS * 600, 0);
+                garden_schedule(g, note, vel, 0, FS * 600, 0);
         }
     } else if (!(step % stride)) {
         for (unsigned i = 0; i < 4; i++) {
@@ -377,12 +381,12 @@ static void garden_step(unsigned k, unsigned step)
                        12 * (degree / count);
                 while (note > 103)
                     note -= 12;
-                note = amb_remember(k,note,0);
+                if(!preview)note = amb_remember(k,note,0);
                 vel = loop->velocity[pos];
                 unsigned wait = garden_random(g, 2600);
-                garden_schedule(k, note, vel, wait, FS * 3, i + 1);
+                garden_schedule(g, note, vel, wait, FS * 3, i + 1);
                 if (note <= 91 && garden_random(g, 100) < 8u + (unsigned)(arc > 0 ? arc * 12 / 100 : 0))
-                    garden_schedule(k, note + 12, vel * 2 / 5, wait + 300 + garden_random(g, 2000), FS * 3, i + 1);
+                    garden_schedule(g, note + 12, vel * 2 / 5, wait + 300 + garden_random(g, 2000), FS * 3, i + 1);
             }
             if (++loop->position == garden_length[i]) {
                 loop->position = 0;
@@ -390,9 +394,14 @@ static void garden_step(unsigned k, unsigned step)
             }
         }
     }
-    if (note) {
+    if (!preview && note) {
         ambr.recent[k][slot] = note;
         ambr.recent_vel[k][slot] = vel;
         ambr.recent_valid[k] = 1;
     }
+}
+
+static void garden_step(unsigned k,unsigned step)
+{
+    garden_plan(&garden_layer[k],k,step,0);
 }

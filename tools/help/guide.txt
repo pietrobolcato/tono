@@ -11,7 +11,7 @@ Off unlinks. Written parts can call. Silent means the caller is off. Blocked nee
 Echo copies up to eight attacks with their timing and accents. Answer reshapes the tune over eight bars and lands on the chord. A lone note gets a two-note answer.
 Beat enters on a beat, leaving space if it would double a written loop. Bar waits for the downbeat. Drums pass accents.
 [zen]
-Train Ride is the default. First PLAY seeds the ride. Tempo sets speed. 64 bars per day. ALGORITHM shapes the weather. Watch for cacti, gulls in a V and large flocks folding over the hills, lightning, snow and tunnels. Most have arched windows. SCL switches to Contour.
+SEL cycles Train Ride, Afterglow and Contour. HOME exits. Train Ride follows tempo and Travel over a 64-bar day. In Afterglow, stars light up on sounding notes. Higher notes rise. Left is the past. Notes ahead can change.
 [mode]
 Preview a role with ALGO and confirm with REC. A new role starts its own pattern at the same layer level.
 [sound]
@@ -52,7 +52,7 @@ Press FX in GLO, then turn SELECT to EQ. Shape the whole mix here. Each layer ha
 [global]
 Set how strongly each aspect of the piece drifts. The interval spaces automatic chord changes.
 Set the root, available notes and tempo for generated parts. Changing scale replaces the note pool.
-Follow the line across four layers. Marks start notes. Lines hold them. Upcoming notes can change. K2 Counterpoint + REC starts a new Auto take and keeps written notes.
+Interplay shows density by layer. Orchestra follows the moving line. K2 Counterpoint starts an Auto take with Forgotten Memory at the next four-bar mark. Turn away to cancel. Written notes stay in SEQ.
 Turn SELECT for Dial, Studio Dark or Studio Light. Dial uses dark markings on a light face. Studio themes colour-code layers.
 SELECT picks a journey. Forgotten Memory remembers three notes. Other players can echo them before the opening sounds come back.
 [masterfx]
@@ -395,9 +395,9 @@ Off holds the chord. The other choices wait 1, 2, 4, 8, 16, 32 or 64 bars before
 [rhythmic_event_grid]
 Choose the grid that places generated notes.
 [phrase_contour]
-Choose how Auto notes move. On Counterpoint press REC for a new four-bar Forgotten Memory take.
+Choose how Auto notes move. Settle on Counterpoint for a fresh Auto take. The parts join one beat apart. SEQ brings a written part back.
 [how_layers_take_turns]
-Choose who plays together. The score spans four bars, eight for Orchestra and twelve for Tide.
+Rows show six bars of likely activity. Tide shows a shared rest. In Orchestra, follow attacks and holds across eight bars.
 [chance_of_extra_events]
 0 to 100. Adds a chance of extra cues at each layer's offset. Interplay can still suppress a cue. Manual steps keep their own timing.
 [reverb_room_size]
@@ -544,7 +544,7 @@ ACID LINE turns rhythm cues into short accented runs with slides on automatic Ba
 LOCKED LOOP remembers an eight-note cell and repeats its pitches or drum voices as cues arrive.
 DRIFT LOOP repeats a remembered cell and occasionally replaces one member, so the motif changes gradually.
 MARKOV WALK learns transitions from the opening cell and chooses its next move from those connections.
-COUNTERPOINT gives Auto melodies a shared theme. REC starts Forgotten Memory with Tidal and Blend. SEQ restores each written part.
+COUNTERPOINT turns eligible parts to Auto with Tidal, Blend and Forgotten Memory. Stages last four bars. A guest can join at Gathering. Set timing in GLO Travel, EDIT.
 BLEND lets each layer answer its own cues. Several parts can enter together.
 STAGGER offsets each layer's rhythm and phrase clock by three more steps, splitting their entrances.
 ALTERNATE reserves one bar for each layer in turn. Each still needs its own rhythm cue.

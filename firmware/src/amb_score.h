@@ -10,10 +10,39 @@ static void amb_score(unsigned interplay)
         p.active[i]=amb_gen_style(i);
         pending|=p.active[i]!=amb.policy.active[i];
     }
-    unsigned orch=interplay==AMB_ORCHESTRA,count=orch_count;
-    unsigned mock=orch && (pending || !song.playing || count<2);
-    unsigned size=orch?128:interplay==5?192:64,now=dialogue_tick;
-    unsigned pos=(now-(orch?orch_start:0))%size,start=now-pos;
+    /* Show six bars of comparable density, even with written or muted
+     * parts. Only Orchestra uses a moving score. */
+    if(interplay==5){
+        cv_rect(18,128,204,1,DISPLAY_GRID);
+        for(unsigned i=0;i<16;i++){
+            int h=1+amb_triangle(i*2,48)*16/100;
+            cv_rect(18+i*8,129-h,6,h,DISPLAY_TRACE);
+        }
+        amb_text(18,133,"SWELL",SCOPE_INK,6);
+        amb_text(152,133,"SHARED REST",SCOPE_INK,12);
+        return;
+    }
+    if(interplay!=AMB_ORCHESTRA){
+        const amb_participation_t parts[4]={{1,40},{1,35},{1,48},{1,25}};
+        for(unsigned k=0;k<4;k++){
+            char number[2]={'1'+k,0};
+            cv_text(18,110+k*8,&AF_TONO_NAV,number,SCOPE_INK);
+        }
+        for(unsigned i=0;i<24;i++){
+            unsigned mask=0;
+            for(unsigned step=0;step<4;step++)mask|=amb_policy_events(&p,i*4+step,parts);
+            for(unsigned k=0;k<4;k++){
+                int active=(mask>>k)&1;
+                cv_rect(30+i*8,114+k*8,6,active?3:1,
+                        active?(amb_theme()?amb_accent(k):DISPLAY_TRACE):DISPLAY_GRID);
+            }
+        }
+        return;
+    }
+    unsigned count=orch_count;
+    unsigned mock=pending || !song.playing || count<2;
+    unsigned size=128,now=dialogue_tick;
+    unsigned pos=(now-orch_start)%size,start=now-pos;
     const char *msg=!song.playing?"PLAY to start":pending?"Next 4-bar mark":mock?"Need 2 Auto layers":0;
     if(mock)count=4;
     uint16_t ink[4];
@@ -31,12 +60,12 @@ static void amb_score(unsigned interplay)
     amb_participation_t part[4];
     unsigned last[4]={0};
     unsigned seats=0;
-    if(orch)for(unsigned i=0;i<count;i++)seats|=1u<<(mock?i:orch_seats[i]);
+    for(unsigned i=0;i<count;i++)seats|=1u<<(mock?i:orch_seats[i]);
     for(unsigned t=0;t<size;t++){
         unsigned step=start+t,bits=0,x=30+192*t/size,w=30+192*(t+1)/size-x;
         int played=!msg && t<=pos;
         if(played)bits=amb_played[step%192];
-        else if(orch){
+        else{
             unsigned split=mock?64:orch_split,shape=mock?0:orch_shape;
             unsigned turn=amb_orchestra_turn(t,split),fast=t>=split;
             for(unsigned i=0;i<count;i++){

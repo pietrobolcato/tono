@@ -666,8 +666,10 @@ static void zen_wordmark(void)
         *pixel=*pixel?ink:under[y*W+x];
     }
 }
+#include "amb_afterglow.h"
 static void amb_draw_zen(void)
 {
+    if(ambr.zen_scene==ZEN_AFTERGLOW){zen_afterglow();return;}
     zen_layer_t l[4];for(unsigned k=0;k<4;k++)l[k]=zen_read_layer(k);
     int open=clamp(travel.colour/4,-18,18);
     int darkness=clamp(35-3*open,0,96);
@@ -678,7 +680,7 @@ static void amb_draw_zen(void)
     unsigned clock=ambr.step?((ambr.step-1)*16+ambr.phase*16/(FS*60u/(unsigned)(amb.global[G_BPM]*4))):0;
     for(int top=0;top<240;top+=120){
         cv_begin(240,120,p.sky);cv_oy=-top;
-        if(ambr.zen_train)zen_train(clock,open,p);else zen_contour(clock,open,l,p);
+        if(ambr.zen_scene==ZEN_TRAIN)zen_train(clock,open,p);else zen_contour(clock,open,l,p);
         cv_oy=0;
         if(!top)zen_wordmark();
         cv_blit_cells(0,top);

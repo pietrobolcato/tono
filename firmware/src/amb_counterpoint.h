@@ -7,7 +7,10 @@ static struct cp_session {
     int bass, scale[12], count, entry, line, dual, air;
     uint8_t speed[4], key, stage;
     int8_t tune[6], pulse[6];
-    uint8_t length, first, second;
+    uint8_t length, first, second, written;
+    uint32_t entered;
+    uint8_t anchor[4],seat[4],role[4],pace[4];
+    uint8_t mixed;
 } cp __attribute__((section(".pool")));
 static unsigned cp_roll(unsigned slot){
     return amb_hash(cp.seed+slot*32573u);
@@ -49,6 +52,21 @@ static void cp_cell(unsigned cycle){
     cp.first=cp_roll(250+cycle*601)%3;
     cp.second=cp_roll(251+cycle*601)%4;
 }
+static int cp_line(unsigned k);
+static unsigned cp_rank(unsigned k)
+{
+    const amb_layer_t *l=amb.layer+k;
+    if(!cp_line(k) || amb_arp_active(l) || (!l->generated && amb_controls.manual_arp[k].enabled))return 5;
+    return l->role==3?0:l->role==1?1:l->role==0?2:3;
+}
+static unsigned cp_speed(unsigned k,unsigned speed)
+{
+    /* An Auto layer's grid can be much faster than its audible notes.
+     * Let soft foundations ring and give plucked parts room to release. */
+    unsigned role=amb.layer[k].role;
+    if(cp.mixed && speed<2 && role!=3 && role!=7)return 2;
+    return speed;
+}
 static void cp_begin(void){
     memset(&cp,0,sizeof cp);
     cp.key=amb.key;
@@ -56,11 +74,21 @@ static void cp_begin(void){
     cp.pool=amb_pool();
     cp.count=amb_scale(cp.pool,cp.scale);
     cp.bass=24+amb.key;if(cp.bass<26)cp.bass+=12;
+    /* Stable order for like instruments. Pitch roles only affect the
+     * writing, never the layer number, signal path or pattern speed. */
+    for(unsigned k=0;k<4;k++){
+        cp.role[k]=amb.layer[k].role;
+        cp.mixed|=cp.role[k]!=cp.role[0];
+        for(unsigned j=0;j<4;j++)
+            cp.seat[k]+=cp_rank(j)*4+j<cp_rank(k)*4+k;
+    }
     int maxatk=0,fast=0,spread=0;
     for(unsigned k=0;k<4;k++){
         const amb_layer_t*l=&amb.layer[k];
         cp.last[k]=~0u;
-        cp.speed[k]=l->speed;fast+=l->speed<2;
+        cp.speed[k]=l->speed;
+        cp.pace[cp.seat[k]]=cp_speed(k,l->speed);
+        fast+=cp.pace[cp.seat[k]]<2 && cp_line(k);
         if(l->base[P_ATK]>maxatk)maxatk=l->base[P_ATK];
         spread+=l->base[P_GLIDE];
         cp.seed=amb_hash(cp.seed+103u*l->base[P_ATK]+13u*l->base[P_GLIDE]+173u*l->base[P_E4]+k*97u);
@@ -138,8 +166,8 @@ static int cp_event(int k,unsigned step){
         if(cp.type==CP_ROUND && stage!=RP_LIFT)return cp_pitch(register2+4);
         return cp_pitch(register2+delta);
     }
-    if(cp.speed[k]<2){
-        int n=t>>cp.speed[k],phrase=n%16,j=n%cp.length;
+    if(cp.pace[k]<2){
+        int n=t>>cp.pace[k],phrase=n%16,j=n%cp.length;
         unsigned accent=cp_roll(111+n%16);
         if(stage==RP_SPACE && ((n%4)!=0 || k==3))return 0;
         if(n%8==7 || (!(accent%5) && n%4>0 && k==3))return 0;
@@ -152,7 +180,7 @@ static int cp_event(int k,unsigned step){
     }
     int answer=stage==RP_ANSWER;
     int lead=answer?2:3;
-    if(cp.type==CP_CLOCK && cp.speed[2]<2 && cp.speed[3]>=2)lead=3;
+    if(cp.type==CP_CLOCK && cp.pace[2]<2 && cp.pace[3]>=2)lead=3;
     int enter=stage==RP_HOME?cp.entry:stage==RP_RETURN?cp.entry:stage==RP_CALL?2:0;
     int phrase=cp_mel(beat,stage,change,enter);
     int low=upper-7;
@@ -196,7 +224,7 @@ static void cp_tick(unsigned step)
 {
     if(amb.policy.active[1]!=AMB_COUNTERPOINT){cp.length=0;return;}
     int reset=!step || !cp.length || cp.source!=amb.policy.seed || cp.key!=amb.key || cp.pool!=amb_pool();
-    for(unsigned k=0;k<4;k++)reset|=cp.speed[k]!=amb.layer[k].speed;
+    for(unsigned k=0;k<4;k++)reset|=cp.speed[k]!=amb.layer[k].speed || cp.role[k]!=amb.layer[k].role;
     if(reset)cp_begin();
     int memory=travel.ready && amb_journey_style()==WALK_REPRISE;
     cp.stage=memory?reprise.stage:RP_HOME;
@@ -208,20 +236,78 @@ static int cp_line(unsigned k)
     const amb_layer_t *l=amb.layer+k;
     return l->role!=4 && l->role!=5 && l->role!=AMB_SAMPLE_ROLE && !amb_uta(l) && !amb_opera(l);
 }
+static unsigned cp_keep(void)
+{
+    unsigned mask=0;
+    for(unsigned k=0;k<4;k++)if(!cp.length || cp.seat[k]<2 || cp_rank(k)==5 || amb.layer[k].speed<2)
+        mask|=1u<<k;
+    return mask;
+}
+/* Preserve instruments, gate tails and transport. Build the next travel
+ * map on the panel tick outside the audio interrupt. */
+static void cp_start(unsigned seed)
+{
+    unsigned written=0;
+    for(unsigned k=0;k<4;k++)if(cp_line(k) && amb_play_mode(k)!=AMB_ARP && (amb.layer[k].generated || !amb_controls.manual_arp[k].enabled)){
+        if(!amb.layer[k].generated){
+            written|=1u<<k;
+            amb_source_change(k,1);
+        }
+        garden_cancel(k);
+    }
+    amb.policy.seed=seed;
+    memcpy(amb_controls.walk,(const uint8_t[]){WALK_BARS,4,4,4,WALK_REPRISE,2},6);
+    amb_reset_lanes();amb_auto_reset();memset(&travel,0,sizeof travel);
+    reprise.stage=reprise.next=RP_HOME;reprise.bar=ambr.step/16;
+    cp_begin();
+    if(song.playing && ambr.last_play){
+        cp.entered=ambr.step;
+        cp.written=written;
+        for(unsigned k=0;k<4;k++){
+            if(ambr.held_n[k])cp.anchor[k]=ambr.held[k][0];
+            else if(fm1_ms-zen_event[k].ms<1500u)cp.anchor[k]=zen_event[k].note;
+        }
+    }
+}
 static int cp_note(const amb_policy_t *policy,unsigned k,unsigned step,unsigned mask)
 {
-    int n=cp_event(k,step);
+    const amb_layer_t *l=amb.layer+k;
+    /* Keep the written rhythm until each player enters, a beat apart.
+     * A stopped selection and an existing saved take start normally. */
+    unsigned elapsed=step-cp.entered;
+    int from=cp.anchor[k];
+    if(cp.entered && elapsed<4*k && (cp.written&(1u<<k)))
+        return l->speed>=2 && from?from:l->notes[(step>>l->speed)&15];
+    if(cp.entered && elapsed<4*k)return 0;
+    int n=cp_event(cp.seat[k],step);
+    if(n && cp.mixed && l->role<2)while(n<(l->role?38:l->mode==AMB_CHANT?60:48))n+=12;
+    if(n && l->role==3)while(n>48)n-=12;
+    if(n && (l->role==2 || l->role==7))while(n<56)n+=12;
+    /* Approach a distant pitch by degrees during a live handoff. Keep
+     * quick figures in a nearby octave until the end of the opening. */
+    if(cp.entered && from && n && elapsed<64){
+        int gap=from-n;
+        if(cp_speed(k,l->speed)<2){
+            if(gap>10 && n<=78)n+=12;
+            if(gap<-10 && n>=48)n-=12;
+        }else{
+            int reach=4+((int)elapsed-4*(int)k)*3/4;
+            if(gap>reach || gap< -reach)n=amb_pool_nearest(from+(gap>0?-reach:reach));
+        }
+    }
     /* Tidal + Blend is the complete score. Other settings thin or accent
      * the upper answers. The two lower lines carry the harmony. */
     if(!garden_allow(policy,step,k))n=0;
-    if(k>=2 && policy->active[0]!=5 && step%16 && !(mask&(1u<<k)))n=0;
+    if(cp.seat[k]>=2 && policy->active[0]!=5 && step%16 && !(mask&(1u<<k)))n=0;
     return n>90?n-12:n;
 }
 static void cp_emit(unsigned k,unsigned step,unsigned speed,unsigned mask)
 {
+    speed=cp_speed(k,speed);
     unsigned stride=1u<<speed;
     if(step%stride || cp.last[k]==step)return;
     cp.last[k]=step;
+    if(cp.entered && step-cp.entered<4*k && !(cp.written&(1u<<k)))return;
     int n=cp_note(&amb.policy,k,step,mask);
     if(!amb_keep_onset(k,step))n=0;
     unsigned ix=(step/stride)%16;
@@ -232,7 +318,12 @@ static void cp_emit(unsigned k,unsigned step,unsigned speed,unsigned mask)
     unsigned unit=FS*60u*stride/(4u*amb.global[G_BPM]);
     unsigned gate=fast?unit*3/4:unit+CTL*2;
     if(!fast && amb_carry_note(k,n,gate))return;
-    int vel=k==0?99:k==1?92:fast?66:cp.stage==RP_ANSWER?(k==2?93:72):k==3?84:87;
+    /* Dense acoustic arrangements can still have eight active releases.
+     * Leave a weak-beat rest in a secondary line before stealing a tail. */
+    if(cp.mixed && cp.seat[k]>=2 && (step&7) && voice_budget_used(&trk[k])>=voice_cap())return;
+    unsigned seat=cp.seat[k];
+    int vel=seat==0?99:seat==1?92:fast?66:cp.stage==RP_ANSWER?(seat==2?93:72):seat==3?84:87;
+    if(cp.mixed && amb.layer[k].role==2)vel=vel*3/4;
     vel+=(int)(cp_roll(311+step+13*k)%11)-5;
     if(fast && !(step%4))vel+=12;
     if(cp.stage==RP_SPACE)vel-=11;
