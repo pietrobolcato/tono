@@ -19,10 +19,11 @@ MEMORY
     XIP    (rx)  : ORIGIN = 0x02000120, LENGTH = 0x8EA90   /* = tools/fm1pkg_make.py APP_SLOT (0.9.13: the region ends at 0x92FFE) */
     LOWBUF (rw)  : ORIGIN = 0x01C00000, LENGTH = 0x7000
     RAM    (rwx) : ORIGIN = 0x01C08000, LENGTH = 96K
-    POOL   (rw)  : ORIGIN = 0x01C20000, LENGTH = 0x4FC00
-    RAMTEXT (rwx): ORIGIN = 0x01C6FC00, LENGTH = 0x6400   /* (0.6.97, 0.7.0: up 4 KiB each, the image grew: a call from here must
+    POOL   (rw)  : ORIGIN = 0x01C20000, LENGTH = 0x4F000
+    RAMTEXT (rwx): ORIGIN = 0x01C6F000, LENGTH = 0x7000   /* (0.6.97, 0.7.0: up 4 KiB each, the image grew: a call from here must
                                                            * reach its end; the user stack 4 KiB shorter each time, 15.75 KiB;
-                                                           * 0.9.12: 1 KiB lower, from the pool: the 320 MHz switch) */
+                                                           * 0.9.12: 1 KiB lower, from the pool: the 320 MHz switch)
+                                                           * Tono reserves another 3 KiB for the audio path. */
     NOINIT (rw)  : ORIGIN = 0x01C7C000, LENGTH = 0x3D50
 }
 SECTIONS
@@ -49,10 +50,7 @@ SECTIONS
         _hot_end = .;
     } > RAMTEXT
     _hot_load = LOADADDR(.hot_text);
-    /* Tono expands its control curves at boot into spare on-chip SRAM.
-     * Preserve the same 2 KiB headroom as the executable RAM budget. */
-    .tone_curves (NOLOAD) : { *(.tone_curves) } > RAMTEXT
-    ASSERT(SIZEOF(.tone_curves) == 0 || ADDR(.tone_curves) + SIZEOF(.tone_curves) + 2048 <= ORIGIN(RAMTEXT) + LENGTH(RAMTEXT), "control curves exceed RAM headroom")
+    ASSERT(_hot_end + 2048 <= ORIGIN(RAMTEXT) + LENGTH(RAMTEXT), "RAM code exceeds headroom")
     .data : AT(LOADADDR(.hot_text) + SIZEOF(.hot_text)) { . = ALIGN(4); _data_start = .; *(.data*) *(.sdata*) . = ALIGN(4); _data_end = .; } > RAM
     _data_load = LOADADDR(.data);
     .bss (NOLOAD) : { _bss_start = .; *(.bss*) *(.sbss*) *(COMMON) . = ALIGN(4); _bss_end = .; } > RAM
@@ -61,7 +59,10 @@ SECTIONS
     .c1_stacks (NOLOAD) : { . = ALIGN(32); _c1_stack_lo = .; . += 7168; _c1_stack_hi = .; } > POOL
     _c1_ustack_top = _c1_stack_lo + 6144;
     _c1_sstack_top = _c1_stack_hi;
-    .lowbuf (NOLOAD) : { _low_start = .; *(.lowbuf*) . = ALIGN(4); _low_end = .; } > LOWBUF
+    .lowbuf (NOLOAD) : { _low_start = .; *(.lowbuf*)
+        /* The pitch and control tables are data filled at boot. Keep them in
+         * ordinary SRAM so the filter/mixer code fits in fast instruction RAM. */
+        *(.tone_curves) . = ALIGN(4); _low_end = .; } > LOWBUF
     .noinit (NOLOAD) : { *(.noinit*) } > NOINIT
     _guard0 = 0x01C76000; _ustack_lo = 0x01C76100; _ustack_top = 0x01C7A000;
     _guard1 = 0x01C7A000; _sstack_lo = 0x01C7A100; _sstack_top = 0x01C7C000;

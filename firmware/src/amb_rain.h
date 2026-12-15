@@ -18,14 +18,23 @@ static int rain_bed(unsigned j)
     return q[(rain_forest[j>>2]>>((j&3)*2))&3]*rain_scales[j>>5];
 }
 
+/* Unpack the recorded rain's sign bits once. Both audio cores then read
+ * the same immutable bytes, without a mask/popcount lookup per sample. */
+static uint8_t rain_signs[WET_FRAMES/8] __attribute__((section(".lowbuf")));
+static void rain_init(void)
+{
+    unsigned pos=0;
+    for(unsigned i=0;i<sizeof rain_signs;i++){
+        unsigned group=i>>5,bit=1u<<(i&31);
+        rain_signs[i]=wet_literal_mask[group]&bit ? wet_literal[pos++] :
+                      wet_full_mask[group]&bit ? 255 : 0;
+    }
+}
+
 static int rain_detail(unsigned index)
 {
     int level=wet_level[index>>7]*WET_UNIT;
-    unsigned group=index>>8, bit=1u<<((index>>3)&31);
-    unsigned mask=wet_literal_mask[group];
-    if(!(mask&bit))return wet_full_mask[group]&bit ? level : -level;
-    unsigned pos=wet_offset[group]+__builtin_popcount(mask&(bit-1));
-    return (wet_literal[pos]>>(index&7))&1 ? level : -level;
+    return (rain_signs[index>>3]>>(index&7))&1 ? level : -level;
 }
 
 /* Randomly scatter recorded splashes over a continuous air and water bed.

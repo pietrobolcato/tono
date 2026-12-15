@@ -40,8 +40,8 @@ import size_fns  # noqa: E402
 APP_XIP = 0x02000120                # app.bin offset 0 in the XIP map; the SPL jumps here
 APP_SLOT = fm1pkg_make.APP_SLOT
 LOADER_LOAD = 0x01C0A800
-POOL_END = 0x01C6FC00            # (JIANT 0.6.78) app.ld: POOL's end, RAMTEXT's start (0.6.97, 0.7.0: up 4 KiB each;
-                                 # 0.9.12: down 1 KiB, the 320 MHz switch's RAM code)
+POOL_END = 0x01C6F000            # (JIANT 0.6.78) app.ld: POOL's end, RAMTEXT's start (0.6.97, 0.7.0: up 4 KiB each;
+                                 # 0.9.12: down 1 KiB, the 320 MHz switch's RAM code). Tono dedicates 3 KiB more to audio.
 RAMTEXT_END = 0x01C76000         # .. RAMTEXT's end (the user stack's guard band)
 LOADER_NAME = b"usb_hid_ota.bin"    # the file name the SPL looks for
 DOCKER_IMAGE = os.environ.get("JIELI_DOCKER_IMAGE", "debian:bookworm-slim")
@@ -213,7 +213,8 @@ if os.environ.get("AMBPLUS") == "1":
     HOT_FNS = ("mix_block", "mix_part_m0", "events_block",
                "amb_output", "pl_render", "amb_prepare", "pris_carrier",
                "formant_word_render", "sf_render", "amb_eq_channel", "hb_sum",
-               "voice_amp", "softclip")
+               "voice_amp", "softclip", "amb_layer_process",
+               "pris_synthesize", "master_out", "amb_routed")
 
 
 def hot_sections(ir):

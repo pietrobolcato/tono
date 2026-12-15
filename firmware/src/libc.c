@@ -5,6 +5,20 @@
 void *memset(void *d, int c, unsigned n)
 {
     unsigned char *p = d;
+#if AMBPLUS
+    /* The AMBO stereo grid is cleared once per voice per control block.
+     * Use aligned words for long fills, including arbitrary repeated bytes. */
+    typedef unsigned int fill_word __attribute__((may_alias));
+    if (n >= 16 && !((uintptr_t)p & (sizeof(fill_word)-1u))) {
+        fill_word w = (unsigned char)c * 0x01010101u;
+        do {
+            fill_word *q = (fill_word *)p;
+            q[0] = q[1] = q[2] = q[3] = w;
+            p += 16;
+            n -= 16;
+        } while (n >= 16);
+    }
+#endif
     while (n--)
         *p++ = (unsigned char)c;
     return d;

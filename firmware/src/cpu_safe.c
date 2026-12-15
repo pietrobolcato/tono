@@ -92,6 +92,19 @@ static int crash_log_get(char *b)
     return b[4] == ' ' && b[6] == 'C' && b[7] == ' ' && b[0] >= '?' && b[0] <= 'Z';
 }
 
+#if AMBPLUS
+/* The 0.99.5-opt image reports the upstream version. Both recorded addresses
+ * are fm1_enter_uboot+6, the return from stopping the worker for USB update.
+ * Only its exact automatic lock qualifies. WAIT=3 is never reached by the
+ * ordinary 0,1,2 retry counter. With TRIED it marks this exception as spent. */
+enum { CPU_UPDATE_USED = CPU_WAIT };
+static int cpu_update_retry(uint32_t cfg, const void *log)
+{
+    return cfg == (CPU_1CORE | CPU_AUTO | CPU_GOOD | CPU_TRIED) &&
+           !memcmp(log, "BU01 2C 0.9.18 020570D2 020570D2", CRASH_LOG_N);
+}
+#endif
+
 /* the boot's CPU setting after the last run: a crash or a hang while both cores ran turns 2 CORES off; (0.9.13) for
  * three power-ons, then both cores again (cpu_retry: a crash in 0.9.12 left a unit on one core for good, every song past
  * four tracks over its CPU); a crash again after that retry: for good (until MENU > SYSTEM > CPU) */
@@ -99,6 +112,10 @@ static uint32_t cpu_after(uint32_t cfg, uint32_t crash_flags)
 {
     if (cfg & CPU_1CORE || !(crash_flags & CR_2C))
         return cfg;
+#if AMBPLUS
+    if ((cfg & (CPU_TRIED | CPU_WAIT)) == (CPU_TRIED | CPU_UPDATE_USED))
+        return cfg | CPU_1CORE | CPU_AUTO | CPU_GOOD;
+#endif
     return (cfg & ~(uint32_t)CPU_WAIT) | CPU_1CORE | CPU_AUTO | (cfg & CPU_TRIED ? CPU_GOOD : 0u);
 }
 /* a power-on with no crash before it: one on one core after a crash counted, the third gives both cores back */

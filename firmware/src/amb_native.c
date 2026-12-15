@@ -1183,7 +1183,7 @@ static void amb_init(void)
 #if defined(USB_DUPLEX) && FELUCCA_UAC
     usb_duplex_switch(1);
 #endif
-    amb_sample_seek_init();tono_init_tables();
+    amb_sample_seek_init();tono_init_tables();rain_init();
     memset(&ambr,0,sizeof ambr);ambr.master_raw=1024;amb_factory(AMB_SCENE_GARDEN);amb_scan_slots();
     ambr.dirty=1; kb_mask=0;perf_mask=0;song.grid=2;
 }

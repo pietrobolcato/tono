@@ -220,6 +220,30 @@ static void acid_bloom_tick(unsigned ms,unsigned *next)
 }
 #endif
 
+#if AMBPLUS && FELUCCA_DUAL_CORE && FELUCCA_FLASH
+static uint8_t update_retry;
+
+/* A one-core overload can replace the USB fault in the crash log. Allow
+ * exactly that watchdog breadcrumb only when the immediately preceding,
+ * CRC-checked PER4 record proves the USB fault and nothing else changed. */
+static int update_retry_eligible(uint32_t cfg)
+{
+    if (cpu_update_retry(cfg, CRASH_LOG)) return 1;
+    if (memcmp(CRASH_LOG, "WDFF 1C 0.9.18 00000002 00000000", CRASH_LOG_N)) return 0;
+    st_hdr_t now, before;
+    int copy = st_current(OBJ_SETTINGS, &now);
+    const uint8_t *saved = (const uint8_t *)&persist_saved;
+    unsigned off = __builtin_offsetof(persist_t, favorites.factory[13]);
+    unsigned tail = off + CRASH_LOG_N;
+    if (copy < 0 || now.len != sizeof persist_saved || persist_saved.magic != PERSIST_MAGIC ||
+        memcmp(st_buf, saved, sizeof persist_saved) ||
+        st_head(OBJ_SETTINGS, copy ^ 1, &before) || before.seq + 1u != now.seq ||
+        before.len != now.len || st_body(OBJ_SETTINGS, copy ^ 1, &before)) return 0;
+    return cpu_update_retry(cfg, st_buf + off) && !memcmp(st_buf, saved, off) &&
+           !memcmp(st_buf + tail, saved + tail, sizeof persist_saved - tail);
+}
+#endif
+
 /* (0.9.12) what the last run left (cpu_safe.c): a crash (a record newer than the last boot saw, boot_leds) or a hang
  * (a watchdog reset: the main loop's breadcrumbs in PC / RETS, felucca_dbg) is logged into the settings (MENU > ABOUT
  * LAST CRASH, the editor's backup); with both cores at work then, MENU > SYSTEM > CPU goes to 1 CORE (0.9.13: for three power-ons, a second time for good). 1: that
@@ -239,6 +263,9 @@ static __attribute__((noinline)) uint32_t cpu_boot(void)
             fm1_mc_bar_set();                           /* (a hang beside the second core: as a crash, fm1_fault) */
         crash_log_put(fl, 0xFFu, felucca_dbg.prev_stage, felucca_dbg.prev_page, 0, 0);
     } else {
+#if AMBPLUS && FELUCCA_FLASH
+        update_retry = flash_ok && !bootguard.failed && !fm1_mc_bar.barred && update_retry_eligible(cfg);
+#endif
         cpu_cfg = (uint8_t)cpu_retry(cfg);              /* (0.9.13) a clean power-on: after a crash, both cores again
                                                          * on the third */
         if (cpu_cfg != cfg)
@@ -330,7 +357,18 @@ static void fm1_main(void)
      * would enter UBOOT), or it was given up / beside a crash since power-on (hal/fm1_multicore.h fm1_mc_bar). Its entry
      * word is in the protected top of RAM: opened for it, interrupts off (up to 20 ms: under the splash) */
     mc_off = (uint8_t)((fm1_in.buttons >> panel.btn[B_REC]) & 1u);
-    if (!mc_off && !bootguard.failed && !fm1_mc_barred() && !(cpu_cfg & CPU_1CORE)) {   /* (0.9.12: MENU > CPU) */
+    int start_worker = !(cpu_cfg & CPU_1CORE);
+#if AMBPLUS && FELUCCA_FLASH
+    if (update_retry && !mc_off && !bootguard.failed && !fm1_mc_barred()) {
+        /* Commit and read back the one-core fallback BEFORE attempting the
+         * worker. Failed writes, power loss and unsuccessful boots fail closed. */
+        cpu_cfg |= CPU_UPDATE_USED;
+        settings_save();
+        start_worker = !persist_pending && persist_saved.favorites.factory[15][17] == cpu_cfg;
+        if (!start_worker) cpu_cfg &= ~CPU_UPDATE_USED;
+    }
+#endif
+    if (!mc_off && !bootguard.failed && !fm1_mc_barred() && start_worker) {   /* (0.9.12: MENU > CPU) */
         fm1_irq_off();
         fm1_guard_unlock_top();
         fm1_mc_start();
@@ -384,6 +422,14 @@ static void fm1_main(void)
         if (fm1_ms > 30000u && bootguard.pending) {     /* a crash or hang in the first 30 s counts */
             bootguard.pending = 0;
             bootguard.failed = 0;
+#if AMBPLUS && FELUCCA_DUAL_CORE && FELUCCA_FLASH
+            /* Only retain a successful trial after the normal boot probation
+             * and completed audio work. settings_poll defers writes until STOP. */
+            if (update_retry && fm1_mc_on && !fm1_mc_lost && fm1_mc_box.done) {
+                cpu_cfg = CPU_TRIED | CPU_UPDATE_USED;
+                settings_save();
+            }
+#endif
         }
         {
             int32_t b = fm1_adc_read(FM1_ADC_BATT);     /* battery: slow IIR */
