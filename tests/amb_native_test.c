@@ -97,10 +97,14 @@ int AMB_MAIN(int argc,char **argv)
     ambr.view=0;amb_target(1);amb.layer[0].level=38;amb_master(512,1);
     unsigned sibling=amb.layer[1].level,main_gain=amb.master;
     amb_master(514,0);assert(amb.layer[0].level==38);
-    amb_master(768,0);assert(amb.layer[0].level==83);
-    amb_master(1023,0);assert(amb.layer[0].level==127);
+    amb_master(768,0);assert(amb.layer[0].level==84);
+    /* Moving back before a stop recovers the original gain. */
     amb_master(512,0);assert(amb.layer[0].level==38);
-    amb_master(256,0);assert(amb.layer[0].level==19);
+    amb_master(256,0);assert(amb.layer[0].level==18);
+    /* A stop releases the original anchor. A full sweep is now linear. */
+    amb_master(1023,0);assert(amb.layer[0].level==127);
+    amb_master(512,0);assert(amb.layer[0].level==64);
+    amb_master(256,0);assert(amb.layer[0].level==31);
     amb_master(0,0);assert(!amb.layer[0].level);
     assert(amb.layer[1].level==sibling && amb.master==main_gain);
     amb_target(0);amb_master(0,0);assert(amb.master==main_gain);
@@ -116,7 +120,7 @@ int AMB_MAIN(int argc,char **argv)
         amb_target(target);
         int limit=target?127:1023;
         for(int high=0;high<2;high++){
-            int start=high?1019:4;
+            int start=high?1003:20; /* four counts inside the usable travel */
             int saved=high?limit/5:limit*4/5;
             if(target)amb.layer[0].level=saved;else amb.master=saved;
             amb_master(start,1);

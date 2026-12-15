@@ -1,7 +1,7 @@
 # Groups occupy consecutive entries. Each line is one card.
 [home]
-SELECT picks Master or a layer. Hold HOME to reposition the level pot. PRESETS opens songs. Then SELECT jumps groups.
-HOME + REC stops or resumes this layer. Hold HOME to reposition the level pot at the same gain or use the second set of four knobs.
+SELECT picks Master or a layer. Turn MASTER fully down then up for 0 to 100%. Hold HOME to reposition it. PRESETS opens songs. SELECT jumps groups.
+MASTER sets this layer. Fully down then up gives 0 to 100%. Hold HOME to reposition it or use the second knob bank. HOME + REC stops or resumes the layer.
 [ensemble]
 SELECT picks a layer. REC stops or resumes it. EDIT opens Reply Links. Knobs set gains. GEN and FX show one core's time for voices and layer inserts. Shared FX run once for all layers.
 [reply_links]

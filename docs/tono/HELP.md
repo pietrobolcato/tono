@@ -1,5 +1,9 @@
 # Tono Help screens
 
+## MASTER knob
+
+Turn SELECT on HOME to choose the mix or one layer. MASTER starts from the selected level, so recalling a song with the knob near the top keeps its saved volume. Turn fully down and back up to use the full 0–100% range. Hold HOME while moving MASTER to reposition it silently. During a song change a live mix adjustment takes priority through the handoff. Recalling the saved song again restores its stored level.
+
 ## AMBO Pad and Drone sounds
 
 On a Pad or Drone layer, open **EDIT → SOUND**, turn ALGORITHM to an **AMBO** sound and press REC. The preview describes the proposed sound as you browse. COLOR tilts the spectrum, MOTION sets the depth of the swells, DETUNE changes the beating and AIR adds noise. EDIT opens LOW, MID, HIGH and RATE.
