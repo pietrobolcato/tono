@@ -52,7 +52,7 @@ Press FX in GLO, then turn SELECT to EQ. Shape the whole mix here. Each layer ha
 [global]
 Set how strongly each aspect of the piece drifts. The interval spaces automatic chord changes.
 Set the root, available notes and tempo for generated parts. Changing scale replaces the note pool.
-Interplay shows density by layer. Orchestra follows the moving line. K2 Counterpoint starts an Auto take with Forgotten Memory at the next four-bar mark. Turn away to cancel. Written notes stay in SEQ.
+Interplay shows layer density. Orchestra follows playback. K2 changes phrasing on Auto parts. PRESETS offers six setups and four user slots. Choose Counterpoint Auto for a new take. REC applies. HOME cancels.
 Turn SELECT for Dial, Studio Dark or Studio Light. Dial uses dark markings on a light face. Studio themes colour-code layers.
 SELECT picks a journey. Forgotten Memory remembers three notes. Other players can echo them before the opening sounds come back.
 [masterfx]
@@ -67,7 +67,7 @@ Rotate generator families or choose a whole preset. Follow Travel shares its dea
 Replace one eligible layer at a time. Follow Travel shares its deadline; a separate clock uses the two limits.
 A toast names the calm recipe. Another marks the return. Turn a Generate knob during the break to keep your edit and start a new gap.
 [calm_knobs]
-Choose Off, Bars, Minutes or Hours. Travel Auto must be on. All five calm recipes are also available on Generate.
+Choose Off, Bars, Minutes or Hours. Travel Auto must be on. Breaks draw from five quiet arrangements.
 Shortest gap between breaks in the selected unit. Equal limits give a fixed gap.
 Longest gap. Choose up to 512 bars, 128 minutes or 128 hours. Each gap is picked between the limits.
 How long the calm recipe plays before returning. Choose 4 to 512 bars or 1 to 128 minutes or hours. Manual layer patterns keep playing.
@@ -77,8 +77,8 @@ SELECT picks a slot. REC saves the song and label. For an old song, set SAVE to 
 This slot holds data. REC replaces it. HOME keeps it.
 Restore this layer's sound, mix and pattern from the last loaded piece. Other layers keep playing.
 Keep the role to change its sound, or replace the role and start an automatic pattern. During play the change lands next bar.
-REC applies these page settings together.
-Save the four generator settings together for recall in another song.
+PRESETS browses. REC applies these settings. HOME cancels. On Generate, changes land at the next four-bar mark during playback.
+Save rhythm, phrase, interplay and variation together. User slots leave Travel and manual patterns alone.
 Choose a chord for the generated layers.
 Choose this layer's next instrument role and Auto pattern.
 ALGO picks a sound. SELECT jumps groups. Auto favours another engine from the travel palette. REC applies. HOME cancels.
@@ -395,7 +395,7 @@ Off holds the chord. The other choices wait 1, 2, 4, 8, 16, 32 or 64 bars before
 [rhythmic_event_grid]
 Choose the grid that places generated notes.
 [phrase_contour]
-Choose how Auto notes move. Settle on Counterpoint for a fresh Auto take. The parts join one beat apart. SEQ brings a written part back.
+Choose how Auto notes move. Manual parts stay written. For a new take, turn PRESETS to Counterpoint Auto.
 [how_layers_take_turns]
 Rows show six bars of likely activity. Tide shows a shared rest. In Orchestra, follow attacks and holds across eight bars.
 [chance_of_extra_events]
@@ -544,7 +544,7 @@ ACID LINE turns rhythm cues into short accented runs with slides on automatic Ba
 LOCKED LOOP remembers an eight-note cell and repeats its pitches or drum voices as cues arrive.
 DRIFT LOOP repeats a remembered cell and occasionally replaces one member, so the motif changes gradually.
 MARKOV WALK learns transitions from the opening cell and chooses its next move from those connections.
-COUNTERPOINT turns eligible parts to Auto with Tidal, Blend and Forgotten Memory. Stages last four bars. A guest can join at Gathering. Set timing in GLO Travel, EDIT.
+COUNTERPOINT passes a theme between Auto parts. PRESETS offers Counterpoint Auto. That preset also switches pitched parts to Auto and starts Forgotten Memory. SEQ restores written notes.
 BLEND lets each layer answer its own cues. Several parts can enter together.
 STAGGER offsets each layer's rhythm and phrase clock by three more steps, splitting their entrances.
 ALTERNATE reserves one bar for each layer in turn. Each still needs its own rhythm cue.

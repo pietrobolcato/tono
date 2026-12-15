@@ -54,7 +54,7 @@ On HOME, PRESETS opens the song picker. From Garden, one click clockwise preview
 - The default Recall mode uses one coordinated transition: outgoing sources, master, EQ and FX settings remain until release completion; then the destination starts. The existing shared reverb engine may reset its own model buffers when the new piece selects a different effect model. No duplicate master effect is rendered.
 - The former global GLIDE shortcut is now TAIL TIME; individual GLIDE remains in SOUND/DETAIL/PLAY. Normal AUTO chords and key/scale/pool edits keep their normal note envelopes/common-tone holds. Queued GENERATE styles apply to upcoming notes at the four-bar boundary. Held notes finish their gates and envelopes, and manual patterns keep their notes and timing. No generator-imposed pitch slide or automatic per-chord volume fader is added.
 - GLO EVOLVE ALGORITHM proposes a compatible chord degree. REC commits immediately while stopped or at the next bar during PLAY. It does not change tonic/key. EVOLVE SELECT chooses OFF/1/2/4/8/16/32/64 automatic bars. The seeded degree bag avoids immediate/A–B–A repeats; eight PHRASES also vary Pad motifs and six voicing pairs.
-- GLO GENERATE knobs 1–3 choose 9 rhythms, 13 phrases and 7 interplay policies after a 90 ms pause. Direct K2 selection of Counterpoint waits 400 ms and starts an Auto take as described below. Knob 4 sets variation. During PLAY, style changes queue together to the four-bar grid; choosing the active style cancels its pending change. Turn PRESETS to browse factory generator settings. Garden Original recalls the factory Garden rhythm, Amb Breathe, Blend and 35% variation. Open Garden uses 15%. Each proposal describes its phrasing and mood. REC applies rhythm, phrase, interplay and variation together, immediately when stopped or at the next four-bar downbeat during playback. HOME cancels a preview. Turning a Generate parameter directly supersedes a queued preset. SAVE captures the applied settings with the song. Style commits use the selected timed transition for generated sources. Applying a PRESETS proposal preserves manual parts.
+- GLO GENERATE knobs 1–3 choose 9 rhythms, 13 phrases and 7 interplay policies after a 90 ms pause. Knob 4 sets variation. During PLAY, style changes share the next four-bar mark. Choosing the active style cancels its pending change. PRESETS browses six factory setups and four user slots. REC applies and HOME cancels. A direct Generate edit supersedes a queued preset. Only the Counterpoint Auto preset switches eligible written parts to Auto and starts Forgotten Memory.
 - LFO dot follows the real DSP phase, at the chosen frequency/shape; S&H uses its actual held value. Fast oscillation is sampled at display refresh. Send and routing diagrams show their settings. SOUND → EDIT → Filter displays the live synth spectrum, with low frequencies on the left and high frequencies on the right. The filter curve shows the response around the selected cutoff. On the synth and layer FX filter, K4 selects 6, 12, 18 or 24 dB/oct for low-pass and high-pass. A steeper slope removes more sound beyond the cutoff. For Bell and Band-pass, K4 sets the width around the centre frequency. Band-pass attenuates frequencies on both sides. K3 selects its slope in 6 dB/oct steps.
 - In an automatic pitched layer, open **SEQ → Pattern** and set **MODE** to **Arp**. **SPEED** sets the steady pulse. **ORDER** selects Up, Down, Up/Down, As played, Down/Up or Random. **RANGE** spreads the figure over one to three octaves. In **Song**, the pitch display and sounding notes follow each chord change.
 - Press **EDIT** on that page to open **Arp settings**. **SOURCE** selects Song, Held or Latch. Play the keys on the Arp page or its settings page. Held uses the keys under your fingers. Latch lets you lift your hand and keeps playing until you play the next chord. **TIMING** selects the steady pulse or the layer’s generated rhythm. With Layer timing, each hit advances the figure. **GATE** sets note length from 10% to 100%. Knob 4 sets **ORDER** here too. Press **EDIT** to return or **SEQ** to switch to your manual pattern.
@@ -213,7 +213,7 @@ GLO → Travel → EDIT → Patterns: K1 CHANGE selects Off, Rotate (one pattern
 
 In **GLO → Travel → EDIT**, turn **SELECT** to **Calm breaks**. Choose **Bars**, **Minutes** or **Hours** with **UNIT** and run the transport with Travel Auto on. **GAP MIN** and **GAP MAX** set the time between a return and the next break. **STAY** sets the break length. All three use the selected unit. Choose 4–512 bars in steps of four or 1–128 minutes or hours. Timed changes land on the first downbeat after the wait. Matching limits give a fixed interval. With **16 / 32 / 8**, Tono waits 16, 20, 24, 28 or 32 bars, plays a calm recipe for eight bars, then brings back the previous Rhythm, Phrase, Interplay and Variation. A toast names the calm recipe on entry and announces the return. The display shows the countdown and the recipe you will return to.
 
-The five break recipes are ordinary **GLO → Generate → PRESETS** entries. Turn PRESETS and press **REC** to recall any of them yourself, even with Breaks off.
+Calm breaks still draw from all five recipes below. Sparse Echo is also in the short PRESETS list. To try any of the others manually, dial in the four settings and SAVE them to a user slot.
 
 | Generate preset | Rhythm | Phrase | Interplay | Variation |
 |---|---|---|---|---:|
@@ -231,9 +231,22 @@ Under **Interplay**, compare the density of the four parts over six bars. Each b
 
 ### Counterpoint
 
-**Try it on The Blue Hour.** On HOME in Garden, turn PRESETS one click right, then SELECT three clicks right. Confirm with REC and start PLAY. Open GLO → GENERATE and turn **K2 PHRASE** to **13 Counterpoint**. Pause briefly on the setting. The new take starts automatically. REC on this page only confirms an open PRESETS proposal.
+**Try it on The Blue Hour.** On HOME in Garden, turn PRESETS one click right, then SELECT three clicks right. Confirm with REC and start PLAY. Open GLO → GENERATE, turn **PRESETS** one click right and check **Counterpoint Auto**. The preview lists which layers will switch. Press **REC** to apply, or **HOME** to cancel. When playing, the change lands at the next four-bar mark. When stopped it is ready for PLAY.
 
-**Selecting Counterpoint with K2** starts a fresh take after you leave the knob there for 0.4 seconds. When stopped it is ready for PLAY. During playback it waits for the next four-bar mark. Turn K2 away before that mark to cancel. Eligible pitched parts move to Auto one beat apart, aligned to their own grids. Their written notes, velocities and speeds stay in the song. To hear a written part again, select that layer, open Pattern with SEQ and press SEQ again. Drums, textures, samples, dedicated singers and arpeggios keep their own parts. Loading a saved mix of Auto and written parts keeps that mix.
+**K2 → Counterpoint** changes only the phrase played by eligible Auto layers. It keeps your rhythm, interplay, variation, layer sources and Travel settings. On an entirely written song like Moon, use the preset below to hear a new take.
+
+**PRESETS → Counterpoint Auto** is the only setup that starts a fresh take. Pitched parts move to Auto a beat apart on their own grids. Their written notes, velocities and speeds stay in the song. To hear a written part again, select that layer, open Pattern with SEQ and press SEQ again. Drums, textures, samples, dedicated singers and arpeggios keep their parts. A user generator slot recalls just the four Generate settings, even when its phrase is Counterpoint.
+
+| Generate preset | What you’ll hear |
+|---|---|
+| Counterpoint Auto | Pitched parts pass a new theme between them. Forgotten Memory starts automatically. |
+| Garden Original | Independent loops drift in and out of step. |
+| Sparse Echo | A short motif returns with space between notes. |
+| Acid Hocket | Short, accented runs and slides on Auto bass or lead. |
+| Window Light | Three-step and seven-step pulses cross and fill each other’s gaps. |
+| Orchestra | Two or more free Auto melodies take turns calling and answering. The lead rotates every eight bars. |
+
+The other five presets keep written patterns, sounds and Travel settings. The preview shows the rhythm, phrase, interplay and variation before you apply it.
 
 Counterpoint chooses parts by their musical roles. A bass or drone can anchor the harmony while higher voices pass a short theme back and forth. The sound envelopes, glide, reverb and speeds help shape the writing. The theme can come back before the next one begins. K1 can thin the upper lines, K3 changes who plays together and K4 influences the next theme.
 
@@ -243,11 +256,11 @@ To bring back one written part, select its layer on HOME, press SEQ to open Patt
 
 ### Pitch memory in GLO → Generate
 
-K2 selects Locked Loop, Drift Loop or Markov Walk. PRESETS also offers Night Circuit, Kiln Drift and Blue Changes. Preview a recipe, then press REC to accept it. While playing, the shared Generate settings change at the next four-bar boundary.
+K2 selects Locked Loop, Drift Loop or Markov Walk. Try Sparse Echo under PRESETS to hear Locked Loop with long spaces between cues.
 
 Locked Loop repeats eight attacks relative to the harmony. Drift Loop replaces an entry on about 16% of attacks. Both can remember percussion choices. Markov Walk listens to the first sixteen generated pitches per melodic layer, then draws from learned one- and two-note transitions within the current scale. The chosen rhythm and interplay still place the attacks. Manual sequences retain their own notes.
 
-The Generate browser has 23 distinct combinations across the 18 factory songs and the additional standalone presets. Garden uses Garden Original. Both Mars songs use Mars Symphonies. Both Analog Days songs use Analog Days. Night Wire uses Night Circuit, Blue Hour Acid uses Blue Changes, and Kiln Echoes uses Kiln Drift. The other song-derived entries carry their song names (Cold Desert Dunes is abbreviated on the display). Recalling one here applies only Rhythm, Phrase, Interplay and Variation.
+Auto rotation and the factory songs still use the full bank of 23 combinations. The automatic pool never triggers a fresh Counterpoint Auto take.
 
 On GLO → Generate, SAVE opens four global user generator slots. SELECT or PRESETS chooses a slot. REC stores the four displayed generator settings. An occupied slot asks for REC again. HOME cancels. During playback the captured settings persist when playback stops. Recall a user slot after the factory recipes with PRESETS, then REC. A playing song applies the recall on the next four-bar boundary.
 

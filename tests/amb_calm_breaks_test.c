@@ -67,12 +67,12 @@ int main(void)
     for(unsigned b=5;b<=8;b++)bar(b);
     assert(!memcmp(amb.policy.active,amb_generate_recipes[active-1].values,3) && amb.policy.variation==variation+2);
     /* Factory and user recall share the normal Generate path. */
-    for(unsigned i=20;i<23;i++){
-        ambr.local_preset=i+1;amb_apply_page_preset();assert(same(amb_generate_recipes[i].values));
+    for(unsigned i=1;i<AMB_MENU_GENERATE;i++){
+        ambr.local_preset=i+1;amb_apply_page_preset();assert(same(amb_generate_menu[i].recipe->values));
     }
     uint8_t *user=amb_user_recipe(0);
     memcpy(user,original,4);user[3]|=128;
-    ambr.local_preset=AMB_FACTORY_GENERATE+1;amb_apply_page_preset();assert(same(original));
+    ambr.local_preset=AMB_MENU_GENERATE+1;amb_apply_page_preset();assert(same(original));
     /* Follow-Travel movement during a break must not leave a queued rotation.
      * A seconds-based Pattern clock retains exactly the time it had left. */
     amb_lane_adjust(0,0,1);

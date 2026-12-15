@@ -663,35 +663,49 @@ static void amb_patch(unsigned k,unsigned role,unsigned patch)
     ambr.loading=loading;ambr.dirty=1;
 }
 #include "amb_auto_travel.h"
-static const struct {
-    const char *name, *gesture, *mood;
-    uint8_t values[4];
-} amb_generate_recipes[]={
-    {"Garden Original","Independent loops; 35% variation.","Patient, chiming factory Garden.",{8,0,0,35}},
-    {"Open Garden","Garden loops; 15% variation.","Steadier, with more repetition.",{8,0,0,15}},
-    {"Acid Hocket","Bass and lead trade short pulses.","Focused, gently driving.",{1,8,3,25}},
-    {"Passing Lights","Uneven loops trade little motifs.","Open, with a wandering pulse.",{2,2,1,55}},
-    {"Slipstream","Staggered lines answer offbeat.","Loose, with a lilting pulse.",{6,5,1,55}},
-    {"Night Circuit","Eight pitches return over a pulse.","Steady, warm and hypnotic.",{1,AMB_LOCKED,0,25}},
-    {"Blue Changes","Lines learn their opening turns.","Smoky, loose and conversational.",{1,AMB_MARKOV,1,38}},
-    {"Kiln Drift","Odd loops slowly trade one hit.","Spacious, earthy and unhurried.",{2,AMB_DRIFT,1,32}},
-    {"Nostalgic New Inn","Drifting pulses breathe together.","Soft-edged, with room to wander.",{0,0,0,40}},
-    {"Last Tram","Offset loops trade two-bar calls.","Restless conversation after dark.",{2,4,1,40}},
-    {"First Ferry","Two-bar replies on uneven loops.","A calmer take on call and answer.",{2,4,1,28}},
-    {"Berlin Mornings","Even pulses thread a roaming line.","Steady motion under long tones.",{1,2,0,30}},
-    {"Acid Konichiwa","Uneven loops enter in succession.","Floating, with little insistence.",{2,2,1,26}},
-    {"Window Light","Cross-rhythms share the accents.","A flowing exchange of phrases.",{3,2,3,30}},
-    {"Iceland Memories","Tidal phrases leave space to reply.","Gentle swells with a clear voice.",{5,2,3,32}},
-    {"Mars Symphonies","Layers ride one slow rhythmic tide.","Wide, suspended and unhurried.",{5,2,0,36}},
-    {"Tales of Sand Dunes","Sparse pulses come up for air.","Long spaces between gestures.",{4,0,0,34}},
-    {"Cold Desert Dunes","Tides trade accents across layers.","More restless than Iceland.",{5,2,3,38}},
-    {"303 Fellows","Short acid cells share a pulse.","Fluid, rounded forward motion.",{1,8,0,28}},
-    {"Analog Days","Even pulses shift their entrances.","Mellow motion with a loose edge.",{1,5,0,24}},
-    {"Slow Pulse","Slow Clock / Locked Loop","A quiet, regular pulse.",{7,AMB_LOCKED,0,24}},
-    {"Sparse Echo","Sparse / Locked Loop","A motif with room to breathe.",{4,AMB_LOCKED,0,32}},
-    {"Broken Talk","Broken / Sparse Talk","Soft accents take turns.",{6,AMB_LOCKED,4,25}},
+/* Song recipes have stable indices. Travel and Calm Breaks keep the
+ * full pool even though the live browser offers just six gestures. */
+typedef struct {const char *name;uint8_t values[4];} amb_generator_recipe_t;
+static const amb_generator_recipe_t amb_generate_recipes[]={
+    {"Garden Original",{8,0,0,35}},
+    {"Open Garden",{8,0,0,15}},
+    {"Acid Hocket",{1,8,3,25}},
+    {"Passing Lights",{2,2,1,55}},
+    {"Slipstream",{6,5,1,55}},
+    {"Night Circuit",{1,AMB_LOCKED,0,25}},
+    {"Blue Changes",{1,AMB_MARKOV,1,38}},
+    {"Kiln Drift",{2,AMB_DRIFT,1,32}},
+    {"Nostalgic New Inn",{0,0,0,40}},
+    {"Last Tram",{2,4,1,40}},
+    {"First Ferry",{2,4,1,28}},
+    {"Berlin Mornings",{1,2,0,30}},
+    {"Acid Konichiwa",{2,2,1,26}},
+    {"Window Light",{3,2,3,30}},
+    {"Iceland Memories",{5,2,3,32}},
+    {"Mars Symphonies",{5,2,0,36}},
+    {"Tales of Sand Dunes",{4,0,0,34}},
+    {"Cold Desert Dunes",{5,2,3,38}},
+    {"303 Fellows",{1,8,0,28}},
+    {"Analog Days",{1,5,0,24}},
+    {"Slow Pulse",{7,AMB_LOCKED,0,24}},
+    {"Sparse Echo",{4,AMB_LOCKED,0,32}},
+    {"Broken Talk",{6,AMB_LOCKED,4,25}},
 };
-enum { AMB_FACTORY_GENERATE=NELEM(amb_generate_recipes), AMB_USER_GENERATE=4, AMB_ALL_GENERATE=AMB_FACTORY_GENERATE+AMB_USER_GENERATE };
+static const amb_generator_recipe_t amb_take_recipe={"Counterpoint Auto",{5,AMB_COUNTERPOINT,0,53}};
+static const amb_generator_recipe_t amb_orch_recipe={"Orchestra",{5,2,AMB_ORCHESTRA,36}};
+static const struct {
+    const amb_generator_recipe_t *recipe;
+    const char *first,*second;
+} amb_generate_menu[]={
+    {&amb_take_recipe,"Pitched parts trade a new theme.","Start a fresh Auto take."},
+    {&amb_generate_recipes[0],"Each layer loops at its own pace.","Listen as the loops drift apart."},
+    {&amb_generate_recipes[21],"A short motif keeps returning","with long gaps between notes."},
+    {&amb_generate_recipes[2],"Bass or lead plays short runs","with accents and slides."},
+    {&amb_generate_recipes[13],"Pulses of three and seven cross.","One part fills gaps in another."},
+    {&amb_orch_recipe,"One melody calls. Others answer.","The lead rotates every 8 bars."},
+};
+enum { AMB_FACTORY_GENERATE=NELEM(amb_generate_recipes), AMB_MENU_GENERATE=NELEM(amb_generate_menu),
+       AMB_USER_GENERATE=4, AMB_ALL_GENERATE=AMB_MENU_GENERATE+AMB_USER_GENERATE };
 /* PER4: SAMPLE has fewer than 128 factory stars. Its unused upper 16 bytes
  * hold four global recipes; bit 7 in Variation distinguishes an occupied slot. */
 static uint8_t *amb_user_recipe(unsigned slot){return &favorites.factory[ENGI_SAMPLE][16+4*slot];}
@@ -699,9 +713,9 @@ static int amb_recipe_used(const uint8_t *v)
 {
     return v[0]<NELEM(AMB_RHYTHMS) && v[1]<NELEM(AMB_PHRASES) && v[2]<NELEM(AMB_INTERPLAY) && v[3]>=128 && v[3]<=228;
 }
-/* A deliberate K2 selection is a performance action. Loading a saved
- * song/recipe with the same phrase never rewrites its arrangement. */
-enum { AMB_CP_TAKE=AMB_ALL_GENERATE+1 };
+/* Only explicit confirmation of the Auto preset changes the players.
+ * K2, saved generator slots and the automatic pool never start a take. */
+enum { AMB_LOCAL_RECIPE=AMB_FACTORY_GENERATE+1, AMB_CP_TAKE };
 static void cp_start(unsigned seed);
 static uint8_t amb_user_queue[4];
 static unsigned amb_gen_style(unsigned k)
@@ -3422,13 +3436,8 @@ static void amb_knob(unsigned knob,int delta)
             if(knob<2 && (amb.key!=old_key || amb_pool()!=old_pool))amb_revoice();
         } else if(ambr.page==2) {
             amb_calm_end(0);
-            unsigned cur=knob<3?amb_gen_style(knob):0;
-            if(ambr.generate_queued==AMB_CP_TAKE && knob!=1){
-                amb_user_queue[knob]=knob==3?clamp(amb_user_queue[3]+delta*2,0,100):
-                    amb_wrap((int)cur+delta,amb_style_count(knob));
-                ambr.dirty=1;return;
-            }
             ambr.generate_queued=0;
+            unsigned cur=knob<3?amb_gen_style(knob):0;
             if(knob<3) {
                 ambr.gen_candidate[knob]=(uint8_t)amb_wrap((int)cur+delta,amb_style_count(knob));
                 ambr.gen_edit[knob]=1;ambr.gen_time[knob]=fm1_ms;
@@ -3622,15 +3631,13 @@ static void amb_input(void)
     unsigned home=(fm1_in.buttons>>panel.btn[B_HOME])&1u,play=(fm1_in.buttons>>panel.btn[B_PLAY])&1u;
     static uint8_t home0,play0;
     for(k=0;k<3;k++)if(ambr.gen_edit[k]){
-        int take=k==1 && ambr.gen_candidate[1]==AMB_COUNTERPOINT && amb.policy.active[1]!=AMB_COUNTERPOINT;
-        if(fm1_ms-ambr.gen_time[k]<(take?400u:90u))continue;
+        if(fm1_ms-ambr.gen_time[k]<90u)continue;
         ambr.gen_edit[k]=0;ambr.dirty=1;
-        if(!take)amb_policy_choose(&amb.policy,k,ambr.gen_candidate[k],song.playing);
-        else if(!amb_pending_ready && !recall_bar){
-            memcpy(amb_user_queue,(const uint8_t[]){5,AMB_COUNTERPOINT,0,53},4);
-            RING_PUBLISH();
-            ambr.generate_queued=AMB_CP_TAKE;
-            if(!song.playing)amb_commit_generate();
+        amb_policy_choose(&amb.policy,k,ambr.gen_candidate[k],song.playing);
+        if(k==1 && ambr.gen_candidate[k]==AMB_COUNTERPOINT && amb_generate_page()){
+            unsigned count=0;
+            for(unsigned i=0;i<4;i++)count+=cp_eligible(i) && amb.layer[i].generated;
+            if(!count)amb_say("PRESETS for Counterpoint Auto");
         }
     }
     uint32_t activity=pressed|released|
@@ -3987,8 +3994,8 @@ static int amb_rec_action(void)
     if(uta_edit)return uta_draft_state(uta_edit-1)==UTA_READY?REC_CONFIRM:REC_UNAVAILABLE;
     if(ambr.evolve_open)return ambr.evolve_role<8 && !ambr.evolve_queued?REC_CONFIRM:REC_UNAVAILABLE;
     if(ambr.local_preset){
-        if(amb_generate_page() && ambr.local_preset>AMB_FACTORY_GENERATE && ambr.local_preset<=AMB_ALL_GENERATE &&
-           !amb_recipe_used(amb_user_recipe(ambr.local_preset-1-AMB_FACTORY_GENERATE)))return REC_UNAVAILABLE;
+        if(amb_generate_page() && ambr.local_preset>AMB_MENU_GENERATE && ambr.local_preset<=AMB_ALL_GENERATE &&
+           !amb_recipe_used(amb_user_recipe(ambr.local_preset-1-AMB_MENU_GENERATE)))return REC_UNAVAILABLE;
         return REC_CONFIRM;
     }
     if(ambr.reset_pending || ambr.overwrite || amb_replace_take)return REC_CONFIRM;
@@ -4898,6 +4905,67 @@ static unsigned amb_sound_cue_card(unsigned role,unsigned patch,unsigned variant
 }
 
 #include "amb_score.h"
+/* Match the song proposal. Describe the audible result above the line
+ * and keep the actual generator settings visible until confirmation. */
+static const uint8_t *amb_generate_selection(unsigned index)
+{
+    if(index<AMB_MENU_GENERATE)return amb_generate_menu[index].recipe->values;
+    const uint8_t *v=amb_user_recipe(index-AMB_MENU_GENERATE);
+    return amb_recipe_used(v)?v:0;
+}
+static void amb_generate_card(unsigned index)
+{
+    const uint8_t *v=amb_generate_selection(index);
+    unsigned factory=index<AMB_MENU_GENERATE;
+    int take=factory && amb_generate_menu[index].recipe==&amb_take_recipe;
+    unsigned players=0,melodies=0,bass=0;
+    char number[]="1/6",title[]="User 1",layers[]="To Auto             ";
+    if(factory)number[0]+=index;
+    else title[5]+=index-AMB_MENU_GENERATE;
+    unsigned pos=7;
+    for(unsigned k=0;k<4;k++){
+        const amb_layer_t *l=amb.layer+k;
+        if(l->generated && amb_chair_on(k)){
+            players++;
+            if(amb_mono_role(l) && amb_play_mode(k)!=AMB_ARP)bass++;
+        }
+        if(amb_reply_auto(k) && l->role!=4 && !(amb_controls.reply[k]&7))melodies++;
+        if(!l->generated && cp_eligible(k)){
+            layers[pos++]=' ';layers[pos++]='L';layers[pos++]='1'+k;
+        }
+    }
+    layers[pos]=0;
+    cv_bg=ABG;
+    amb_text(12,32,!v?"USER PRESET":song.playing?"APPLY AT NEXT 4-BAR MARK":"APPLY NOW",ADIM,30);
+    if(factory)amb_text(206,32,number,ADIM,3);
+    cv_text(12,48,&AF_M,factory?amb_generate_menu[index].recipe->name:title,AINK);
+    if(!v){
+        amb_text(12,76,"Empty slot",AINK,18);
+        amb_text(12,94,"SAVE stores your Generate settings.",ADIM,36);
+        return;
+    }
+    amb_text(12,69,factory?amb_generate_menu[index].first:"Recall your four Generate settings.",AINK,36);
+    if(take){
+        amb_text(12,84,pos>7?layers:amb_generate_menu[index].second,AQUEUE,36);
+        amb_text(12,99,"Written notes stay in SEQ.",ADIM,36);
+        amb_text(12,114,"Forgotten Memory Auto / 4 bars",AINK,35);
+        amb_text(12,129,"Reach 4 / Endless / Crossfade",ADIM,35);
+    }else{
+        amb_text(12,84,factory?amb_generate_menu[index].second:"Keep the sounds in this song.",AINK,36);
+        const char *need=v[2]==AMB_ORCHESTRA && melodies<2?"Needs 2 free Auto melodies":
+            v[1]==AMB_ACID_PHRASE && !bass?"Acid runs need Auto bass or lead":
+            !players?"No active Auto layers":0;
+        amb_text(12,106,need?need:"Auto layers only",need?AQUEUE:amb_accent_text(1),36);
+        amb_text(12,122,need?"Use SEQ to set a layer to Auto.":"Manual parts and Travel stay.",ADIM,36);
+    }
+}
+static void amb_generate_values(const uint8_t *v)
+{
+    amb_text(12,5,"RHYTHM",amb_accent_text(0),8);amb_text(79,5,AMB_RHYTHMS[v[0]],AINK,14);
+    amb_text(12,20,"PHRASE",amb_accent_text(1),8);amb_text(79,20,AMB_PHRASES[v[1]],AINK,14);
+    amb_text(12,35,"INTERPLAY",amb_accent_text(2),10);amb_text(79,35,AMB_INTERPLAY[v[2]],AINK,14);
+    amb_text(177,5,"VAR",amb_accent_text(3),4);amb_number(205,5,v[3]&127,AINK);
+}
 static void amb_draw(void)
 {
     if(ambr.control_activity && (int32_t)(fm1_ms-ambr.control_until)>=0){
@@ -5456,6 +5524,8 @@ static void amb_draw(void)
             cv_text(18,y+8,&AF_M,option?"Change layer type":"Keep type / change sound",AINK);
         }
         cv_bg=ABG;
+    }else if(!ambr.help && ambr.local_preset && amb_generate_page() && ambr.local_preset<=AMB_ALL_GENERATE){
+        amb_generate_card(ambr.local_preset-1);
     }else if(!ambr.help && ambr.local_preset && amb_local_count()){
         cv_bg=ABG;
         const char *subject=ambr.page==1 && ambr.view==1?(amb_current_sound(l)):"PROPOSED VARIATION";
@@ -5463,8 +5533,8 @@ static void amb_draw(void)
         amb_text(16,62,subject,ADIM,32);
         unsigned index=ambr.local_preset-1;
         int gen=amb_generate_page();
-        if(gen && index>=AMB_FACTORY_GENERATE){
-            unsigned slot=(index-AMB_FACTORY_GENERATE)%AMB_USER_GENERATE;
+        if(gen){
+            unsigned slot=(index-AMB_MENU_GENERATE)%AMB_USER_GENERATE;
             const uint8_t *v=amb_user_recipe(slot);
             char title[]="User 1";
             title[5]+=(char)slot;
@@ -5476,13 +5546,7 @@ static void amb_draw(void)
         }else if(ambr.view==1 && ambr.page==1){
             cv_text(16,79,&AF_M,amb_sound_preset_name(l,index),AINK);
             amb_help_paragraph(105,hint,175,0);
-        }else cv_text(16,79,&AF_M,gen?amb_generate_recipes[index].name:amb_page_bank()->name[index],AINK);
-        if(gen && index<AMB_FACTORY_GENERATE){
-            amb_text(16,102,amb_generate_recipes[index].gesture,AINK,38);
-            amb_text(16,118,amb_generate_recipes[index].mood,ADIM,38);
-        }
-
-
+        }else cv_text(16,79,&AF_M,amb_page_bank()->name[index],AINK);
     }else if(!ambr.help && ambr.reset_pending){
         cv_bg=ABG;
         amb_text(16,61,"RESTORE THIS TRACK?",AQUEUE,30);
@@ -5542,6 +5606,10 @@ static void amb_draw(void)
         else if(ambr.help==1)amb_help_actions(1);
     }
     if(!travel_footer)amb_footer(l);
+    if(proposal && amb_generate_page() && ambr.local_preset && ambr.local_preset<=AMB_ALL_GENERATE){
+        const uint8_t *values=amb_generate_selection(ambr.local_preset-1);
+        if(values)amb_generate_values(values);
+    }
     if(proposal && ambr.piece_preview!=255){
         amb_text(12,4,"HANDOFF",amb_accent_text(0),11);
         cv_rect(12,18,18,2,amb_accent(0));

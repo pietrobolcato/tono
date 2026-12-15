@@ -236,6 +236,10 @@ static int cp_line(unsigned k)
     const amb_layer_t *l=amb.layer+k;
     return l->role!=4 && l->role!=5 && l->role!=AMB_SAMPLE_ROLE && !amb_uta(l) && !amb_opera(l);
 }
+static int cp_eligible(unsigned k)
+{
+    return cp_line(k) && amb_play_mode(k)!=AMB_ARP && (amb.layer[k].generated || !amb_controls.manual_arp[k].enabled);
+}
 static unsigned cp_keep(void)
 {
     unsigned mask=0;
@@ -248,7 +252,7 @@ static unsigned cp_keep(void)
 static void cp_start(unsigned seed)
 {
     unsigned written=0;
-    for(unsigned k=0;k<4;k++)if(cp_line(k) && amb_play_mode(k)!=AMB_ARP && (amb.layer[k].generated || !amb_controls.manual_arp[k].enabled)){
+    for(unsigned k=0;k<4;k++)if(cp_eligible(k)){
         if(!amb.layer[k].generated){
             written|=1u<<k;
             amb_source_change(k,1);

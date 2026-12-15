@@ -12,10 +12,19 @@ int main(void)
         amb_fixture_scene(AMB_SCENE_SOLAR_BLUE_HOUR+scene);
         amb_layer_t before[4];memcpy(before,amb.layer,sizeof before);
         ambr.view=2;ambr.page=2;
+        /* K2 is a phrase control, even on a completely written song. */
+        uint8_t rhythm=amb.policy.active[0],interplay=amb.policy.active[2],variation=amb.policy.variation;
+        unsigned seed=amb.policy.seed;
+        uint8_t walk[sizeof amb_controls.walk];memcpy(walk,amb_controls.walk,sizeof walk);
         amb_knob(1,AMB_COUNTERPOINT-amb_gen_style(1));
-        for(unsigned i=0;i<4;i++)assert(!amb.layer[i].generated);
+        fm1_ms+=110;amb_input();
+        assert(amb.policy.active[1]==AMB_COUNTERPOINT && amb.policy.seed==seed);
+        assert(amb.policy.active[0]==rhythm && amb.policy.active[2]==interplay && amb.policy.variation==variation);
+        assert(!memcmp(walk,amb_controls.walk,sizeof walk) && !memcmp(before,amb.layer,sizeof before));
         assert(amb_rec_action()==REC_UNAVAILABLE);
-        fm1_ms+=401;amb_input();
+        turn(EN_PRESET,1);assert(ambr.local_preset==1 && amb_rec_action()==REC_CONFIRM);
+        assert(!memcmp(before,amb.layer,sizeof before));
+        press(B_REC);
         assert(amb.policy.active[1]==AMB_COUNTERPOINT && amb.policy.pending[1]==255);
         assert(amb_journey_style()==WALK_REPRISE && amb_walk_value(0)==WALK_BARS);
         assert(amb_walk_value(1)==4 && amb_walk_value(2)==4 && amb_walk_value(3)==4);
@@ -62,17 +71,26 @@ int main(void)
     amb_fixture_scene(AMB_SCENE_DREAM_MOON);
     ambr.view=2;ambr.page=2;
     const amb_piece_t moon=amb;
-    int delta=AMB_COUNTERPOINT-(int)amb_gen_style(1);
-    amb_knob(1,delta);fm1_ms+=200;amb_input();
-    amb_knob(1,-delta);fm1_ms+=401;amb_input();
-    assert(!memcmp(&amb,&moon,sizeof amb));
+    assert(amb_local_count()==10 && AMB_FACTORY_GENERATE==23);
+    for(unsigned i=0;i<AMB_MENU_GENERATE;i++){
+        turn(EN_PRESET,i+1);assert(ambr.local_preset==i+1 && amb_rec_action()==REC_CONFIRM);
+        assert(!memcmp(&amb,&moon,sizeof amb));press(B_HOME);
+        assert(!ambr.local_preset && !memcmp(&amb,&moon,sizeof amb));
+    }
+    /* User slots with phrase 13 keep the original parts and clock. */
+    uint8_t *user=amb_user_recipe(0);
+    memcpy(user,amb_take_recipe.values,4);user[3]|=128;
+    turn(EN_PRESET,-4);press(B_REC);
+    assert(amb.policy.active[1]==AMB_COUNTERPOINT && amb.policy.seed==moon.policy.seed);
+    assert(!memcmp(amb.layer,moon.layer,sizeof amb.layer));
+    amb_fixture_scene(AMB_SCENE_DREAM_MOON);ambr.view=2;ambr.page=2;
     song.playing=1;ambr.last_play=1;ambr.step=47;
-    amb_knob(1,delta);fm1_ms+=401;amb_input();
+    turn(EN_PRESET,1);press(B_REC);
     assert(ambr.generate_queued==AMB_CP_TAKE && !amb.layer[0].generated);
-    amb_knob(1,-delta);fm1_ms+=401;amb_input();
-    assert(!ambr.generate_queued && !memcmp(&amb,&moon,sizeof amb));
+    amb_knob(1,1);fm1_ms+=110;amb_input();
+    assert(!ambr.generate_queued && !amb.layer[0].generated);
     amb_controls.manual_arp[2].enabled=1;
-    amb_knob(1,delta);fm1_ms+=401;amb_input();
+    turn(EN_PRESET,1);press(B_REC);
     ambr.step=63;amb_step();assert(!amb.layer[0].generated);
     amb_step();assert(amb.layer[0].generated && !amb.layer[2].generated);
     assert(!ambr.generate_queued && cp.entered==64 && amb.policy.active[1]==AMB_COUNTERPOINT);

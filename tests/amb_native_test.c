@@ -72,7 +72,10 @@ static void check_page_presets(void)
                     assert(amb.layer[0].patch==amb_texture_member(old.layer[0].patch,index-1));
                 else assert(amb.layer[0].engine==old.layer[0].engine && amb.layer[0].patch==old.layer[0].patch);
                 amb_piece_t saved=amb;
-                turn(EN_PRESET,index);press(B_REC);assert(!memcmp(&saved,&amb,sizeof amb));
+                turn(EN_PRESET,index);press(B_REC);
+                /* Counterpoint Auto deliberately starts a fresh motif. */
+                if(amb_generate_page() && index==1)saved.policy.seed=amb.policy.seed;
+                assert(!memcmp(&saved,&amb,sizeof amb));
                 checks++;
             }
         }
@@ -270,12 +273,12 @@ int AMB_MAIN(int argc,char **argv)
     assert(factory_garden.policy.variation==amb_generate_recipes[0].values[3]);
     seq_start();ambr.step=63;
     turn(EN_PRESET,-1-AMB_USER_GENERATE);
-    assert(ambr.local_preset==NELEM(amb_generate_recipes));
+    assert(ambr.local_preset==AMB_MENU_GENERATE);
     press(B_REC);
-    assert(ambr.generate_queued==NELEM(amb_generate_recipes));
+    assert(ambr.generate_queued==AMB_LOCAL_RECIPE);
     amb_step();assert(!memcmp(&amb.policy,&before.policy,sizeof amb.policy));
     amb_step();assert(!ambr.generate_queued);
-    const uint8_t *chosen=amb_generate_recipes[NELEM(amb_generate_recipes)-1].values;
+    const uint8_t *chosen=amb_orch_recipe.values;
     assert(!memcmp(amb.policy.active,chosen,3) && amb.policy.variation==chosen[3]);
     seq_stop();
     amb_fixture_scene(0);ambr.view=0;seq_start();ambr.step=9;ambr.piece_preview=2;amb_rec();

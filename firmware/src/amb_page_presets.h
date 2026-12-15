@@ -70,8 +70,8 @@ static void amb_apply_page_preset(void)
     const int index=ambr.local_preset-1;
     ambr.local_preset=0;
     if(amb_generate_page()){
-        if(index>=AMB_FACTORY_GENERATE){
-            uint8_t *v=amb_user_recipe((index-AMB_FACTORY_GENERATE)%AMB_USER_GENERATE);
+        if(index>=AMB_MENU_GENERATE){
+            uint8_t *v=amb_user_recipe((index-AMB_MENU_GENERATE)%AMB_USER_GENERATE);
             if(index>=AMB_ALL_GENERATE){
 #if FELUCCA_FLASH
                 if(!flash_ok){amb_say("UNSUPPORTED FLASH - SAVE REFUSED");return;}
@@ -89,11 +89,16 @@ static void amb_apply_page_preset(void)
                 amb_say(song.playing?"CAPTURED - WRITES ON STOP":"GENERATOR STORED");return;
             }
             if(!amb_recipe_used(v)){amb_say("EMPTY GENERATOR SLOT");return;}
-            memcpy(amb_user_queue,v,4);amb_user_queue[3]&=127;
         }
+        int take=index<AMB_MENU_GENERATE && amb_generate_menu[index].recipe==&amb_take_recipe;
+        if(take && (amb_pending_ready || recall_bar)){amb_say("Wait for recall");return;}
         amb_calm_end(0);
         memset(ambr.gen_edit,0,sizeof ambr.gen_edit);
-        ambr.generate_queued=(uint8_t)(index+1);
+        const uint8_t *values=index<AMB_MENU_GENERATE?amb_generate_menu[index].recipe->values:amb_user_recipe(index-AMB_MENU_GENERATE);
+        ambr.generate_queued=0;
+        memcpy(amb_user_queue,values,4);amb_user_queue[3]&=127;
+        RING_PUBLISH();
+        ambr.generate_queued=take?AMB_CP_TAKE:AMB_LOCAL_RECIPE;
         if(!song.playing)amb_commit_generate();
         ambr.dirty=1;
         return;

@@ -42,7 +42,7 @@ The first page explains the screen. Other pages explain the assigned controls, t
 | EDIT / Layer EQ | Low, middle and high bands and output trim for the selected layer |
 | GLO / Evolve | Slow changes to harmony, timbre, rhythm and effects |
 | GLO / Harmony | Key, scale and tempo |
-| GLO / Generate | Compare the density of the four parts under Interplay. Orchestra shows the live score. Set K2 to Counterpoint for an automatic take at the next four-bar mark. Turn away to cancel |
+| GLO / Generate | K2 changes the phrase for Auto parts. PRESETS offers six setups and four user slots. Choose Counterpoint Auto and press REC for a fresh arrangement. HOME cancels the preview |
 | GLO / Master FX | Shared reverb, delay and tape, motion and warmth |
 | GLO / EQ | Low, middle and high bands and output trim for the master mix |
 | GLO / Theme | Studio Dark, Studio Light and Dial |
@@ -74,9 +74,22 @@ Under **Interplay**, compare the density of the four parts over six bars. Each b
 
 **Counterpoint in Generate**
 
-**Try it on The Blue Hour.** On HOME in Garden, turn PRESETS one click right, then SELECT three clicks right. Confirm with REC and start PLAY. Open GLO → GENERATE and turn **K2 PHRASE** to **13 Counterpoint**. Pause briefly on the setting. The new take starts automatically. REC on this page only confirms an open PRESETS proposal.
+**Try it on The Blue Hour.** On HOME in Garden, turn PRESETS one click right, then SELECT three clicks right. Confirm with REC and start PLAY. Open GLO → GENERATE, turn **PRESETS** one click right and check **Counterpoint Auto**. The preview lists which layers will switch. Press **REC** to apply, or **HOME** to cancel. When playing, the change lands at the next four-bar mark. When stopped it is ready for PLAY.
 
-**Selecting Counterpoint with K2** starts a fresh take after you leave the knob there for 0.4 seconds. When stopped it is ready for PLAY. During playback it waits for the next four-bar mark. Turn K2 away before that mark to cancel. Eligible pitched parts move to Auto one beat apart, aligned to their own grids. Their written notes, velocities and speeds stay in the song. To hear a written part again, select that layer, open Pattern with SEQ and press SEQ again. Drums, textures, samples, dedicated singers and arpeggios keep their own parts. Loading a saved mix of Auto and written parts keeps that mix.
+**K2 → Counterpoint** changes only the phrase played by eligible Auto layers. It keeps your rhythm, interplay, variation, layer sources and Travel settings. On an entirely written song like Moon, use the preset below to hear a new take.
+
+**PRESETS → Counterpoint Auto** is the only setup that starts a fresh take. Pitched parts move to Auto a beat apart on their own grids. Their written notes, velocities and speeds stay in the song. To hear a written part again, select that layer, open Pattern with SEQ and press SEQ again. Drums, textures, samples, dedicated singers and arpeggios keep their parts. A user generator slot recalls just the four Generate settings, even when its phrase is Counterpoint.
+
+| Generate preset | What you’ll hear |
+|---|---|
+| Counterpoint Auto | Pitched parts pass a new theme between them. Forgotten Memory starts automatically. |
+| Garden Original | Independent loops drift in and out of step. |
+| Sparse Echo | A short motif returns with space between notes. |
+| Acid Hocket | Short, accented runs and slides on Auto bass or lead. |
+| Window Light | Three-step and seven-step pulses cross and fill each other’s gaps. |
+| Orchestra | Two or more free Auto melodies take turns calling and answering. The lead rotates every eight bars. |
+
+The other five presets keep written patterns, sounds and Travel settings. The preview shows the rhythm, phrase, interplay and variation before you apply it.
 
 Counterpoint chooses parts by their musical roles. A bass or drone can anchor the harmony while higher voices pass a short theme back and forth. The sound envelopes, glide, reverb and speeds help shape the writing. The theme can come back before the next one begins. K1 can thin the upper lines, K3 changes who plays together and K4 influences the next theme.
 
