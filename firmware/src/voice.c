@@ -569,7 +569,10 @@ static uint32_t voice_cap(void)
      * machinery and arrays; bound simultaneous voices before overload. */
     if (c > 4u) {
         unsigned extra=0;
-        for(unsigned k=0;k<4;k++)if(trk[k].engine==ENGI_SINEFM)
+        /* SineFM keeps its existing budget credit on the two release
+         * parts too. Otherwise moving a chord there can block every
+         * incoming note until the last frame of the crossfade. */
+        for(unsigned k=0;k<NTRK;k++)if(trk[k].engine==ENGI_SINEFM)
             for(unsigned v=0;v<NVOICE;v++)extra+=trk[k].v[v].active!=0;
         if(amb_tail_releasing(4) || amb_tail_releasing(5))extra++;
         if(extra>4)extra=4;

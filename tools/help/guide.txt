@@ -503,7 +503,7 @@ Bounded limits the distance. Endless keeps moving. In Forgotten Memory, turn ALG
 [sound_replacement_time]
 Set the time allowed for the old sound to fade.
 [release_or_crossfade]
-Release lets the outgoing voice ring out. Crossfade lowers it while bringing the incoming sound up. Tail Time sets the handoff duration.
+Release waits for the tail. Crossfade overlaps sounds over Tail Time. On Recall, MASTER follows the fade. Turn it to take over.
 [move_while_playing]
 Off pauses travel, pattern and layer changes. On starts a fresh wait. Manual edits and playback continue.
 [shortest_cycle_in_bars]

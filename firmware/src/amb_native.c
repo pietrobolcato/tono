@@ -178,6 +178,7 @@ static struct {
     int32_t master_smooth;
     uint16_t master_raw, gain_origin, pot_origin, last_gain;
     uint8_t gain_target, master_clutch;
+    uint16_t master_steps;
     uint32_t control_until, control_activity;
     char notice[38];
 } ambr;
@@ -512,28 +513,41 @@ static void amb_strike(unsigned k,unsigned note,unsigned velocity)
 static void amb_release(unsigned k);
 static int amb_tail_releasing(unsigned k){return k<NTRK && ambr.handoff[k];}
 static int amb_tail_any(void){return ambr.handoff[0] || ambr.handoff[1] || ambr.handoff[2] || ambr.handoff[3] || ambr.handoff[4] || ambr.handoff[5];}
+/* The old and new instruments are usually unrelated. Correct both
+ * smoothstep gains towards equal power (53/64 ~= 2*sqrt(2)-2).
+ * The centre is -3 dB per side. Endpoints remain exact and flat.
+ * Keep the original envelope for Release and waiting voices. */
+static unsigned amb_overlap_gain(unsigned x)
+{return x+((x*(32768u-x)>>15)*53u>>6);}
 static int32_t amb_tail_envelope(unsigned k,unsigned voice)
-{return mulq16(ambr.tail_env[k][voice],(uint32_t)ambr.tail_gain[k]<<1);}
+{
+    unsigned gain=ambr.tail_gain[k];
+    if(k>=4)gain=amb_overlap_gain(gain);
+    return mulq16(ambr.tail_env[k][voice],gain<<1);
+}
 static int amb_tail_finished(unsigned k){return !ambr.tail_left[k];}
 static unsigned amb_track_active(unsigned k)
 {unsigned i,n=0;for(i=0;i<NVOICE;i++)n+=trk[k].v[i].active!=0;return n;}
 static void garden_cancel(unsigned k);
+static unsigned amb_fade_ticks(unsigned ms)
+{return (ms*FS+1000u*CTL-1)/(1000u*CTL);}
 static void amb_begin_change(unsigned k)
 {
-    unsigned i,frames;
+    unsigned i;
     garden_cancel(k);
     amb_memory[k].style=0;
     ambr.grid_cue[k]=(amb_grid_cue_t){0};
     if(ambr.handoff[k])return;
-    if(!amb_track_active(k)){amb_release(k);ambr.due[k]=0;return;}
+    if(!amb_track_active(k)){amb_release(k);ambr.due[k]=0;ambr.tail_left[k]=0;return;}
     /* A replacement uses the selected duration for short and long synth
      * releases. Capture the current envelope, never raise it or add voices.
      * Smooth endpoints and the ordinary per-sample amp ramp avoid a cut.
      * Internal FM envelopes are held while oscillators keep running. */
-    frames=((unsigned)amb.release_ms*FS+999u)/1000u;
-    ambr.tail_left[k]=ambr.tail_total[k]=((frames+CTL-1u)/CTL)*CTL;
+    unsigned current=amb_fade_level(k,65536);
+    ambr.fade_slot[k]=0;
+    ambr.tail_left[k]=ambr.tail_total[k]=amb_fade_ticks(amb.release_ms)*CTL;
     ambr.tail_gain[k]=32767;amb_tail_octave[k]=amb_bar_octave[k];amb_tail_filter[k]=amb_layer_filter_setting(k);memcpy(ambr.tail_eq[k],amb.layer_eq[k],4);amb_tail_isolator[k]=(amb_controls.eq_isolator>>k)&1;
-    for(i=0;i<NVOICE;i++)ambr.tail_env[k][i]=trk[k].v[i].env;
+    for(i=0;i<NVOICE;i++)ambr.tail_env[k][i]=mulq16(trk[k].v[i].env,current);
     ambr.handoff[k]=1;amb_release(k);trk_all_off(&trk[k]);
     ambr.due[k]=0;ambr.dirty=1;
 }
@@ -544,7 +558,7 @@ static void amb_sound_change(unsigned k)
 {
     ambr.last_edit_route[k]=0;amb_next_link[k]=0;
     amb_begin_change(k);
-    ambr.overlap[k]=ambr.handoff[k] && amb_crossfade();
+    ambr.overlap[k]=amb_crossfade();
 }
 static void amb_fresh_sound(unsigned k)
 {
@@ -564,9 +578,12 @@ static void amb_fresh_sound(unsigned k)
 static int amb_fading_in(unsigned k){return k<4 && ambr.fade_slot[k];}
 static int amb_fade_level(unsigned k,int level)
 {
-    if(!amb_fading_in(k))return level;
+    if(k>=4)return level;
+    if(!ambr.handoff[k] && ambr.tail_left[k])
+        return mulq16(level,65536u-((3u*ambr.tail_gain[k])>>1));
     unsigned slot=ambr.fade_slot[k];
-    return mulq16(level,(32768u-ambr.tail_gain[slot])*2u);
+    if(!slot)return level;
+    return mulq16(level,amb_overlap_gain(32768u-ambr.tail_gain[slot])*2u);
 }
 static __attribute__((noinline)) int amb_move_release(unsigned k)
 {
@@ -604,7 +621,9 @@ static __attribute__((noinline)) int amb_move_release(unsigned k)
     }
     tf_ic1[dst]=tf_ic1[k];tf_ic2[dst]=tf_ic2[k];tf_on[dst]=tf_on[k];tf_ft[dst]=tf_ft[k];
     if(tf_cmb[k]){memcpy(comb_buf[dst],comb_buf[k],sizeof comb_buf[k]);comb_w[dst]=comb_w[k];}
-    tf_cmb[dst]=tf_cmb[k];ap_ph[dst]=ap_ph[k];mp_seen[dst]=0;
+    tf_cmb[dst]=tf_cmb[k];ap_ph[dst]=ap_ph[k];
+    /* The incoming engine must not ramp down from the previous mixer level. */
+    mp_seen[k]=mp_seen[dst]=0;
     ambr.tail_total[dst]=ambr.tail_total[k];ambr.tail_left[dst]=ambr.tail_left[k];
     ambr.tail_gain[dst]=ambr.tail_gain[k];memcpy(ambr.tail_env[dst],ambr.tail_env[k],sizeof ambr.tail_env[k]);
     amb_grain[dst]=amb_grain[k];amb_grain[k].valid=amb_grain[k].phase=amb_grain[k].period=0;
@@ -614,10 +633,7 @@ static __attribute__((noinline)) int amb_move_release(unsigned k)
     memcpy(amb_grain_controls[dst],amb_grain_controls[k],4);
     memcpy(amb_bell_state[dst],amb_bell_state[k],sizeof amb_bell_state[k]);amb_bell_gain[dst]=amb_bell_gain[k];amb_synth_slope[dst]=amb_synth_slope[k];amb_synth_edge[dst]=amb_synth_edge[k];amb_filter_previous[dst]=amb_filter_previous[k];amb_tail_filter[dst]=amb_tail_filter[k];memcpy(amb_filter_state[dst],amb_filter_state[k],sizeof amb_filter_state[k]);
     memcpy(ambr.tail_eq[dst],ambr.tail_eq[k],4);amb_tail_isolator[dst]=amb_tail_isolator[k];
-    if(ambr.fade_slot[k]){
-        unsigned gain=amb_fade_level(k,65536);
-        for(unsigned i=0;i<NVOICE;i++)ambr.tail_env[dst][i]=mulq16(ambr.tail_env[dst][i],gain);
-    }
+    ambr.tail_left[k]=0;
     ambr.handoff[dst]=1;ambr.fade_slot[k]=dst;
     for(unsigned i=0;i<NVOICE;i++)from->v[i].active=0;
     ambr.handoff[k]=ambr.overlap[k]=0;
@@ -631,6 +647,13 @@ static int amb_piece_waiting(void)
 static void amb_apply_patch(unsigned k)
 {
     amb_layer_t *l=&amb.layer[k];track_t *t=&trk[k];
+    /* A rest or two occupied release slots can leave no partner.
+     * Reuse the idle tail clock for a quarter-level entrance, reaching
+     * unity by 2 s. Counterpoint already shapes its own guest entrances. */
+    if(song.playing && ambr.overlap[k] && !ambr.fade_slot[k] && amb.policy.active[1]!=AMB_COUNTERPOINT){
+        ambr.tail_left[k]=ambr.tail_total[k]=amb_fade_ticks(amb.release_ms<2000?amb.release_ms:2000)*CTL;
+        ambr.tail_gain[k]=32768;
+    }else ambr.tail_left[k]=0;
     load_begin(t,LOAD_SOUND);t->eng_req=l->engine;
     t->preset=(uint8_t)amb_patch_preset(l);
     memcpy(t->p,l->base,sizeof t->p);fm6_track_loaded(t);
@@ -1059,6 +1082,10 @@ static void amb_install(const amb_piece_t *p)
     unsigned k;
     ambr.loading=1;
     for(k=0;k<4;k++)if(!(arrived&(1u<<k)))amb_sound_change(k);
+    /* Crossfade the sounding level too. The saved target stays intact,
+     * and a live MASTER turn takes over at the current audible level. */
+    ambr.master_steps=!arrived && song.playing && amb_tail_any() && amb_crossfade() &&
+        (ambr.master_steps || amb.master!=p->master)?amb_fade_ticks(amb.release_ms):0;
     if(!arrived && amb_tail_any() && !amb_crossfade()){
         if(!ambr.piece_transition){ambr.piece_master=amb.master;memcpy(ambr.piece_eq,amb.eq,4);amb_piece_isolator=amb_controls.eq_isolator&16;}
         ambr.piece_transition=1;
@@ -1570,7 +1597,9 @@ static __attribute__((noinline)) void amb_prepare(void)
             amb_apply_param_route(k,l,t,other->dest,&amb_last_second[k]);
     }
     desired=ambr.panic?0:(ambr.piece_transition?ambr.piece_master:amb.master)*256;
-    ambr.master_smooth+=(desired-ambr.master_smooth)/32;
+    if(ambr.panic || !song.playing)ambr.master_steps=0;
+    if(ambr.master_steps)ambr.master_smooth+=(desired-ambr.master_smooth)/ambr.master_steps--;
+    else ambr.master_smooth+=(desired-ambr.master_smooth)/32;
     if(desired-ambr.master_smooth<32 && ambr.master_smooth-desired<32) ambr.master_smooth=desired;
     song.master_q12=master_of_pot((uint32_t)(ambr.master_smooth/256));
 }
@@ -2094,6 +2123,10 @@ static void amb_recall_mix(unsigned step)
     unsigned length=(recall_bars-1u)*16u;
     if(step>length)return;
     if(!step){
+        if(ambr.master_steps){
+            amb.master=ambr.master_smooth/256;
+            ambr.master_steps=0;
+        }
         recall_mix.master=amb.master;
         memcpy(recall_mix.anchor,amb.master_anchor,4);
         memcpy(recall_mix.eq,amb.eq,4);
@@ -2191,7 +2224,7 @@ static __attribute__((noinline)) void amb_clock(uint32_t n)
 {
     unsigned k;
     if(ambr.loading)return;
-    for(k=0;k<NTRK;k++)if(ambr.handoff[k]){
+    for(k=0;k<NTRK;k++)if(ambr.tail_left[k]){
         unsigned elapsed,p,q;
         ambr.tail_left[k]=ambr.tail_left[k]>n?ambr.tail_left[k]-n:0;
         if(!ambr.tail_total[k]){ambr.tail_gain[k]=0;continue;}
@@ -2260,6 +2293,7 @@ static __attribute__((noinline)) void amb_control_activity(uint32_t mask)
 /* The release tail can still be playing at the previous song's level. */
 static unsigned amb_live_master(void)
 {
+    if(ambr.master_steps)return ambr.master_smooth/256;
     return ambr.piece_transition?ambr.piece_master:amb.master;
 }
 static void amb_master(int32_t raw,int boot)
@@ -2314,6 +2348,7 @@ static void amb_master(int32_t raw,int boot)
 #if FELUCCA_FLASH
         uint32_t flags=irq_save();
 #endif
+        ambr.master_steps=0;
         amb.master=(uint16_t)level;
         if(ambr.piece_transition)ambr.piece_master=(uint16_t)level;
         if(amb_pending_ready){
@@ -3502,8 +3537,7 @@ static void amb_rec(void)
     if(ambr.local_preset){amb_apply_page_preset();return;}
     if(ambr.reset_pending){
         unsigned k=ambr.edit_layer;
-        ambr.last_edit_route[k]=0;amb_next_link[k]=0;
-        ambr.loading=1;amb_begin_change(k);
+        ambr.loading=1;amb_sound_change(k);
         memcpy(uta_live[k],uta_reset[k],UTA_CAP);
         amb_copy_layer(k,&amb_reset_piece.layer[k],amb_reset_piece.layer_eq[k],amb_reset_piece.grain[k]);
         if(k==2)amb.layer[k].reserved=amb_reset_piece.layer[k].reserved;

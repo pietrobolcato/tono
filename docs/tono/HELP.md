@@ -2,7 +2,7 @@
 
 ## MASTER knob
 
-Turn SELECT on HOME to choose the mix or one layer. MASTER starts from the selected level, so recalling a song with the knob near the top keeps its saved volume. Turn fully down and back up to use the full 0–100% range. Hold HOME while moving MASTER to reposition it silently. During a song change a live mix adjustment takes priority through the handoff. Recalling the saved song again restores its stored level.
+Turn SELECT on HOME to choose the mix or one layer. MASTER starts from the selected level, so recalling a song with the knob near the top keeps its saved volume. Turn fully down and back up to use the full 0–100% range. Hold HOME while moving MASTER to reposition it silently. During Recall with Crossfade, the master level moves toward the new song’s setting over the outgoing tail. Turn MASTER to take over from the level you hear. A live mix adjustment takes priority through the handoff. Recalling the saved song again restores its stored level.
 
 ## AMBO Pad and Drone sounds
 
