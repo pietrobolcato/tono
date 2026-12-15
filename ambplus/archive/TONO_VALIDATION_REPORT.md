@@ -2,17 +2,17 @@
 
 Firmware source `dcc2656d759c263c1eb786bbd0169cf1f48819f6`
 FWSC SHA256 `937933f6b9f5af53c56b7aa005e07a4968230124ee6521c97c61f2649b3e6cd8`
-The package and matching ELF reproduced byte for byte on a second build. Toolchain, emulation and source revisions are in [SOURCES_LOCK.json](../../release/tono-0.10/SOURCES_LOCK.json).
+The package and matching ELF reproduced byte for byte on a second build. Toolchain, emulation and source revisions are in SOURCES_LOCK.json (`release/tono-0.10/SOURCES_LOCK.json`).
 
 ## Tono on the LCD
 
-The film captures the packaged application in the native 240×240 display at 100 ms intervals, through the splash and into HOME. The splash draws the landscape in the existing LCD canvas. Native bitmap checks also exercise the reduced-motion and grayscale boot settings, the final hold and the Tono header across the play and edit views. [Startup film](../../release/tono-0.10/screens/startup.gif) · [HOME in Garden](../../release/tono-0.10/screens/garden.png) · [SOUND on Sunroom Keys](../../release/tono-0.10/screens/sunroom-keys.png)
+The film captures the packaged application in the native 240×240 display at 100 ms intervals, through the splash and into HOME. The splash draws the landscape in the existing LCD canvas. Native bitmap checks also exercise the reduced-motion and grayscale boot settings, the final hold and the Tono header across the play and edit views. Startup film (`release/tono-0.10/screens/startup.gif`) · HOME in Garden (`release/tono-0.10/screens/garden.png`) · SOUND on Sunroom Keys (`release/tono-0.10/screens/sunroom-keys.png`)
 
 ## Six new patches
 
 We selected each patch with the on-screen SOUND selector and played the same C, G and C-major chord on the emulated keyboard. All six delivered nonzero audio with zero full-scale samples. The montage contains nine seconds per patch in the guide’s order. Each excerpt includes a 60 ms fade at the edit and a short gap. The recordings use capture gain. A separate take switches Garden’s Pad, Bells and Bass to Sunroom Keys, Dew Bell and Linden Bass and plays all four tracks together. Separate Puya save and recall processes recovered that combination. Existing Garden patch IDs and factory scene settings were also checked.
 
-[Six-patch audition](../../release/tono-0.10/audio/tono-patches.wav) · [New voices playing Garden](../../release/tono-0.10/audio/sunroom-garden.wav)
+Six-patch audition (`release/tono-0.10/audio/tono-patches.wav`) · New voices playing Garden (`release/tono-0.10/audio/sunroom-garden.wav`)
 
 ## Musical behavior
 
@@ -77,6 +77,6 @@ The Tono host suite passed all 7,388 context-specific knob checks. The native bi
 | RAM code / 25600 | 23504 | +964 |
 | FWSC | 610113 | 0 |
 
-[Listening instructions and rollback](../../release/tono-0.10/MILESTONE_TEST_CARD.md)
+Listening instructions and rollback (`release/tono-0.10/MILESTONE_TEST_CARD.md`)
 
 **FLASH STATUS: NOT AUTHORISED**

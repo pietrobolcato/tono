@@ -2,7 +2,7 @@
 
 Firmware source `fdcf12e3401590d6702283f8b90bd63567d7e393`  
 FWSC SHA256 `ecbb30daf128f2a5808e78a58249f3e01f8a0ed8373f7e2ed7e35eceb5ae2d3f`  
-The package and matching ELF reproduced byte for byte on a second build. Toolchain, emulation and source revisions are in [SOURCES_LOCK.json](../../release/ambplus-0.9-garden/SOURCES_LOCK.json).
+The package and matching ELF reproduced byte for byte on a second build. Toolchain, emulation and source revisions are in SOURCES_LOCK.json (`release/ambplus-0.9-garden/SOURCES_LOCK.json`).
 
 ## Musical behavior
 
@@ -54,6 +54,6 @@ The AMB+ host suite passed. 6796 context-specific knob bindings passed. Native b
 | RAM code / 25600 | 23500 | +960 |
 | FWSC | 610113 | 0 |
 
-[Listening instructions and rollback](../../release/ambplus-0.9-garden/MILESTONE_TEST_CARD.md)
+Listening instructions and rollback (`release/ambplus-0.9-garden/MILESTONE_TEST_CARD.md`)
 
 **FLASH STATUS: NOT AUTHORISED**

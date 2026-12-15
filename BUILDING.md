@@ -1,4 +1,6 @@
-# Building JIANT
+# Build prerequisites for Tono and JIANT
+
+For Tono, install the prerequisites below and follow the [Tono build guide](docs/tono/BUILD.md). The root `./build.sh` defaults to JIANT. Use `./ambplus/build.sh` to build Tono.
 
 The build makes three files in `build/`:
 
@@ -34,7 +36,7 @@ The build makes three files in `build/`:
 
 On Linux x86-64 the toolchain runs natively and Docker is not needed.
 
-## Build
+## Build JIANT
 
 ```
 ./build.sh

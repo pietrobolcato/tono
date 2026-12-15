@@ -1,6 +1,6 @@
 # Build Tono
 
-Follow the toolchain, SDK and platform prerequisites in [BUILDING.md](../../BUILDING.md). Use the pinned toolchain, SDK, Python packages and container in the release's SOURCES_LOCK.json to reproduce a binary. On Apple Silicon, Docker runs the Linux x86-64 toolchain.
+Follow the toolchain, SDK and platform prerequisites in [BUILDING.md](../../BUILDING.md#prerequisites-macos). Use the pinned toolchain, SDK, Python packages and container in the release's SOURCES_LOCK.json to reproduce a binary. On Apple Silicon, Docker runs the Linux x86-64 toolchain.
 
 From the clone root, with Pillow and fontTools installed:
 

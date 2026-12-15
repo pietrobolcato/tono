@@ -13,11 +13,9 @@
 
 ----
 
-**A four-layer ambient instrument for the M-VAVE FM-1.** Four-layer instrument for making music that evolves as you play. Start with a single sound, bring in another, and decide how much of the piece you want to play yourself and how much you want to leave to Tono.
+**A four-layer ambient instrument for the M-VAVE FM-1.** Start with a single sound, bring in another, and decide how much of the piece you want to play yourself and how much you want to leave to Tono.
 
 A bassline can become a drum pattern. A piano phrase can find a different ending each time it comes around. Shape a sound with effects, write your own sequence, or let a favourite combination play for a while and hear where it goes. Each layer has its own voice, effects and sequencer.
-
-In 0.99.8-opt, [Forgotten Memory](ambplus/CONTROLS.md) replaces Throughline. It lets another instrument pick up three notes from the opening, then brings the first players back one at a time. It’s the default on a fresh start and in every factory song. In GLO → Travel, turn SELECT one step left for Long Journeys. Use Orchestra for an eight-bar exchange between Auto players, or choose who answers whom in Reply Links. [0.99.8-opt controls and listening guide](docs/tono/releases/v0.99.8-opt.md)
 
 **[Play Tono in your browser](https://pietrobolcato.github.io/tono/)** · **[Get the firmware for free](https://github.com/pietrobolcato/tono/releases/latest)**
 
@@ -79,6 +77,8 @@ Tono targets the **M-VAVE FM-1**. Release **v0.99.8-opt** recognises two flash c
 
 Tono builds on Juan Jiant’s **JIANT FM**, Leo Kuroshita’s **Felucca** and Charles Vestal’s **fm1-amb**. The firmware is GPL-3.0-only, with separate notices for incorporated code, fonts and recordings. [Licensing and credits](LICENSING.md)
 
-[Build from source](docs/tono/BUILD.md) · [Architecture](docs/tono/ARCHITECTURE.md) · [Release history](docs/tono/releases/)
+[Build from source](docs/tono/BUILD.md) · [Architecture](docs/tono/ARCHITECTURE.md)
 
 If you report an issue, include your Tono version, the steps to reproduce it and whether you were playing on hardware or in the emulator.
+
+[Changelog](CHANGELOG.md)

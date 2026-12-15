@@ -1,7 +1,7 @@
 # FELUCCA TONIC — Auditoría (Fase 0, en curso)
 
 Base: Felucca 1.1.5.1 (`README.md:8`). Este documento junta lo comprobado en el código para
-FELUCCA-TONIC-SPEC.md. Cada dato cita archivo y línea. Los tamaños salen del build real con el toolchain
+[FELUCCA-TONIC-SPEC.md](https://github.com/pietrobolcato/tono/blob/beffdd0b32ffebce1d62fd608ffc653fc7feec82/FELUCCA-TONIC-SPEC.md). Cada dato cita archivo y línea. Los tamaños salen del build real con el toolchain
 de JieLi (sección 2b).
 
 ## 1. Decisiones tomadas
