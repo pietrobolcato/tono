@@ -51,6 +51,31 @@ static void check_travel(void)
     }
 }
 
+/* A recall at equal gain must still start a fresh pickup curve. A mix
+ * move made after queuing takes priority, even on the landing bar. */
+static void check_pickup(void)
+{
+    ambr.view=0;amb_target(0);song.playing=0;
+    amb_factory(AMB_SCENE_LAST_TRAM);
+    amb_master(512,1);amb_master(650,0);amb_master(512,0);
+    assert(amb.master==760 && ambr.gain_target==0);
+    amb_factory(AMB_SCENE_LAST_TRAM);
+    assert(amb.master==760 && ambr.gain_target==255);
+    amb_master(700,0);
+    ambr.slot=0;ambr.overwrite=0;amb_save();assert(amb_occupied(0));
+    unsigned saved=amb.master;
+    assert(amb_recall(0) && amb.master==saved && ambr.gain_target==255);
+    amb_master(704,0);song.playing=1;recall_layers=0;
+    assert(amb_recall(0) && ambr.gain_target==255);
+    amb_master(520,0);
+    unsigned live=amb.master,origin=ambr.pot_origin;
+    assert(live<saved && ambr.gain_target==0);
+    amb_recall_downbeat();
+    assert(amb.master==live && ambr.gain_target==0 && ambr.pot_origin==origin);
+    song.playing=0;
+    assert(amb_recall(0) && amb.master==saved);
+}
+
 static void check_during_recall(void)
 {
     ambr.view=0;amb_target(0);
@@ -93,6 +118,7 @@ int main(void)
     assert(amb.master==1023 && middle==512 && !bottom);
     amb_render(FS/2);assert(song.master_q12==master_of_pot(1023));
     amb_master(5,0);amb_render(FS/2);assert(!song.master_q12);
+    check_pickup();
     check_travel();
     check_during_recall();
     puts("MASTER and 4 layer levels, 1024 starts, both sweep directions, gain and recall PASS");

@@ -1056,7 +1056,6 @@ static void amb_install(const amb_piece_t *p)
     memcpy(uta_live,uta_pending,sizeof uta_live);
     memcpy(uta_reset,uta_pending,sizeof uta_reset);
     amb=*p;
-    ambr.gain_target=255; /* The next turn starts from this song, even at equal gain. */
     memcpy(amb_reset_piece.layer,p->layer,sizeof amb_reset_piece.layer);
     memcpy(amb_reset_piece.layer_eq,p->layer_eq,sizeof amb_reset_piece.layer_eq);
     memcpy(amb_reset_piece.grain,p->grain,sizeof amb_reset_piece.grain);
@@ -1167,7 +1166,7 @@ static void amb_stage_factory(unsigned scene)
 #endif
 static void amb_start_factory(unsigned scene)
 {
-    unsigned i,j;amb_install(&amb_pending);amb_pending_ready=0;
+    unsigned i,j;ambr.gain_target=255;amb_install(&amb_pending);amb_pending_ready=0;
     trk_live=4;song.sel=0;ambr.target=ambr.edit_layer=0;ambr.phase=ambr.step=0;ambr.last_play=0;
     ambr.local_preset=0;ambr.piece_preview=255;ambr.preset_position=(uint8_t)scene;
     for(i=0;i<4;i++)for(j=0;j<4;j++)ambr.macro_smooth[i][j]=64*256;
@@ -2715,6 +2714,9 @@ static int amb_cancel_recall(void)
 }
 static void amb_queue_recall(void)
 {
+    /* Keep knob pickup on the panel thread. A live turn after queuing
+     * can then keep its reference through the change of song. */
+    ambr.gain_target=255;
     recall_bars=recall_layers?(4u<<recall_length):0;
     RING_PUBLISH();amb_pending_ready=1;
     amb_say("RECALL QUEUED TO NEXT BAR");
@@ -2723,7 +2725,7 @@ static int amb_recall(unsigned slot)
 {
     if(!amb_stage_slot(slot))return 0;
     if(song.playing)amb_queue_recall();
-    else {amb_install(&amb_pending);amb_say("RECALLED");}
+    else {ambr.gain_target=255;amb_install(&amb_pending);amb_say("RECALLED");}
     return 1;
 }
 static void amb_target(unsigned target)
