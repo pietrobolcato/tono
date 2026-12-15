@@ -27,7 +27,9 @@ static struct {
     uint8_t stage,next,away,home[3];
     amb_cell_t cell,opening[4];
     uint32_t first[4];
-    uint8_t player,answered,borrowed;
+    uint8_t player,answered,borrowed,back;
+    uint8_t home_trim[4];
+    uint32_t trips;
     uint32_t bar;
 #ifdef REPRISE_PREVIEW
     unsigned answers;
@@ -89,6 +91,15 @@ static unsigned amb_lane_value(unsigned lane,unsigned knob)
     }
     return raw && raw<=120?raw:4;
 }
+static const char *const amb_memory_names[]={"Return","Keep","Roam"};
+static unsigned amb_memory_mode(void){return amb.policy.memory&3;}
+static int amb_roaming(void){return amb_journey_style()==WALK_REPRISE && amb_memory_mode()==MEM_ROAM;}
+/* A manually programmed lane owns that family. The Roam position uses
+ * the six musical stages instead of starting a second timer. */
+static int amb_roam_lane(unsigned lane)
+{
+    return amb_roaming() && !amb_lane_value(lane,0) && !(amb.policy.memory&(4u<<lane));
+}
 static void amb_reset_lanes(void)
 {
     lane_clock[0].armed=lane_clock[1].armed=role_pending=pattern_pending=0;
@@ -114,12 +125,27 @@ static unsigned amb_travel_guard(void)
     }
     return keep|((ambr.evolve_open || ambr.evolve_queued)?1u<<ambr.evolve_layer:0)|amb_sound_locks()|(ambr.view==1?1u<<ambr.edit_layer:0);
 }
-static int amb_endless(void){return (amb_controls.walk[5]&2)!=0;}
+/* The distance switch is only exposed on position-based journeys. */
+static int amb_endless(void){return amb_journey_style()==WALK_REPRISE || (amb_controls.walk[5]&2)!=0;}
 static int amb_vary_patterns(void){return (amb_controls.walk[5]&4)!=0;}
 static void amb_lane_adjust(unsigned lane,unsigned knob,int delta)
 {
     unsigned old=amb_lane_value(lane,knob);
     unsigned unit=amb_lane_value(lane,1);
+    if(amb_roaming()){
+        if(knob && amb_roam_lane(lane))return;
+        if(!knob){
+            /* Off, Roam, then the existing clocked choices. */
+            unsigned bit=4u<<lane;
+            int pos=old?(int)old+1:amb_roam_lane(lane);
+            int next=clamp(pos+delta,0,lane?2:3);
+            if(next==pos)return;
+            if(next)amb.policy.memory&=~bit;
+            else amb.policy.memory|=bit;
+            delta=(next>1?next-1:0)-(int)old;
+            ambr.dirty=1;
+        }
+    }
     if(knob>=2 && unit==LANE_FOLLOW)return;
     unsigned v=knob==1?amb_clock_turn(old,delta,LANE_FOLLOW):knob?(unsigned)clamp((int)old+delta,1,120):(unsigned)clamp((int)old+delta,0,lane?1:2);
     if(v==old)return;
@@ -171,6 +197,7 @@ static const char *amb_landscape_name(int position)
     if(position>=5)return "LIGHT / AIR";
     return position?"CLEAR / WIDE":"ORIGINAL COLOUR";
 }
+static unsigned reprise_pattern(unsigned f,unsigned previous);
 static void amb_travel_rebase(unsigned k);
 #include "amb_throughline.h"
 static void amb_landscape_start(void)
@@ -248,6 +275,7 @@ static void amb_travel_rebase(unsigned k)
     if(amb_journey_style()==WALK_REPRISE){
         reprise.away&=~(1u<<k);travel.pending_layers&=~(1u<<k);
         through_seats[k]=(through_seat_t){0};
+        reprise.home_trim[k]=0;
     }
     travel.stage[k]=amb_travel_stage(k,travel.wanted);
 }
@@ -450,7 +478,16 @@ static int amb_calm_tick(void)
 static void amb_ensemble_downbeat(void)
 {
     if(!amb_walk_value(0))return;
-    if(!amb_calm_tick() && (amb_lane_due(0) || pattern_pending))amb_pattern_tick();
+    int quiet=amb_calm_tick();
+    if(!quiet && (amb_lane_due(0) || pattern_pending))amb_pattern_tick();
+    /* Use the existing guarded role picker at most once on this downbeat.
+     * It shares the Gathering invitation with the normal sound change. */
+    if(!quiet && travel.ready && !travel.paused && amb_notices.travel &&
+       reprise.stage==RP_LIFT && reprise.bar==ambr.step/16 && reprise_roam_role() &&
+       !reprise.borrowed && !amb_tail_any()){
+        lane_clock[1].serial++;
+        amb_change_role();
+    }
     if(amb_lane_due(1) || role_pending){
         if(amb_journey_style()==WALK_REPRISE && (reprise.stage!=RP_LIFT || reprise.borrowed || amb_tail_any()))role_pending|=0x80u;
         else{amb_change_role();role_pending=0;}

@@ -12,10 +12,14 @@ static const char *const AMB_PHRASES[] = {
 static const char *const AMB_INTERPLAY[] = {
     "BLEND", "STAGGER", "ALTERNATE", "COMPLEMENT", "SPARSE TALK", "TIDE TOGETHER", "ORCHESTRA"};
 enum { AMB_ORCHESTRA=6 };
+/* Byte 11 was zero-filled alignment in the song record. Only tagged values
+ * carry a Memory choice. Bits 2 and 3 opt out of the two Roam changes. */
+enum { MEM_RETURN, MEM_KEEP, MEM_ROAM, MEM_TAG=0xa0 };
 typedef struct {
     uint32_t seed;
-    uint8_t active[3], pending[3], variation;
+    uint8_t active[3], pending[3], variation, memory;
 } amb_policy_t;
+_Static_assert(sizeof(amb_policy_t)==12 && __builtin_offsetof(amb_policy_t,memory)==11,"saved policy layout");
 typedef struct { uint8_t enabled, density; } amb_participation_t;
 static uint32_t amb_hash(uint32_t x)
 {
@@ -28,6 +32,7 @@ static void amb_policy_init(amb_policy_t *p, uint32_t seed)
     unsigned i;
     p->seed = seed;
     p->variation = 40;
+    p->memory = MEM_RETURN;
     for (i = 0; i < 3; i++) { p->active[i] = 0; p->pending[i] = 255; }
 }
 static unsigned amb_style_count(unsigned family){return family==1?sizeof AMB_PHRASES/sizeof *AMB_PHRASES:family==0?9u:sizeof AMB_INTERPLAY/sizeof *AMB_INTERPLAY;}

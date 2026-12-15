@@ -1,6 +1,6 @@
 # Groups occupy consecutive entries. Each line is one card.
 [home]
-SELECT picks Master or layer. MASTER reaches 0 to 100%. Hold HOME to reposition it. PRESETS opens songs. In Forgotten Memory turn ALGO right to advance or left to return. NEXT waits for the bar. NOW is playing.
+SELECT picks Master or layer. MASTER reaches 0 to 100%. Hold HOME to reposition it. PRESETS opens songs. In Forgotten Memory turn ALGO right to advance or left to end a visit. Kept sounds stay. NEXT waits for the bar.
 MASTER sets this layer. Fully down then up gives 0 to 100%. Hold HOME to reposition it or use the second knob bank. HOME + REC stops or resumes the layer.
 [ensemble]
 SELECT picks a layer. REC stops or resumes it. EDIT opens Reply Links. Knobs set gains. GEN and FX show one core's time for voices and layer inserts. Shared FX run once for all layers.
@@ -54,7 +54,9 @@ Set how strongly each aspect of the piece drifts. The interval spaces automatic 
 Set the root, available notes and tempo for generated parts. Changing scale replaces the note pool.
 Interplay shows layer density. Orchestra follows playback. K2 changes phrasing on Auto parts. PRESETS offers six setups and four user slots. Choose Counterpoint Auto for a new take. REC applies. HOME cancels.
 Turn SELECT for Dial, Studio Dark or Studio Light. Dial uses dark markings on a light face. Studio themes colour-code layers.
-SELECT picks a journey. Forgotten Memory remembers three notes. Other players can echo them before the opening sounds come back.
+SELECT picks a journey. K1 sets travel distance. K2 sets tail time. K3 chooses the handoff. K4 switches Auto. EDIT opens timing.
+[memory_journey]
+Players can echo three notes. K1 decides who stays on the next return. On HOME turn ALGO right to advance or left to end a visit. Kept sounds stay. EDIT opens timing.
 [masterfx]
 Set the shared room for all reverb sends. Size changes its space and damping softens its tail.
 Set the shared repeats. Time spaces the echoes and feedback determines how long they continue.
@@ -63,8 +65,8 @@ Colour the full mix with filter and saturation. Delay colour and modulation shap
 IN and OUT show peaks before and after limiting. GR shows gain reduction on both channels. Deeper dips mean more reduction.
 [timing]
 Set the unit and shortest and longest wait between moves. Equal limits give a regular pulse. Reach limits each new destination.
-Rotate generator families or choose a whole preset. Follow Travel shares its deadline; a separate clock uses the two limits.
-Replace one eligible layer at a time. Follow Travel shares its deadline; a separate clock uses the two limits.
+In Memory Roam, vary rhythm on return. Rotate changes one family. Preset picks a whole recipe. Off keeps the current pattern.
+In Memory Roam, a role can change on visits 3, 5 and so on. On uses your clock. Off keeps layer types fixed.
 A toast names the calm recipe. Another marks the return. Turn a Generate knob during the break to keep your edit and start a new gap.
 [calm_knobs]
 Choose Off, Bars, Minutes or Hours. Travel Auto must be on. Breaks draw from five quiet arrangements.
@@ -491,21 +493,23 @@ Set the longest wait before another move.
 [farthest_destination]
 Limit the distance to a new destination.
 [enable_this_lane]
-On lets layer types change. Rotate changes one family. Forgotten Memory can restore the groove. Preset picks a whole recipe. Off pauses this lane.
+Off holds this lane. With Memory set to Roam, select Roam here to follow the stages. On, Rotate and Preset use your clock.
 [follow_journey_or_set_interval]
-Follow Travel fires with a travel move. Bars track tempo. Seconds, minutes and hours use elapsed time between MIN and MAX.
+Stages follows Roam. For a clock choose On, Rotate or Preset. Follow Travel shares its timing. Otherwise set MIN and MAX.
 [shortest_interval]
 Set the shortest wait on this lane's clock.
 [longest_interval]
 Set the longest wait on this lane's clock.
 [bounded_or_endless_travel]
-Bounded limits the distance. Endless keeps moving. In Forgotten Memory, turn ALGORITHM on HOME. Right advances a stage. Left brings the opening back.
+Bounded limits the distance. Endless keeps moving. Switch to Forgotten Memory with SELECT for its own memory choices.
 [sound_replacement_time]
 Set the time allowed for the old sound to fade.
 [release_or_crossfade]
 Release waits for the tail. Crossfade overlaps sounds over Tail Time. On Recall, MASTER follows the fade. Turn it to take over.
 [move_while_playing]
 Off pauses travel, pattern and layer changes. On starts a fresh wait. Manual edits and playback continue.
+[travel_memory]
+Return restores sounds. Keep adopts one guest on alternate visits. Roam keeps guests and varies rhythm and roles. Set either lane to Off in Timing to hold it steady.
 [shortest_cycle_in_bars]
 Set the shortest cycle in bars. Raising MIN removes fast sweeps. Equal MIN and MAX give a fixed-length cycle.
 [longest_cycle_in_bars]

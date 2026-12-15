@@ -826,7 +826,10 @@ static void amb_auto_tick(void)
     unsigned now=clock==WALK_BARS?ambr.step:fm1_ms;
     if(auto_walk.armed && (int32_t)(now-auto_walk.due)<0)return;
     unsigned dice=amb_hash(amb.policy.seed+(++auto_walk.serial)*65537u);
-    if(auto_walk.armed){
+    /* With one bar per stage the next deadline can precede the audio
+     * downbeat by one step. Let an already queued manual turn land first. */
+    if(auto_walk.armed && !(amb_journey_style()==WALK_REPRISE &&
+       !amb_notices.travel && reprise.next!=reprise.stage)){
         int delta=amb_auto_move(dice);
         if(delta){
             int before=travel.wanted;
@@ -1162,6 +1165,8 @@ static void amb_stage_factory(unsigned scene)
         return;
     }
     amb_make_scene(&amb_pending,scene);
+    /* Includes the original byte-for-byte Nostalgic New Inn score. */
+    amb_pending.policy.memory=MEM_TAG|MEM_KEEP;
     amb_pending_song.compact=amb_factory_controls;
     if(scene>=AMB_SCENE_BLUE_PLATFORM){
         amb_pending_song.compact.walk[0]=0;
@@ -2771,6 +2776,9 @@ static int amb_stage_slot(unsigned slot)
     int n=amb_read_slot(slot);
     if(!amb_loadable(&amb_pending,n)){amb_say("SLOT UNAVAILABLE");return 0;}
     if(amb_pending.version==1)amb_policy_init(&amb_pending.policy,0x414d4200u);
+    unsigned memory=amb_pending.policy.memory;
+    if(amb_pending.version<5 || (memory&0xf0)!=MEM_TAG || (memory&3)>MEM_ROAM)
+        amb_pending.policy.memory=MEM_RETURN;
     if(amb_pending.version<3){amb_pending.layer[0].reserved=amb_pending.layer[1].reserved=0;}
     if(amb_pending.version<4){memset(amb_pending.layer_eq,0,sizeof amb_pending.layer_eq);amb_pending.release_ms=3000;}
     if(amb_pending.version<5){
@@ -3454,7 +3462,15 @@ static void amb_knob(unsigned knob,int delta)
                 amb_controls.walk[5]^=1;ambr.dirty=1;
             }
             if(knob==1)amb.release_ms=(uint16_t)clamp((int)amb.release_ms+delta*250,250,AMB_MAX_TAIL_MS);
-            if(knob==0 && amb_endless()!=(delta>0)){
+            if(knob==0 && amb_journey_style()==WALK_REPRISE){
+                unsigned mode=clamp((int)amb_memory_mode()+delta,MEM_RETURN,MEM_ROAM);
+                if(mode!=amb_memory_mode()){
+                    amb.policy.memory=MEM_TAG|(amb.policy.memory&12u)|mode;
+                    amb_say(mode==MEM_RETURN?"Bring the instruments back":mode==MEM_KEEP?
+                        "Keep a guest on alternate visits":amb_roam_lane(0)?
+                        "Keep guests and vary the rhythm":"Keep guests / see Timing");
+                }
+            }else if(knob==0 && amb_endless()!=(delta>0)){
                 amb_controls.walk[5]^=2;
                 if(!amb_endless() && travel.ready)amb_landscape_turn(0);
                 ambr.dirty=1;
@@ -4341,7 +4357,10 @@ static const param_desc_t *amb_knob_value(unsigned knob,char *label,char *value)
                 static const char *const labels[]={"ACTIVE","CLOCK","MIN","MAX"};
                 unsigned lane=timing_tab-1,unit=amb_lane_value(lane,1);
                 str_cpy(label,labels[knob],16);
-                if(!knob){
+                if(amb_roam_lane(lane)){
+                    if(!lane && !knob)str_cpy(label,"CHANGE",16);
+                    str_cpy(value,!knob?"Roam":knob==1?"Stages":"-",24);
+                }else if(!knob){
                     unsigned mode=amb_lane_value(lane,0);
                     if(!lane)str_cpy(label,"CHANGE",16);
                     str_cpy(value,!mode?"Off":lane?"On":mode==1?"Rotate":"Preset",24);
@@ -4355,6 +4374,9 @@ static const param_desc_t *amb_knob_value(unsigned knob,char *label,char *value)
             if(!knob){str_cpy(value,amb_walk_clocks[amb_walk_unit()],24);return 0;}
             v=amb_walk_value(knob);
         } else if(ambr.page==6){
+            if(!knob && amb_journey_style()==WALK_REPRISE){
+                str_cpy(label,"MEMORY",16);str_cpy(value,amb_memory_names[amb_memory_mode()],24);return 0;
+            }
             if(!knob){str_cpy(label,"TRAVEL",16);str_cpy(value,amb_endless()?"Endless":"Bounded",24);return 0;}
             if(knob==2){str_cpy(label,"HANDOFF",16);str_cpy(value,amb_crossfade()?"Crossfade":"Release",24);return 0;}
             if(knob==3){str_cpy(label,"AUTO",16);str_cpy(value,amb_walk_value(0)?"On":"Off",24);return 0;}
@@ -4520,7 +4542,7 @@ static unsigned amb_screen_card(const amb_layer_t *l)
         case 3:return H_masterfx+ambr.fx%5;
         case 4:return H_eq+1;
         case 5:return H_global+3;
-        case 6:return H_global+4;
+        case 6:return amb_journey_style()==WALK_REPRISE?H_memory_journey:H_global+4;
         case 7:return H_timing+timing_tab;
         default:return H_global+ambr.page;
         }
@@ -4983,7 +5005,8 @@ static void amb_generate_card(unsigned index)
         amb_text(12,84,pos>7?layers:amb_generate_menu[index].second,AQUEUE,36);
         amb_text(12,99,"Written notes stay in SEQ.",ADIM,36);
         amb_text(12,114,"Forgotten Memory Auto / 4 bars",AINK,35);
-        amb_text(12,129,"Reach 4 / Endless / Crossfade",ADIM,35);
+        amb_text(12,129,"Reach 4 / Crossfade /",ADIM,23);
+        amb_text(145,129,amb_memory_names[amb_memory_mode()],ADIM,9);
     }else{
         amb_text(12,84,factory?amb_generate_menu[index].second:"Keep the sounds in this song.",AINK,36);
         const char *need=v[2]==AMB_ORCHESTRA && melodies<2?"Needs 2 free Auto melodies":
@@ -5475,9 +5498,13 @@ static void amb_draw(void)
             int learned=travel.ready && reprise.cell.count;
             if(!learned && !phase){
                 amb_text(12,105,"Players echo three opening notes.",AINK,36);
-                amb_text(12,121,"The opening sounds return later.",ADIM,36);
+                amb_text(12,121,amb_memory_mode()==MEM_RETURN?"The original sounds return.":
+                    amb_memory_mode()==MEM_KEEP?"A guest stays on alternate visits.":
+                    amb_roam_lane(0)?"Guests stay as the groove evolves.":"Each guest joins the ensemble.",ADIM,36);
             }else{
-                amb_text(12,105,travel.paused?"Turn ALGORITHM on HOME to move.":action[phase],AINK,36);
+                const char *line=action[phase];
+                if(phase==RP_RETURN && amb_memory_mode()!=MEM_RETURN)line="Back to the settled ensemble.";
+                amb_text(12,105,travel.paused?"Turn ALGORITHM on HOME to move.":line,AINK,36);
                 if(learned){
                     amb_text(12,123,"PHRASE",ADIM,8);
                     for(i=0;i<3;i++){
@@ -5499,7 +5526,10 @@ static void amb_draw(void)
             int timing=ambr.page==7;
             amb_text(12,58,timing?"TIMING":"JOURNEY",ADIM,20);
             cv_text(12,77,&AF_M,timing?timing_names[timing_tab]:amb_walk_styles[amb_journey_style()],AINK);
-            if(timing && timing_tab==1){
+            if(timing && timing_tab && amb_roam_lane(timing_tab-1)){
+                amb_text(12,98,timing_tab==1?"Change rhythm on each return.":"A new role can join on visit 3,",ADIM,36);
+                amb_text(12,111,timing_tab==1?"Keep the phrase and interplay.":"then every other visit.",ADIM,36);
+            }else if(timing && timing_tab==1){
                 unsigned mode=amb_lane_value(0,0);
                 if(mode==1){
                     amb_text(12,98,"Each tick advances one setting.",ADIM,40);
@@ -5514,7 +5544,8 @@ static void amb_draw(void)
                 amb_walk_value(1)==amb_walk_value(2)?"Auto / fixed interval":"Auto / random interval";
             if(timing && timing_tab){
                 unsigned lane=timing_tab-1;
-                status=amb_lane_value(lane,1)==LANE_FOLLOW?"Follows Auto Travel":
+                status=amb_roam_lane(lane)?"Follows Forgotten Memory":!amb_lane_value(lane,0)?"Off":
+                    amb_lane_value(lane,1)==LANE_FOLLOW?"Follows Auto Travel":
                     timing_tab==1?(amb_lane_value(0,0)==2?"Random generator preset":"Rotate rhythm, phrase, interplay"):"Change one layer type";
             }
             if(!timing)status=amb_lane_value(1,0)?"Layer types can change":"Layer types stay fixed";

@@ -182,13 +182,19 @@ static int reprise_available(unsigned k)
     return !((amb_travel_guard()|ensemble_stop_mask)&(1u<<k)) && ambr.solo<0 &&
         l->level && !l->base[P_MUTE] && !reprise_tied(k);
 }
-/* Panel clock. One invitation per movement, then a space before the return.
- * A manual left turn calls back the actual opening parts, in staggered time. */
+/* Leave the first two visits to the current players. After that a fresh
+ * role can enter on alternate visits, as in the long listening takes. */
+static int reprise_roam_role(void)
+{
+    return reprise.trips && !(reprise.trips&1) && amb_roam_lane(1);
+}
+/* Panel clock. A left turn ends the current excursion early. */
 static void reprise_plan(int back)
 {
     travel.chapter++;
     unsigned phase=back?RP_RETURN:(reprise.stage+1)%NELEM(reprise_names);
     reprise.next=phase;
+    reprise.back=back;
     travel.pending_layers=0;
     if(phase==RP_RETURN){
         travel.pending_layers=reprise.away;
@@ -196,10 +202,10 @@ static void reprise_plan(int back)
     }
     if(!phase || phase==RP_SPACE)return;
     /* Keep the melodic clock independent of the sound changes. One
-     * automatic guest at Gathering, then restore it at Returning. */
+     * automatic guest at Gathering. K1 decides who stays at Returning. */
     if(amb_notices.travel && amb.policy.active[1]==AMB_COUNTERPOINT &&
        (phase!=RP_LIFT || reprise.away))return;
-    if(phase==RP_LIFT && amb_lane_value(1,0))return;
+    if(phase==RP_LIFT && (amb_lane_value(1,0) || (amb_notices.travel && reprise_roam_role())))return;
     unsigned start=amb_hash(amb.policy.seed+travel.chapter)&3;
     for(unsigned i=0;i<4;i++){
         unsigned k=(start+i)&3;
@@ -212,11 +218,42 @@ static void reprise_plan(int back)
         if(s->next!=l->patch){travel.pending_layers=1u<<k;return;}
     }
 }
+/* Only a completed visit can establish a new home. No retrigger, gain
+ * reset or discarded timbre history when we keep a guest. */
+static void reprise_settle(void)
+{
+    unsigned mode=amb_memory_mode(),trip=reprise.trips++;
+    if(mode==MEM_RETURN)return;
+    if(mode==MEM_ROAM || !(trip&1)){
+        for(unsigned j=0;j<4;j++){
+            unsigned k=(j+travel.chapter)&3,bit=1u<<k;
+            if(!(travel.pending_layers&bit) || !reprise_available(k))continue;
+            travel.origin[k]=amb.layer[k];
+            reprise.home_trim[k]=through_seats[k].trim;
+            reprise.away&=~bit;travel.pending_layers&=~bit;
+            if(mode==MEM_KEEP)break;
+        }
+    }
+    /* Change just the grid. A queued choice, a break or a dedicated
+     * pattern clock wins. Keep the phrase (including Counterpoint) intact. */
+    if(amb_roam_lane(0) && !calm.active && !ambr.generate_queued &&
+       !ambr.gen_edit[0] && amb.policy.pending[0]==255){
+        /* Counterpoint starts with the three auditioned grids. Afterwards
+         * choose by the current phrase, as for other starting arrangements. */
+        static const uint8_t rhythm[]={1,0,3};
+        unsigned old=amb.policy.active[0],next=old;
+        if(amb.policy.active[1]==AMB_COUNTERPOINT && trip<NELEM(rhythm))next=rhythm[trip];
+        if(next==old)next=reprise_pattern(0,old);
+        amb_policy_choose(&amb.policy,0,next,0);
+        amb_auto_event(AUTO_RHYTHM,0,old,next);
+    }
+}
 /* Downbeat, not panel time. Even a very fast clock cannot stack four tails. */
 static void reprise_commit(int playing)
 {
     if(reprise.stage!=reprise.next){
         reprise.stage=reprise.next;
+        if(reprise.stage==RP_RETURN && !reprise.back)reprise_settle();
         if(travel.indicator)travel.turned_ms=fm1_ms;
         reprise.bar=ambr.step>>4;reprise.answered=reprise.borrowed=0;
         ambr.dirty=1;
@@ -237,7 +274,7 @@ static void reprise_commit(int playing)
         unsigned before=l->patch;
         if(home){
             reprise_voice(k,&travel.origin[k]);
-            reprise.away&=~bit;s->trim=0;s->last=l->patch;
+            reprise.away&=~bit;s->trim=reprise.home_trim[k];s->last=l->patch;
         }else{
             if(l->role!=s->from_role || before!=s->from_patch)continue;
             through_handoff(k,s->next);

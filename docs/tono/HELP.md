@@ -46,7 +46,7 @@ The first page explains the screen. Other pages explain the assigned controls, t
 | GLO / Master FX | Shared reverb, delay and tape, motion and warmth |
 | GLO / EQ | Low, middle and high bands and output trim for the master mix |
 | GLO / Theme | Studio Dark, Studio Light and Dial |
-| GLO / Travel | Forgotten Memory is the default for all factory songs. Six marks track the stage. PHRASE shows the remembered notes and REPLY identifies who answers. Turn SELECT left once for Long Journeys. It remembers the opening instruments, passes three notes to an available Auto player and brings the instruments back in turn. Guests take turns and later replies can follow the chord. The layer’s LFOs and effects stay live. With Patterns set to Rotate, Forgotten Memory avoids combining long rests. On HOME turn ALGORITHM right to advance or left to return early. K4 switches Auto on the Travel page. EDIT opens Timing |
+| GLO / Travel | Forgotten Memory is the factory journey. Six marks track the stage. PHRASE shows three remembered notes and REPLY identifies who answers. K1 selects Return, Keep or Roam. K4 switches Auto. EDIT opens Timing. Turn SELECT left once for Long Journeys. |
 | GLO / Travel Timing | Movement clock (up to 512 bars) and reach, pattern and layer-type changes, and Calm breaks. UNIT selects Off, Bars, Minutes or Hours. GAP MIN and GAP MAX set the interval, and STAY sets the duration. Bars reach 512. Toasts mark the start and end of each break |
 | SAVE | SELECT chooses a slot. K1 Position, K2 Letter and K3 Icon edit the label. On a saved slot, turn K4 to Name only to keep the stored music. REC confirms. |
 | Song preview | HANDOFF selects Recall, By layer or Thin & build. LENGTH sets the number of bars for the two gradual handoffs. The mix and tempo settle by the last bar, with harmony changing midway. REC confirms and HOME cancels a queued recall before the first downbeat |
@@ -72,6 +72,20 @@ The numbered knob cards follow the active context. Available cards depend on the
 
 Under **Interplay**, compare the density of the four parts over six bars. Each bright mark represents a beat with at least one attack in the example. Tide Together shows its swell and shared rest. **Orchestra** has a moving eight-bar score. Thick marks show attacks, thin lines show held notes and the white cursor tracks playback. The notes ahead can change. A centred prompt appears when playback is stopped, a change is pending or Orchestra needs two free Auto melodies.
 
+**Forgotten Memory**
+
+On **GLO → Travel**, select **Forgotten Memory**. K1 **Memory** decides what happens at the next natural Returning stage. Changing K1 during a visit leaves the current notes alone. K2 sets Tail time, K3 chooses the handoff and K4 switches Auto on or off.
+
+| Memory | What you hear |
+|---|---|
+| Return | Visiting instruments give their parts back to the settled players. Older saves start here. |
+| Keep | One eligible guest stays on the first completed visit, then every other visit. New songs start here. |
+| Roam | Eligible guests stay. The rhythm can change at each return while Phrase and Interplay continue. During Gathering on the third automatic visit, then every other visit, one free Auto layer can take a new role. |
+
+On HOME, turn **ALGORITHM** right to advance or left to end the visit early. Left sends the current guests back and keeps the changes that have already settled. Recall the song to hear the saved arrangement again.
+
+In **EDIT → Timing**, turn SELECT to **Patterns** or **Layer types**. In Roam each can follow the stages, stay Off or use its own timed setting. To keep the same instruments while the rhythm changes, set Layer types to Off. To keep the rhythm and explore new roles, set Patterns to Off. A timed setting replaces that lane’s stage changes.
+
 **Counterpoint in Generate**
 
 **Try it on The Blue Hour.** On HOME in Garden, turn PRESETS one click right, then SELECT three clicks right. Confirm with REC and start PLAY. Open GLO → GENERATE, turn **PRESETS** one click right and check **Counterpoint Auto**. The preview lists which layers will switch. Press **REC** to apply, or **HOME** to cancel. When playing, the change lands at the next four-bar mark. When stopped it is ready for PLAY.
@@ -93,7 +107,9 @@ The other five presets keep written patterns, sounds and Travel settings. The pr
 
 Counterpoint chooses parts by their musical roles. A bass or drone can anchor the harmony while higher voices pass a short theme back and forth. The sound envelopes, glide, reverb and speeds help shape the writing. The theme can come back before the next one begins. K1 can thin the upper lines, K3 changes who plays together and K4 influences the next theme.
 
-The take starts with Tidal, Counterpoint, Blend and Variation 53. Forgotten Memory starts in Auto with Bars, Min 4, Max 4, Reach 4, Endless and Crossfade. Pattern and layer-type rotation start off. Each stage lasts four bars. The first three stages keep the original sounds. At Gathering, one layer can borrow a sound. Returning brings it home eight bars later. At 60 BPM that means a possible change 48 seconds into the take and a return at 80 seconds. Change the interval in GLO → TRAVEL → EDIT. On HOME, turn ALGORITHM right to advance or left to return. **NEXT** marks a queued change. **NOW** marks the stage you’re hearing.
+The take starts with Tidal, Counterpoint, Blend and Variation 53. It uses Forgotten Memory with Auto on, Crossfade and Movement set to Bars, Min 4, Max 4 and Reach 4. It keeps your K1 Memory choice and clears independent rotation clocks. In Roam the two lanes follow the stages unless you explicitly switched them off. Change the interval in GLO → TRAVEL → EDIT.
+
+At 60 BPM the first three stages give you 48 seconds with the opening instruments. At Gathering one part can borrow a sound. At 80 seconds Return gives the part back, while Keep and Roam can keep that first guest. **NEXT** shows a queued change. **NOW** shows the stage you’re hearing.
 
 To bring back one written part, select its layer on HOME, press SEQ to open Pattern, then press SEQ again for Manual. REC on an Auto Pattern captures new steps. To restore the whole original arrangement, recall the song again. Use SAVE in a different slot to keep both.
 

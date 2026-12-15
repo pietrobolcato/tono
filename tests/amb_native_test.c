@@ -217,7 +217,11 @@ int AMB_MAIN(int argc,char **argv)
         assert(i<AMB_SCENE_COUNT);turn(EN_PRESET,1);
     }
     press(B_REC);
-    assert(st_crc32(&amb,sizeof amb)==0x99937c93u);
+    /* Nostalgic New Inn keeps its exact score. Compare against the original
+     * payload with the old, unused alignment byte set back to zero. */
+    assert(amb.policy.memory==(MEM_TAG|MEM_KEEP));
+    before=amb;before.policy.memory=0;
+    assert(st_crc32(&before,sizeof before)==0x99937c93u);
     for(scene=0;scene<NELEM(AMB_SCENE);scene++) {
         energy=0;amb_fixture_scene(scene);amb.master=650;assert(amb_valid(&amb));seq_start();
         for(i=0;i<FS*12u/CTL;i++) {mix_block(out,CTL);amb_output(out,CTL);for(k=0;k<CTL*2;k++) {assert(out[k]>=-30000 && out[k]<=30000);energy+=(int64_t)out[k]*out[k];}}
