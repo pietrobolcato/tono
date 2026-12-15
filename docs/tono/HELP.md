@@ -46,8 +46,8 @@ The first page explains the screen. Other pages explain the assigned controls, t
 | GLO / Master FX | Shared reverb, delay and tape, motion and warmth |
 | GLO / EQ | Low, middle and high bands and output trim for the master mix |
 | GLO / Theme | Studio Dark, Studio Light and Dial |
-| GLO / Travel | Forgotten Memory is the factory journey. Six marks track the stage. PHRASE shows three remembered notes and REPLY identifies who answers. K1 selects Return, Keep or Roam. K4 switches Auto. EDIT opens Timing. Turn SELECT left once for Long Journeys. |
-| GLO / Travel Timing | Movement clock (up to 512 bars) and reach, pattern and layer-type changes, and Calm breaks. UNIT selects Off, Bars, Minutes or Hours. GAP MIN and GAP MAX set the interval, and STAY sets the duration. Bars reach 512. Toasts mark the start and end of each break |
+| GLO / Travel | K1 Pace, K2 Change, K3 Memory and K4 Auto. EDIT opens Timing. |
+| GLO / Travel Timing | Turn SELECT for Movement, Patterns, Layer types, Calm breaks and Handoffs. EDIT returns. |
 | SAVE | SELECT chooses a slot. K1 Position, K2 Letter and K3 Icon edit the label. On a saved slot, turn K4 to Name only to keep the stored music. REC confirms. |
 | Song preview | HANDOFF selects Recall, By layer or Thin & build. LENGTH sets the number of bars for the two gradual handoffs. The mix and tempo settle by the last bar, with harmony changing midway. REC confirms and HOME cancels a queued recall before the first downbeat |
 | Preset and Generate dialogs | Browse, apply or store a page preset or Generate recipe |
@@ -56,7 +56,7 @@ The first page explains the screen. Other pages explain the assigned controls, t
 
 **Browsing sounds and songs.** On EDIT → SOUND, turn ALGORITHM to move through the selected role’s sounds. The accent label names the proposed sound’s group. On Pad, Uta Choir, Veiled Mezzo and Open Aria are together under VOICE. Auto is the last sound choice. From HOME, turn PRESETS through AMBIENT, ACOUSTIC, PULSE, CINEMATIC, SOLAR, DREAM, AMBO, VOICE and occupied SAVED slots. Turn SELECT in either picker to preview the first item of the next or previous group. In SAVED it lands on the lowest occupied, readable slot. On HOME, turn PRESETS to open the song picker first. REC applies the sound or recalls the song using the displayed handoff. HOME cancels the preview.
 
-**SOLAR and DREAM factory songs.** From Garden on HOME, turn PRESETS one click clockwise, then turn SELECT three clicks clockwise to **The Blue Hour**. Use PRESETS to browse 13 songs in SOLAR or turn SELECT one more click to find 5 songs in DREAM. REC recalls the displayed song and HOME cancels. Each song has four editable Pad layers with written patterns. Travel Auto and melody evolution start off so the four parts repeat as arranged. To change one, select that layer and open EDIT → PATTERN. EDIT opens Evolve melody. SEQ switches to Auto. The earlier Solar A and Solar B pair stays together in CINEMATIC.
+**SOLAR and DREAM factory songs.** From Garden on HOME, turn PRESETS one click clockwise, then turn SELECT three clicks clockwise to **The Blue Hour**. Use PRESETS to browse 13 songs in SOLAR or turn SELECT one more click to find 5 songs in DREAM. REC recalls the displayed song and HOME cancels. Each song has four editable Pad layers with written patterns. They begin with the written score. With Auto on, Written defaults to Evolve in these two banks, so free parts can later join Counterpoint. To hear the original arrangement throughout, turn K4 off on GLO → Travel before PLAY. To keep the notes while the mix evolves, choose EDIT → Handoffs → Written Keep. To change one, select that layer and open EDIT → PATTERN. EDIT opens Evolve melody. SEQ switches to Auto. The earlier Solar A and Solar B pair stays together in CINEMATIC.
 
 **AMBO factory songs.** From HOME, turn PRESETS through the groups. PULSE includes The Blue Platform, Copper Dial and Last Bus East. VOICE includes Ame no Oto and Yoru ga Akeru. AMBO includes Lamps on the Water, Rain on Glass and Low Tide Glass. Press REC to recall and PLAY to start. These eight songs start from their listening takes’ seeds. The Blue Platform, Ame no Oto and Copper Dial start with a manual melody on layer 1. Yoru ga Akeru has one on layer 4. Each opens in Drift at one note every two loops. In Rain on Glass, RAIN drifts every 16 loops and PRIS every four, while H174 and DEEP play in Auto. In Low Tide Glass, all four parts drift within D minor pentatonic. Adjust Drift under EDIT → PATTERN → Evolve. On the Uta Choir layer of Ame no Oto or Yoru ga Akeru, open EDIT → SOUND → EDIT to read or change the sung phrase. Edits can be saved to a user slot.
 
@@ -72,23 +72,34 @@ The numbered knob cards follow the active context. Available cards depend on the
 
 Under **Interplay**, compare the density of the four parts over six bars. Each bright mark represents a beat with at least one attack in the example. Tide Together shows its swell and shared rest. **Orchestra** has a moving eight-bar score. Thick marks show attacks, thin lines show held notes and the white cursor tracks playback. The notes ahead can change. A centred prompt appears when playback is stopped, a change is pending or Orchestra needs two free Auto melodies.
 
-**Forgotten Memory**
+**Automatic travel**
 
-On **GLO → Travel**, select **Forgotten Memory**. K1 **Memory** decides what happens at the next natural Returning stage. Changing K1 during a visit leaves the current notes alone. K2 sets Tail time, K3 chooses the handoff and K4 switches Auto on or off.
+Start PLAY and open **GLO → Travel**. One journey shapes the colour, harmony and activity of the music over several scenes. A scene can introduce Counterpoint, move a melody to a new sound or leave the players alone. The opening instruments can all give way over time. You can hear a familiar phrase again on a different instrument without restarting the song.
 
-| Memory | What you hear |
+| Control | What you hear |
 |---|---|
-| Return | Visiting instruments give their parts back to the settled players. Older saves start here. |
-| Keep | One eligible guest stays on the first completed visit, then every other visit. New songs start here. |
-| Roam | Eligible guests stay. The rhythm can change at each return while Phrase and Interplay continue. During Gathering on the third automatic visit, then every other visit, one free Auto layer can take a new role. |
+| K1 Pace | Slow waits 16–32 bars between decisions, Steady 8–16, Moving 4–8 and Fast 2–4. Instrument changes usually take several decisions. EDIT lets you set a custom interval. |
+| K2 Change | Subtle moves colour and harmony. Gentle adds occasional new sounds. Wide lets the journey change patterns and roles too. Endless moves through more sounds. |
+| K3 Memory | Higher values favour earlier phrases and instruments. Zero skips automatic recollections. The percentage sets the strength of this preference. |
+| K4 Auto | Off pauses the journey while the song plays. On starts a fresh wait. On HOME you can also hold HOME and tap GLO. |
 
-On HOME, turn **ALGORITHM** right to advance or left to end the visit early. Left sends the current guests back and keeps the changes that have already settled. Recall the song to hear the saved arrangement again.
+Try **Steady / Wide / 55% / On** for a long set. To hear changes sooner try **Fast / Endless**. On HOME turn **ALGORITHM** right to develop the music, left to revisit a recent idea. Both directions work with Auto off. During playback NEXT marks a pending change and NOW shows what has landed. To return to the starting arrangement recall the song.
 
-In **EDIT → Timing**, turn SELECT to **Patterns** or **Layer types**. In Roam each can follow the stages, stay Off or use its own timed setting. To keep the same instruments while the rhythm changes, set Layer types to Off. To keep the rhythm and explore new roles, set Patterns to Off. A timed setting replaces that lane’s stage changes.
+Press **EDIT** on Travel and turn **SELECT** through five Timing pages. EDIT returns to Travel. SEL continues to Harmony. Hold HOME and tap EDIT for the manual.
+
+- **Movement** sets a custom interval in Bars (up to 512), Seconds, Minutes or Hours (up to 120). Set Min and Max equal for a fixed wait. Change mirrors K2 on Travel.
+- **Patterns** on Journey lets the music move into and out of Counterpoint when at least two suitable parts are available. Off holds the pattern settings. Rotate changes one family at a time and Preset uses a whole recipe on the chosen clock.
+- **Layer types** on Journey lets a single free part change role in some scenes. Off keeps each role. On gives role changes a separate clock. Both Journey lanes act at Wide or Endless.
+- **Calm breaks** can call a quiet pattern for a while. Set the unit, shortest and longest gaps and stay length. Off skips these scheduled breaks.
+- **Handoffs** sets tail time, Crossfade or Release and how to treat written steps. Written **Keep** protects manual parts. **Evolve** lets eligible written parts join Counterpoint at a later scene. Manual arps and melodies already evolving stay under their own controls. Taking a part back to Manual in SEQ keeps it yours for this session.
+
+Sound locks, sung parts, personal samples and modulation tied to a particular engine can keep an instrument in place. A change of sound carries the layer’s effects and modulation along. To keep a moment, choose **SAVE → an unused slot → REC**. Stop playback to finish a queued write. Recalling that song begins a fresh journey from the captured arrangement. The history of past phrases and the exact playback position start afresh.
+
+Earlier saved songs use this same journey with their saved Auto switch and timing. Written parts in older saves start on Keep. Choose Evolve on Handoffs if you want them to join in.
 
 **Counterpoint in Generate**
 
-**Try it on The Blue Hour.** On HOME in Garden, turn PRESETS one click right, then SELECT three clicks right. Confirm with REC and start PLAY. Open GLO → GENERATE, turn **PRESETS** one click right and check **Counterpoint Auto**. The coloured numbers beside **Switch to Auto** show which layers will switch. Their written notes stay in SEQ. **Already on Auto** means the indicated layers get a fresh melody without switching source. The header shows when the take begins. The Travel section shows whether Auto turns on or stays on, how often it moves and what your Memory choice keeps. Press **REC** to apply, or **HOME** to cancel. When playing, the change lands at the next four-bar mark. When stopped it is ready for PLAY.
+**Try it on The Blue Hour.** On HOME in Garden, turn PRESETS one click right, then SELECT three clicks right. Confirm with REC and start PLAY. Open GLO → GENERATE, turn **PRESETS** one click right and check **Counterpoint Auto**. The coloured numbers beside **Switch to Auto** show which layers will switch. Their written notes stay in SEQ. **Already on Auto** means the indicated layers get a fresh melody without switching source. The header shows when the take begins. The card shows whether Auto turns on, the handoff and how much can change. Press **REC** to apply, or **HOME** to cancel. When playing, the change lands at the next four-bar mark. When stopped it is ready for PLAY.
 
 **K2 → Counterpoint** changes only the phrase played by eligible Auto layers. It keeps your rhythm, interplay, variation, layer sources and Travel settings. On an entirely written song like Moon, use the preset below to hear a new take.
 
@@ -96,7 +107,7 @@ In **EDIT → Timing**, turn SELECT to **Patterns** or **Layer types**. In Roam 
 
 | Generate preset | What you’ll hear |
 |---|---|
-| Counterpoint Auto | Pitched parts pass a new theme between them. Forgotten Memory starts automatically. |
+| Counterpoint Auto | Pitched parts trade a theme. Auto starts with your current pace and memory. |
 | Garden Original | Independent loops drift in and out of step. |
 | Sparse Echo | A short motif returns with space between notes. |
 | Acid Hocket | Short, accented runs and slides on Auto bass or lead. |
@@ -107,11 +118,9 @@ The other five presets keep written patterns, sounds and Travel settings. The pr
 
 Counterpoint chooses parts by their musical roles. A bass or drone can anchor the harmony while higher voices pass a short theme back and forth. The sound envelopes, glide, reverb and speeds help shape the writing. The theme can come back before the next one begins. K1 can thin the upper lines, K3 changes who plays together and K4 influences the next theme.
 
-**To let all four sounds change**, wait until the take begins, then go to **GLO → Travel** and turn **SELECT** one click right to **New Chapters**. Leave Auto on. Each four steps of travel can change one unlocked sound. The Counterpoint phrase continues. Leave Patterns and Layer types off to keep the Generate settings and instrument types. In Forgotten Memory, even Roam protects the two supporting parts shown in the preview. On Ochre, L1 and L2 can play new notes while keeping their Velvet Saw sound. Fast repeating parts can also keep their sounds.
+**For an immediate take**, choose the Counterpoint Auto preset. It sets Tidal, Counterpoint, Blend and Variation 53, brings in eligible pitched parts and turns on Travel Auto. Your Pace, Change, Memory and Timing choices stay in place. This explicit take can bring in written parts even with Written set to Keep. The original notes stay in SEQ.
 
-The take starts with Tidal, Counterpoint, Blend and Variation 53. It uses Forgotten Memory with Auto on, Crossfade and Movement set to Bars, Min 4, Max 4 and Reach 4. It keeps your K1 Memory choice and clears independent rotation clocks. In Roam the two lanes follow the stages unless you explicitly switched them off. Change the interval in GLO → TRAVEL → EDIT.
-
-At 60 BPM the first three stages give you 48 seconds with the opening instruments. At Gathering one part can borrow a sound. At 80 seconds Return gives the part back, while Keep and Roam can keep that first guest. **NEXT** shows a queued change. **NOW** shows the stage you’re hearing.
+**For a gradual change**, leave Patterns on Journey and set Change to Wide or Endless. A Counterpoint passage can enter and leave as the music develops. Set Written to Evolve for eligible written parts. For a fixed Counterpoint phrase on existing Auto parts, turn K2 in Generate to Counterpoint and switch Patterns to Off. Leave Layer types off too if you want the same roles throughout.
 
 To bring back one written part, select its layer on HOME, press SEQ to open Pattern, then press SEQ again for Manual. REC on an Auto Pattern captures new steps. To restore the whole original arrangement, recall the song again. Use SAVE in a different slot to keep both.
 

@@ -222,11 +222,15 @@ static int cp_event(int k,unsigned step){
  * source changes, not when a guest briefly replaces a sound. */
 static void cp_tick(unsigned step)
 {
-    if(amb.policy.active[1]!=AMB_COUNTERPOINT){cp.length=0;return;}
+    if(amb.policy.active[1]!=AMB_COUNTERPOINT){
+        if(travel.ready && journey.depart && step-journey.depart<48 && !recall_bar)return;
+        journey.depart=0;cp.length=0;return;
+    }
+    journey.depart=0;
     int reset=!step || !cp.length || cp.source!=amb.policy.seed || cp.key!=amb.key || cp.pool!=amb_pool();
     for(unsigned k=0;k<4;k++)reset|=cp.speed[k]!=amb.layer[k].speed || cp.role[k]!=amb.layer[k].role;
     if(reset)cp_begin();
-    int memory=travel.ready && amb_journey_style()==WALK_REPRISE;
+    int memory=travel.ready;
     cp.stage=memory?reprise.stage:RP_HOME;
     unsigned cycle=memory?travel.chapter/6:step/384;
     if(cp.epoch!=cycle)cp_cell(cycle);
@@ -240,29 +244,18 @@ static int cp_eligible(unsigned k)
 {
     return cp_line(k) && amb_play_mode(k)!=AMB_ARP && (amb.layer[k].generated || !amb_controls.manual_arp[k].enabled);
 }
-static unsigned cp_keep(void)
-{
-    unsigned mask=0;
-    for(unsigned k=0;k<4;k++)if(!cp.length || cp.seat[k]<2 || cp_rank(k)==5 || amb.layer[k].speed<2)
-        mask|=1u<<k;
-    return mask;
-}
-/* Preserve instruments, gate tails and transport. Build the next travel
- * map on the panel tick outside the audio interrupt. */
-static void cp_start(unsigned seed)
+/* The explicit preset takes a new seed. Organic entries keep the
+ * existing transport, memory archive, user clocks and timbral motion. */
+static void cp_enter(unsigned mask)
 {
     unsigned written=0;
-    for(unsigned k=0;k<4;k++)if(cp_eligible(k)){
+    for(unsigned k=0;k<4;k++)if(mask&(1u<<k)){
         if(!amb.layer[k].generated){
             written|=1u<<k;
             amb_source_change(k,1);
         }
         garden_cancel(k);
     }
-    amb.policy.seed=seed;
-    memcpy(amb_controls.walk,(const uint8_t[]){WALK_BARS,4,4,4,WALK_REPRISE,2},6);
-    amb_reset_lanes();amb_auto_reset();memset(&travel,0,sizeof travel);
-    reprise.stage=reprise.next=RP_HOME;reprise.bar=ambr.step/16;
     cp_begin();
     if(song.playing && ambr.last_play){
         cp.entered=ambr.step;
@@ -272,6 +265,50 @@ static void cp_start(unsigned seed)
             else if(fm1_ms-zen_event[k].ms<1500u)cp.anchor[k]=zen_event[k].note;
         }
     }
+}
+static void cp_start(unsigned seed)
+{
+    unsigned mask=0;
+    for(unsigned k=0;k<4;k++)if(cp_eligible(k))mask|=1u<<k;
+    amb.policy.seed=seed;
+    amb_walk_clock(amb_walk_unit(),1);
+    amb_reset_lanes();amb_auto_reset();memset(&travel,0,sizeof travel);
+    reprise.stage=reprise.next=RP_HOME;reprise.bar=ambr.step/16;
+    cp_enter(mask);
+}
+static void journey_scene(void)
+{
+    unsigned mask=0,written=0;
+    for(unsigned k=0;k<4;k++){
+        if(!cp_eligible(k) || !amb_chair_on(k) || amb_controls.reply[k] ||
+           (amb_travel_guard()&(1u<<k)))continue;
+        if(!amb.layer[k].generated){
+            if(!(amb_controls.walk[5]&2) || !(journey.written&(1u<<k)) ||
+               (amb_controls.melody[k]&3))continue;
+            written|=1u<<k;
+        }
+        mask|=1u<<k;
+    }
+    unsigned d=amb_hash(journey.seed+travel.chapter*337u);
+    unsigned f=(d>>8)%3;
+    int cp_now=amb.policy.active[1]==AMB_COUNTERPOINT;
+    /* Let an established groove run between composed passages. */
+    int enter=(mask&(mask-1)) && (written || (!cp_now && (d%5)<(journey.energy>1?2u:3u)));
+    if(enter || cp_now)f=1;
+    unsigned old=amb.policy.active[f];
+    if(amb.policy.pending[f]!=255 || ambr.solo>=0)return;
+    unsigned next=enter?AMB_COUNTERPOINT:reprise_pattern(f,old);
+    if(cp_now && !enter){
+        /* Write around the last sustained bass. Lead, inner voice and
+         * pedal hand back to the ordinary sequencer a bar apart. */
+        journey.depart=ambr.step;
+        if(next==AMB_LOCKED || next==AMB_MARKOV || next==4)next=journey.energy>0?2:0;
+    }
+    /* Avoid a shared hole when call/answer meets a sparse clock. */
+    if(f==1 && next==4 && amb.policy.active[0]!=5)next=AMB_DRIFT;
+    amb_policy_choose(&amb.policy,f,next,0);
+    if(enter)cp_enter(mask);
+    if(next!=old)amb_auto_event(AUTO_RHYTHM+f,0,old,next);
 }
 static int cp_note(const amb_policy_t *policy,unsigned k,unsigned step,unsigned mask)
 {
@@ -324,7 +361,7 @@ static void cp_emit(unsigned k,unsigned step,unsigned speed,unsigned mask)
     if(!fast && amb_carry_note(k,n,gate))return;
     /* Dense acoustic arrangements can still have eight active releases.
      * Leave a weak-beat rest in a secondary line before stealing a tail. */
-    if(cp.mixed && cp.seat[k]>=2 && (step&7) && voice_budget_used(&trk[k])>=voice_cap())return;
+    if(cp.seat[k]>=2 && (step&7) && voice_budget_used(&trk[k])>=voice_cap())return;
     unsigned seat=cp.seat[k];
     int vel=seat==0?99:seat==1?92:fast?66:cp.stage==RP_ANSWER?(seat==2?93:72):seat==3?84:87;
     if(cp.mixed && amb.layer[k].role==2)vel=vel*3/4;

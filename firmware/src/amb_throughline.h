@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* Forgotten Memory uses Throughline’s measured patch colours and level calibration. */
+/* Journey uses Throughline’s measured patch colours and level calibration. */
 #include "amb_through_levels.h"
 /* The extended pad/drone slots follow these measured factory banks. */
 _Static_assert(NELEM(through_level_0)==NELEM(amb_pad_patches) && NELEM(through_colour_0)==NELEM(through_level_0), "pad calibration");
@@ -22,7 +22,7 @@ static through_seat_t through_seats[4];
 static int through_register(const amb_layer_t *l,int *onsets,int *span)
 {
     int count=0,sum=0,low=128,high=0;
-    if(!l->generated)for(unsigned i=0;i<16;i++)if(l->notes[i]){
+    if(!l->generated || amb.policy.active[1]==AMB_COUNTERPOINT)for(unsigned i=0;i<16;i++)if(l->notes[i]){
         int n=l->notes[i];count++;sum+=n;
         if(n<low)low=n;
         if(n>high)high=n;
@@ -49,7 +49,7 @@ static __attribute__((noinline,minsize)) int through_choose(unsigned k,int direc
     int bed=role==1 || (role==0 && (count?count<=2 && span<=5 && reg<54:l->mode==3 || seat->attack>=64));
     int melody=(role==0 || role==7 || role==2) && !bed;
     int target=bed?(seat->attack+180)/3:melody?clamp(seat->attack,2,35):seat->attack;
-    int colour=clamp(seat->colour+direction*8-(bed && reg<54?14:0),20,108);
+    int colour=clamp(seat->colour+direction*8+travel.colour/3-(bed && reg<54?14:0),20,108);
     unsigned measured=role==5?22:bank;
     int registers[4],vocals=0;
     for(unsigned j=0;j<4;j++){int onsets,width;const amb_layer_t *other=&amb.layer[j];
@@ -95,6 +95,8 @@ static __attribute__((noinline,minsize)) int through_choose(unsigned k,int direc
             if(r->color>88 && r->release>80)score-=30;
         }
         if(melody && attack>54)score-=100;
+        if(bed && (r->engine==ENGI_AMB_SAMPLE || r->release<30))score-=90;
+        if(reg<49 && role!=3 && (attack<12 || r->color>82))score-=75;
         if(bed && attack<38)score-=100;
         if(solo){
             /* Bow, breath, electric keys and warm sustained colours. */
@@ -112,7 +114,16 @@ static __attribute__((noinline,minsize)) int through_choose(unsigned k,int direc
         }
         for(unsigned j=0;j<NELEM(seat->recent) && j<seat->count;j++)
             if(seat->recent[j]==n)score-=175-22*(int)j;
-        unsigned h=amb_hash(amb.policy.seed+chapter*1153u+k*281u+n*37u);
+        /* During a movement favour a related family of colours. A sound
+         * that just left a different layer still counts as recent. */
+        if(travel.ready && !solo && role!=4 && role!=5){
+            if(journey.palette==1 && r->engine==ENGI_AMB_A22)score+=44;
+            if(journey.palette==2 && r->engine==ENGI_AMB_SAMPLE)score+=30;
+            if(journey.palette==3 && r->engine!=ENGI_AMB_SAMPLE && r->color<77)score+=40;
+            for(unsigned i=0;i<NELEM(journey.heard);i++)
+                if(journey.heard[i]==1+role*256+n){score-=94-7*(int)i;break;}
+        }
+        unsigned h=amb_hash((travel.ready?journey.seed:amb.policy.seed)+chapter*1153u+k*281u+n*37u);
         score+=(int)(h%(seat->count<2?54u:92u));
         if(score>best){best=score;choice=n;}
     }
@@ -135,6 +146,10 @@ static int reprise_tied(unsigned k)
 static void reprise_voice(unsigned k,const amb_layer_t *v)
 {
     amb_layer_t *l=&amb.layer[k];
+    if(travel.ready){
+        for(unsigned i=NELEM(journey.heard)-1;i;i--)journey.heard[i]=journey.heard[i-1];
+        journey.heard[0]=1+l->role*256+l->patch;
+    }
     amb_sound_change(k);
     if(l->role!=v->role){l->role=v->role;l->mode=v->mode;l->density=v->density;}
     l->patch=v->patch;l->engine=v->engine;
@@ -182,83 +197,98 @@ static int reprise_available(unsigned k)
     return !((amb_travel_guard()|ensemble_stop_mask)&(1u<<k)) && ambr.solo<0 &&
         l->level && !l->base[P_MUTE] && !reprise_tied(k);
 }
-/* Leave the first two visits to the current players. After that a fresh
- * role can enter on alternate visits, as in the long listening takes. */
-static int reprise_roam_role(void)
-{
-    return reprise.trips && !(reprise.trips&1) && amb_roam_lane(1);
-}
-/* Panel clock. A left turn ends the current excursion early. */
+/* Slow changes in colour and activity outlive several scenes. Scene
+ * changes leave the instruments alone. A single protected downbeat can
+ * delay or skip a change, never cause a flurry of catch-up changes. */
 static void reprise_plan(int back)
 {
-    travel.chapter++;
-    unsigned phase=back?RP_RETURN:(reprise.stage+1)%NELEM(reprise_names);
-    reprise.next=phase;
+    unsigned n=++travel.chapter,d=amb_hash(journey.seed+n*1153u);
+    unsigned change=amb_change(),auto_turn=amb_notices.travel;
+    int range=3+3*change;
+    if(n>=journey.movement){
+        journey.light=(int)(d%25)-12;
+        journey.energy=(int)((d>>8)%9)-4;
+        journey.palette=(journey.palette+1+((d>>13)%3))&3;
+        journey.movement=n+24+((d>>16)%33);
+    }
+    int toward=clamp(journey.light,-range,range)-travel.wanted;
+    travel.direction=toward<0?-1:toward>0?1:(d&1?1:-1);
+    travel.wanted=clamp(travel.wanted+travel.direction*(change>1?2:1),-range,range);
+    unsigned phase=1+(d>>12)%4;
+    if(phase==RP_SPACE && ((d&3) || journey.energy>1))phase=RP_ANSWER;
+    if(phase==RP_LIFT && journey.energy< -1)phase=RP_CALL;
+    if(phase==reprise.stage)phase=phase==RP_CALL?RP_LIFT:RP_CALL;
+    unsigned echo=auto_turn && journey.count && n-journey.echo>=3 &&
+        (d>>17)%100<amb_memory_amount()/3;
+    reprise.next=back || echo?RP_RETURN:phase;
     reprise.back=back;
-    travel.pending_layers=0;
-    if(phase==RP_RETURN){
-        travel.pending_layers=reprise.away;
+    travel.pending_layers=journey.role_due=0;
+    if(auto_turn && (journey.scene_pending || calm.active || journey.depart))return;
+    if(!back && !echo && auto_turn && n>=journey.scene && change>=2 && amb_roam_lane(0)){
+        journey.scene_pending=1;
+        journey.scene=n+6+((d>>9)%6);
         return;
     }
-    if(!phase || phase==RP_SPACE)return;
-    /* Keep the melodic clock independent of the sound changes. One
-     * automatic guest at Gathering. K1 decides who stays at Returning. */
-    if(amb_notices.travel && amb.policy.active[1]==AMB_COUNTERPOINT &&
-       (phase!=RP_LIFT || reprise.away))return;
-    if(phase==RP_LIFT && (amb_lane_value(1,0) || (amb_notices.travel && reprise_roam_role())))return;
-    unsigned start=amb_hash(amb.policy.seed+travel.chapter)&3;
+    /* Leave the opening intact even at the fastest pace. */
+    if(!back && auto_turn && (!change ||
+       n-journey.swap<(change==1?8u:change==2?4u:3u) || (ambr.step>>4)<12))return;
+    if(!back && auto_turn && !echo && change>=2 && amb_roam_lane(1) &&
+       n-journey.role>=(change==2?18u:10u) && phase==RP_LIFT){
+        journey.role_due=1;return;
+    }
+    if(!back && !echo && auto_turn && phase==RP_SPACE)return;
+    /* The oldest free player gets priority. A backwards turn prefers
+     * the most recent swap. Remember its actual edited timbre. */
+    unsigned best=4,rank=0;
     for(unsigned i=0;i<4;i++){
-        unsigned k=(start+i)&3;
-        const amb_layer_t *l=&amb.layer[k];
-        if((reprise.away&(1u<<k)) || !reprise_available(k) || l->role==6 || l->role==3 || l->role==4 ||
+        unsigned k=(i+d)&3;
+        const amb_layer_t *l=amb.layer+k;
+        if(!reprise_available(k) || !l->generated || l->role==6 ||
            amb_uta(l) || amb_opera(l) || (l->role==5 && l->patch>=22))continue;
-        through_seat_t *s=&through_seats[k];
-        s->from_role=l->role;s->from_patch=l->patch;
-        s->next=through_sound(k,travel.direction,travel.chapter);
-        if(s->next!=l->patch){travel.pending_layers=1u<<k;return;}
+        if(back && !(reprise.away&(1u<<k)))continue;
+        unsigned score=back?journey.last[k]:n-journey.last[k];
+        if(best==4 || score>rank){rank=score;best=k;}
+    }
+    if(best==4)return;
+    unsigned k=best,bit=1u<<k;
+    const amb_layer_t *l=amb.layer+k;
+    through_seat_t *s=&through_seats[k];
+    s->from_role=l->role;s->from_patch=l->patch;
+    if(back || (echo && (d&4) && (reprise.away&bit))){
+        reprise.back=1;travel.pending_layers=bit;
+    }else if(!echo){
+        s->next=through_sound(k,travel.direction,n);
+        if(s->next!=l->patch)travel.pending_layers=bit;
+        else journey.last[k]=n;
     }
 }
-/* Only a completed visit can establish a new home. No retrigger, gain
- * reset or discarded timbre history when we keep a guest. */
-static void reprise_settle(void)
-{
-    unsigned mode=amb_memory_mode(),trip=reprise.trips++;
-    if(mode==MEM_RETURN)return;
-    if(mode==MEM_ROAM || !(trip&1)){
-        for(unsigned j=0;j<4;j++){
-            unsigned k=(j+travel.chapter)&3,bit=1u<<k;
-            if(!(travel.pending_layers&bit) || !reprise_available(k))continue;
-            travel.origin[k]=amb.layer[k];
-            reprise.home_trim[k]=through_seats[k].trim;
-            reprise.away&=~bit;travel.pending_layers&=~bit;
-            if(mode==MEM_KEEP)break;
-        }
-    }
-    /* Change just the grid. A queued choice, a break or a dedicated
-     * pattern clock wins. Keep the phrase (including Counterpoint) intact. */
-    if(amb_roam_lane(0) && !calm.active && !ambr.generate_queued &&
-       !ambr.gen_edit[0] && amb.policy.pending[0]==255){
-        /* Counterpoint starts with the three auditioned grids. Afterwards
-         * choose by the current phrase, as for other starting arrangements. */
-        static const uint8_t rhythm[]={1,0,3};
-        unsigned old=amb.policy.active[0],next=old;
-        if(amb.policy.active[1]==AMB_COUNTERPOINT && trip<NELEM(rhythm))next=rhythm[trip];
-        if(next==old)next=reprise_pattern(0,old);
-        amb_policy_choose(&amb.policy,0,next,0);
-        amb_auto_event(AUTO_RHYTHM,0,old,next);
-    }
-}
-/* Downbeat, not panel time. Even a very fast clock cannot stack four tails. */
 static void reprise_commit(int playing)
 {
     if(reprise.stage!=reprise.next){
+        if(reprise.cell.count && !journey.recall){
+            /* Six recent fragments and two longer-lived ones. The latter
+             * are replaced independently, never pinned to the opening. */
+            unsigned slot=journey.head;
+            if(journey.count==8 && !(amb_hash(travel.chapter+journey.seed)&15))
+                slot=6+(travel.chapter&1);
+            journey.phrases[slot]=reprise.cell;
+            journey.head=(journey.head+1)%(journey.count<7?8:6);
+            if(journey.count<NELEM(journey.phrases))journey.count++;
+        }
+        journey.recall=reprise.next==RP_RETURN && journey.count;
+        reprise.cell.count=0;
+        memset(reprise.opening,0,sizeof reprise.opening);
+        if(journey.recall){
+            journey.echo=travel.chapter;
+            unsigned pick=amb_hash(travel.chapter+journey.seed)%journey.count;
+            reprise.cell=journey.phrases[pick];
+        }
         reprise.stage=reprise.next;
-        if(reprise.stage==RP_RETURN && !reprise.back)reprise_settle();
         if(travel.indicator)travel.turned_ms=fm1_ms;
         reprise.bar=ambr.step>>4;reprise.answered=reprise.borrowed=0;
         ambr.dirty=1;
     }
-    unsigned home=reprise.stage==RP_RETURN;
+    unsigned home=reprise.back;
     if(playing && amb_tail_any())return;
     for(unsigned j=0;j<4;j++){
         unsigned k=(j+travel.chapter)&3,bit=1u<<k;
@@ -272,11 +302,14 @@ static void reprise_commit(int playing)
             continue;
         }
         unsigned before=l->patch;
+        if(l->role!=s->from_role || before!=s->from_patch || !l->generated)continue;
+        journey.last[k]=journey.swap=travel.chapter;
+        reprise.borrowed=1;
         if(home){
             reprise_voice(k,&travel.origin[k]);
             reprise.away&=~bit;s->trim=reprise.home_trim[k];s->last=l->patch;
         }else{
-            if(l->role!=s->from_role || before!=s->from_patch)continue;
+            travel.origin[k]=*l;reprise.home_trim[k]=s->trim;
             through_handoff(k,s->next);
         }
         /* A rest can leave no outgoing voice to crossfade. Ease that
@@ -316,9 +349,11 @@ static void reprise_mix(void)
                 if(other && (phase==RP_ANSWER || phase==RP_SPACE))
                     depth=k==solo?54:78;
             }
-        }else if(phase==RP_SPACE){
-            depth+=l->role==4?80:l->role==3?51:l->role==1?14:22;
-        }else if(phase==RP_RETURN && (l->role==4 || l->role==3))depth+=21;
+        }else if(phase==RP_SPACE && l->generated){
+            depth+=l->role==4?58:l->role==3?18:l->role==1?7:12;
+        }else if(phase==RP_RETURN && l->generated && (l->role==4 || l->role==3))depth+=13;
+        if(journey.energy<0 && l->generated && (l->role==4 || l->role==2 || l->role==7))
+            depth-=journey.energy*3;
         if(reprise.player==k+1)depth=s->trim;
         s->depth=((amb_travel_guard()&(1u<<k)) || ambr.solo>=0)?0:depth;
     }
@@ -326,7 +361,7 @@ static void reprise_mix(void)
 static void reprise_fader(unsigned k,track_t *t)
 {
     through_seat_t *s=&through_seats[k];
-    int active=!travel.paused && amb_journey_style()==WALK_REPRISE && song.playing;
+    int active=!travel.paused && song.playing;
     int goal=active?clamp(s->depth,0,90)*64:0;
     if(active && s->entrance && amb.policy.active[1]==AMB_COUNTERPOINT){
         unsigned age=ambr.step-s->entrance;

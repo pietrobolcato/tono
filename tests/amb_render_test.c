@@ -49,7 +49,7 @@ static void ar_blit(int x,int y,unsigned row)
             for(i=0;i<ar_n;i++){
                 const char *s=ar_boxes[i].s;
                 if(*s=='L' && s[1]>='1' && s[1]<='4' && !s[2])found|=1u<<(s[1]-'1');
-                mode+=!strcmp(s,amb_memory_names[amb_memory_mode()]);
+                mode+=!strcmp(s,"Keeps your pace and memory.");
                 change+=!strcmp(s,"Switch to Auto");
                 automatic+=!strcmp(s,"Already on Auto");
             }
@@ -219,7 +219,7 @@ int main(int argc,char **argv)
     amb_fixture_scene(AMB_SCENE_DREAM_MOON);
     ambr.view=2;ambr.page=2;ambr.local_preset=1;
     for(unsigned m=0;m<6;m++){
-        amb.policy.memory=MEM_TAG|(m<3?m:MEM_ROAM|((m-2)<<2));
+        amb_controls.walk[3]=1<<(m%4);amb_controls.walk[5]=m&1;
         snprintf(name,sizeof name,"cp_preview_memory_%u",m);
         ar_frame(name,dir,1);
     }

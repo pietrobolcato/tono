@@ -341,10 +341,10 @@ int main(void)
     for(unsigned i=0;i<FM1_NCOL;i++)
         assert(!(fm1_led[i] | fm1_led_dim[i] | fm1_led_breath[i] | fm1_led_mid[i] | fm1_led_hi[i]));
     song.playing=0;fm1_in.notes=0;
-    /* A fast turn advances one phrase in Forgotten Memory, even in Zen. */
-    assert(amb_journey_style()==WALK_REPRISE && reprise.stage==RP_HOME);
+    /* A fast turn advances one phrase in Journey, even in Zen. */
+    assert(reprise.stage==RP_HOME);
     turn(EN_ALGO,4);
-    assert(ambr.zen && reprise.stage==RP_CALL && travel.wanted==2);
+    assert(ambr.zen && reprise.stage!=RP_HOME && travel.chapter==1);
     press(B_SCL);assert(ambr.zen_scene==ZEN_AFTERGLOW && ambr.zen);
     ambr.dirty=1;amb_draw();
     press(B_SCL);assert(ambr.zen_scene==ZEN_CONTOUR && ambr.zen);
@@ -386,12 +386,12 @@ int main(void)
     press(B_HOME);assert(!ambr.zen && !ambr.view);
     amb_leds();
     assert(fm1_led[panel.btn[B_PLAY]>>3] & (1u<<(panel.btn[B_PLAY]&7)));
-    /* Long Journeys still follows the encoder distance directly. */
-    ui_power_on();amb_init();amb_walk_adjust(4,-1);
-    assert(!amb_journey_style() && !travel.wanted);
+    /* Old style bytes share the Journey controls in Zen. */
+    ui_power_on();amb_init();amb_controls.walk[4]=0;
+    assert(!travel.wanted);
     fm1_in.buttons|=1u<<panel.btn[B_HOME];frame();press(B_ARP);
     fm1_in.buttons&=~(1u<<panel.btn[B_HOME]);frame();
-    turn(EN_ALGO,4);assert(ambr.zen && travel.wanted==4);
+    turn(EN_ALGO,4);assert(ambr.zen && travel.chapter==1);
     /* Forecasting a busy Garden must never move a live queue or advance
      * the audio RNG. A stopped layer goes dark even with a long release. */
     amb_fixture_scene(AMB_SCENE_GARDEN);

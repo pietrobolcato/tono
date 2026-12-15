@@ -5,7 +5,7 @@
 int main(void)
 {
     memset(amb_nor,255,sizeof amb_nor);ui_power_on();amb_init();ambr.view=0;
-    assert(amb_journey_style()==WALK_REPRISE && amb_factory_controls.walk[4]==WALK_REPRISE);
+    assert(amb_factory_controls.walk[4]==WALK_REPRISE);
     for(unsigned i=0;i<AMB_PICKER_SONGS;i++){
         unsigned scene=i<2?AMB_SCENE_GARDEN+i:i-2+AMB_SCENE_LAST_TRAM;
         amb_stage_factory(scene);
@@ -13,21 +13,14 @@ int main(void)
     }
     amb_fixture_scene(AMB_SCENE_GARDEN);
     press(B_GLO);press(B_SCL);assert(ambr.page==6);
-    assert(amb_journey_style()==WALK_REPRISE);
-    turn(EN_SELECT,-1);assert(amb_journey_style()==0);
-    /* Panel order differs from permanent on-flash IDs. */
-    turn(EN_SELECT,1);assert(amb_journey_style()==WALK_REPRISE && amb_walk_config()[4]==3);
-    assert(!strcmp(amb_walk_styles[amb_journey_style()],"Forgotten Memory"));
-    turn(EN_SELECT,1);assert(amb_journey_style()==1);
-    turn(EN_SELECT,1);assert(amb_journey_style()==2);
-    turn(EN_SELECT,1);assert(amb_journey_style()==0);
-    turn(EN_SELECT,-1);assert(amb_journey_style()==2);
-    turn(EN_SELECT,-2);assert(amb_journey_style()==WALK_REPRISE);
+    assert(amb_controls.walk[4]==WALK_REPRISE);
+    turn(EN_SELECT,-1);assert(amb_controls.walk[4]==WALK_REPRISE);
+    amb_knob(0,1);assert(amb_pace()==2);
     ambr.view=3;ambr.slot=0;amb_save();assert(amb_occupied(0));
-    amb_fixture_scene(AMB_SCENE_LAST_TRAM);assert(amb_journey_style()==WALK_REPRISE);
-    amb_walk_adjust(4,-1);assert(amb_journey_style()==0);
+    amb_fixture_scene(AMB_SCENE_LAST_TRAM);assert(amb_controls.walk[4]==WALK_REPRISE);
+    assert(amb_pace()==1);
     assert(amb_stage_slot(0));amb_install(&amb_pending);
-    assert(amb_journey_style()==WALK_REPRISE);
+    assert(amb_controls.walk[4]==WALK_REPRISE);
     for(unsigned role=0;role<8;role++){
         unsigned count=amb_playable_patch_count(role);
         for(unsigned i=0;i<count;i++){
@@ -45,17 +38,16 @@ int main(void)
     for(unsigned i=0;i<40;i++){lane_clock[1].serial++;amb_change_role();}
     for(unsigned k=0;k<4;k++)assert(amb.layer[k].role==roles[k]);
     /* A performer's edit takes priority over an already planned downbeat. */
-    amb_walk_config()[4]=WALK_REPRISE;
-    amb_journey_recentre();
+    amb_fixture_scene(AMB_SCENE_GARDEN);ambr.view=0;
     amb_landscape_start();
-    amb_journey_phrase(WALK_REPRISE,4);
+    reprise_plan(0);
     unsigned k=0;
     while(k<4 && !(travel.pending_layers&(1u<<k)))k++;
     assert(k<4);
     amb_patch(k,3,0);
     if(through_seats[k].from_role==3 && !through_seats[k].from_patch)amb_patch(k,3,1);
     unsigned edited=amb.layer[k].patch;
-    amb_journey_orchestrate(0);
+    reprise_commit(0);
     assert(amb.layer[k].role==3 && amb.layer[k].patch==edited);
 
     /* A written singer keeps the line, lyrics, and voice across knob turns
@@ -76,7 +68,7 @@ int main(void)
     assert(!memcmp(uta_live[0],words,sizeof words));
     amb_fixture_scene(AMB_SCENE_GARDEN);
     amb_walk_config()[4]=WALK_REPRISE;
-    amb_journey_recentre();
+    memset(&travel,0,sizeof travel);
     amb_layer_t *lead=&amb.layer[1];
     lead->lfo_dest=3;lead->lfo_depth=42;lead->base[P_LRATE]=-12;
     amb_controls.second[1].dest=2;amb_controls.second[1].depth=38;
@@ -96,14 +88,14 @@ int main(void)
     assert(lead->level==opening.level);
     /* Opening notes are performance data. Ignore duplicate polyphonic
      * strikes, preserve gaps and leave authored routes in charge. */
-    ambr.view=0;amb_journey_recentre();amb_landscape_start();song.playing=1;
+    ambr.view=0;memset(&travel,0,sizeof travel);amb_landscape_start();song.playing=1;
     dialogue_tick=0;amb_listen(0,60,78);amb_listen(0,64,78);
     dialogue_tick=3;amb_listen(0,65,86);
     dialogue_tick=7;amb_listen(0,62,61);
     assert(reprise.cell.count==3 && reprise.cell.visited==1);
     assert(reprise.cell.notes[0]==60 && reprise.cell.notes[2]==62);
     assert(reprise.cell.offset[1]==3 && reprise.cell.offset[2]==7);
-    reprise.stage=RP_ANSWER;reprise.bar=1;amb_dialogue_flush(16);
+    journey.recall=1;reprise.stage=RP_RETURN;reprise.bar=1;amb_dialogue_flush(16);
     assert(reprise.player==2);
     amb_controls.reply[1]=1;assert(!reprise_answer(1,16));
     amb_controls.reply[1]=0;lead->generated=0;assert(!reprise_answer(1,16));
@@ -113,7 +105,7 @@ int main(void)
     assert(reprise_available(1));
     amb_walk_clock(WALK_BARS,0);assert(travel.paused && !reprise_answer(1,16));
     amb_walk_clock(WALK_BARS,1);
-    song.playing=0;amb_journey_recentre();amb_landscape_start();
+    song.playing=0;memset(&travel,0,sizeof travel);amb_landscape_start();
     assert(!reprise.cell.count);
     song.playing=1;
     for(unsigned i=0;i<3;i++){dialogue_tick=i*16;amb_listen(0,65-i,89);}
@@ -122,7 +114,7 @@ int main(void)
     /* Exact return, including a borrowed role, while a live fader and
      * an unrelated layer's LFO continue. Do not restart the sequencer. */
     amb_fixture_scene(AMB_SCENE_GARDEN);amb_walk_config()[4]=WALK_REPRISE;
-    amb_journey_recentre();amb_landscape_start();ambr.step=256;
+    memset(&travel,0,sizeof travel);amb_landscape_start();ambr.step=256;
     opening=*lead;
     amb_replace_role(1,7,2);
     assert(lead->role==7 && (reprise.away&2));
@@ -137,7 +129,8 @@ int main(void)
     amb_patch(0,0,AMB_ARIA_SLOT);assert(amb_opera(&amb.layer[0]));
     amb_patch(1,0,5);lead->generated=1;lead->mode=2;
     amb.layer[2].level=amb.layer[3].level=0;
-    amb_journey_recentre();amb_landscape_start();
+    memset(&travel,0,sizeof travel);amb_landscape_start();
+    amb.policy.memory=J_MEMORY;
     unsigned seen=0,prev=255,older=255,unique=0;
     for(unsigned i=0;i<32;i++){
         reprise_plan(0);reprise_commit(0);
@@ -148,7 +141,6 @@ int main(void)
         if(!(seen&(1u<<n)))unique++;
         seen|=1u<<n;
         reprise_plan(1);reprise_commit(0);
-        reprise_plan(0);reprise_commit(0);
         assert(lead->patch==5 && !reprise.away);
     }
     assert(unique>=6);
@@ -161,7 +153,7 @@ int main(void)
     assert(amb.policy.active[1]!=6 && amb.policy.active[1]!=7);
     amb_policy_choose(&amb.policy,1,7,0);assert(amb.policy.active[1]==7);
     amb_walk_config()[4]=0;amb.policy.active[1]=6;
-    amb_pattern_tick();assert(amb.policy.active[1]==7);
+    amb_pattern_tick();assert(amb.policy.active[1]!=7);
     /* Start Rotate from every combination, including deliberately
      * sparse ones. One family changes, and a queued edit wins. */
     amb_walk_config()[4]=WALK_REPRISE;
@@ -195,5 +187,5 @@ int main(void)
     reprise.home[1]=AMB_ACID_PHRASE;
     amb_pattern_tick();assert(amb.policy.active[1]==AMB_ACID_PHRASE);
     reprise.home[1]=7;amb_pattern_tick();assert(amb.policy.active[1]!=7);
-    puts("Forgotten Memory panel, save, legacy travel, all starting banks, protected edits and voice scores PASS");
+    puts("Journey panel, save, legacy travel, all starting banks, protected edits and voice scores PASS");
 }

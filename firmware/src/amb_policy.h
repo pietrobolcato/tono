@@ -13,7 +13,7 @@ static const char *const AMB_INTERPLAY[] = {
     "BLEND", "STAGGER", "ALTERNATE", "COMPLEMENT", "SPARSE TALK", "TIDE TOGETHER", "ORCHESTRA"};
 enum { AMB_ORCHESTRA=6 };
 /* Byte 11 was zero-filled alignment in the song record. Only tagged values
- * carry a Memory choice. Bits 2 and 3 opt out of the two Roam changes. */
+ * carry a Memory choice. The original 0xa0 tag is decoded on load. */
 enum { MEM_RETURN, MEM_KEEP, MEM_ROAM, MEM_TAG=0xa0 };
 typedef struct {
     uint32_t seed;

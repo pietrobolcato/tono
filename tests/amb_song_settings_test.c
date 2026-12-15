@@ -71,7 +71,7 @@ static void check_held_home(void)
 static void set_travel(int style)
 {
     ambr.view=2;ambr.page=7;timing_tab=0;
-    amb_walk_adjust(4,amb_walk_position(style)-amb_walk_position(amb_journey_style()));
+    amb_controls.walk[4]=style; /* Simulate legacy style IDs. */
     amb_walk_clock(WALK_MINUTES,1);
     amb_walk_adjust(1,5);amb_walk_adjust(2,3);amb_walk_adjust(3,4);
     amb_lane_adjust(0,0,1);amb_lane_adjust(0,1,2);amb_lane_adjust(0,2,5);
@@ -200,7 +200,7 @@ int main(void)
     set_travel(0);ambr.slot=4;amb_save();
     assert(!st_head(amb_object(4),0,&hdr) && hdr.len==3668);
     memset(amb_current_take(),0,sizeof *t);assert(amb_recall(4));
-    assert(amb_journey_style()==0 && !memcmp(amb_current_take(),&old.take,sizeof old.take));
+    assert(amb_controls.walk[4]==0 && !memcmp(amb_current_take(),&old.take,sizeof old.take));
     assert(amb_recall(3));check_defaults();assert(!memcmp(amb_current_take(),&old.take,sizeof old.take));
     /* Renaming a pre-label, full-size take must not encode it again from
      * the current song or lose bytes after the normal piece payload. */
@@ -237,13 +237,13 @@ int main(void)
     assert(!st_save(amb_object(6),&amb_saved_song,sizeof amb_saved_song));
     assert(!amb_recall(6) && amb_bar_octave[0]==2 && ambr.zen_scene);
     song.playing=0;recall_factory(AMB_SCENE_ANALOG_DAYS);
-    assert(amb_journey_style()==WALK_REPRISE && amb_walk_value(0)==WALK_BARS && amb_walk_value(1)==4);
-    amb_walk_adjust(4,2);ambr.slot=7;amb_save();
+    assert(amb_walk_value(0)==WALK_BARS && amb_walk_value(1)==8);
+    amb_controls.walk[4]=2;ambr.slot=7;amb_save();
     recall_factory(AMB_SCENE_GARDEN);check_defaults();
-    amb_walk_adjust(4,-1);
+    amb_controls.walk[4]=0;
     song.playing=1;recall_factory(AMB_SCENE_ANALOG_DAYS);
-    assert(amb_pending_ready && amb_journey_style()==0);
-    ambr.step=16;amb_step();assert(amb_journey_style()==WALK_REPRISE);
-    song.playing=0;assert(amb_recall(7) && amb_journey_style()==2);
+    assert(amb_pending_ready && amb_controls.walk[4]==0);
+    ambr.step=16;amb_step();assert(amb_controls.walk[4]==WALK_REPRISE);
+    song.playing=0;assert(amb_recall(7) && amb_controls.walk[4]==2);
     puts("PASS song-specific controls, gains, all 4 layers, factory defaults, queued/cold recall, independent theme, old raw saves and maximum-length takes.");
 }

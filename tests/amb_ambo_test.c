@@ -66,7 +66,7 @@ static void check_factory_songbook(void)
         unsigned id=AMB_SCENE_BLUE_PLATFORM+i;
         assert(!strcmp(amb_scene_text(id),titles[i]));
         amb_factory(id);
-        assert(amb_valid(&amb) && amb.global[G_BPM]==bpm[i] && !amb_controls.walk[0]);
+        assert(amb_valid(&amb) && amb.global[G_BPM]==bpm[i] && amb_controls.walk[0]==WALK_BARS);
         if(id>=AMB_SCENE_SAL){
             static const unsigned forms[]={UTA_SONG1,UTA_SONG2,UTA_DRIFT|4};
             assert(amb_uta(&amb.layer[0]) && amb.layer[0].base[P_VLANG]==LG_ES);

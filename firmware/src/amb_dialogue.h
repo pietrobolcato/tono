@@ -171,7 +171,7 @@ static void reprise_listen(unsigned k,unsigned note,unsigned velocity)
 }
 static void amb_listen(unsigned k,unsigned note,unsigned velocity)
 {
-    if(travel.ready && !reprise.cell.count && !travel.paused && amb_journey_style()==WALK_REPRISE)
+    if(travel.ready && !reprise.cell.count && !travel.paused)
         reprise_listen(k,note,velocity);
     if(!(dialogue_sources&(1u<<k)) || inside_reply || !song.playing || !amb_chair_on(k))return;
     amb_reply_t *c=&reply_capture[k];unsigned count=c->cell.count;
@@ -187,12 +187,12 @@ static void amb_dialogue_flush(unsigned step)
     unsigned age=step/16-reprise.bar;
     if(!(step&15) && reprise.cell.count && travel.ready && !travel.paused &&
        !recall_bar && amb.policy.active[2]!=AMB_ORCHESTRA &&
-       amb_journey_style()==WALK_REPRISE && (reprise.stage==RP_ANSWER || reprise.stage==RP_SPACE)){
+       journey.recall && (amb_memory_amount() || reprise.back)){
         /* Give a whole movement one phrasing. A pair, a regular echo,
          * or one statement with room for the ensemble between answers. */
         unsigned shape=amb_hash(amb.policy.seed+travel.chapter*43u)&3;
         unsigned repeat=shape==0?3:shape==1?4:shape==2?6:8;
-        if(!(age&7) || (age&7)==repeat || (age==1 && !reprise.answered)){
+        if(age==0 || (age==repeat && repeat<8) || (age==1 && !reprise.answered)){
             for(unsigned j=0;j<4;j++){
                 unsigned i=(j+travel.chapter+(step>>5))&3;
                 unsigned role=amb.layer[i].role;
@@ -264,7 +264,7 @@ static int amb_dialogue_hit(unsigned k,unsigned step,unsigned note,unsigned velo
  * explicit routes, written patterns and Orchestra first refusal. */
 static int reprise_answer(unsigned k,unsigned step)
 {
-    if(reprise.player!=k+1 || !travel.ready || travel.paused || amb_journey_style()!=WALK_REPRISE ||
+    if(reprise.player!=k+1 || !travel.ready || travel.paused ||
        recall_bar || !reprise.cell.count)return 0;
     unsigned tick=step&15;
     if(!amb_reply_auto(k) ||

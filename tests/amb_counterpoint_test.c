@@ -26,8 +26,8 @@ int main(void)
         assert(!memcmp(before,amb.layer,sizeof before));
         press(B_REC);
         assert(amb.policy.active[1]==AMB_COUNTERPOINT && amb.policy.pending[1]==255);
-        assert(amb_journey_style()==WALK_REPRISE && amb_walk_value(0)==WALK_BARS);
-        assert(amb_walk_value(1)==4 && amb_walk_value(2)==4 && amb_walk_value(3)==4);
+        assert(amb_walk_value(0)==WALK_BARS);
+        assert(!memcmp(walk,amb_controls.walk,sizeof walk));
         assert(amb.policy.active[0]==5 && amb.policy.active[2]==0 && amb.policy.variation==53);
         unsigned fresh=amb.policy.seed;
         amb_rec();assert(amb.policy.seed==fresh);

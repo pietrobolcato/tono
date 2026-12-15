@@ -1,6 +1,6 @@
 # Groups occupy consecutive entries. Each line is one card.
 [home]
-SELECT picks Master or layer. MASTER reaches 0 to 100%. Hold HOME to reposition it. PRESETS opens songs. In Forgotten Memory turn ALGO right to advance or left to end a visit. Kept sounds stay. NEXT waits for the bar.
+SELECT picks Master or layer. MASTER reaches 0 to 100%. Hold HOME to reposition it. Turn ALGO right to develop, left to revisit a sound or phrase. NEXT waits for the bar.
 MASTER sets this layer. Fully down then up gives 0 to 100%. Hold HOME to reposition it or use the second knob bank. HOME + REC stops or resumes the layer.
 [ensemble]
 SELECT picks a layer. REC stops or resumes it. EDIT opens Reply Links. Knobs set gains. GEN and FX show one core's time for voices and layer inserts. Shared FX run once for all layers.
@@ -54,9 +54,9 @@ Set how strongly each aspect of the piece drifts. The interval spaces automatic 
 Set the root, available notes and tempo for generated parts. Changing scale replaces the note pool.
 Interplay shows layer density. Orchestra follows playback. K2 changes phrasing on Auto parts. PRESETS offers six setups and four user slots. Choose Counterpoint Auto for a new take. REC applies. HOME cancels.
 Turn SELECT for Dial, Studio Dark or Studio Light. Dial uses dark markings on a light face. Studio themes colour-code layers.
-SELECT picks a journey. K1 sets travel distance. K2 sets tail time. K3 chooses the handoff. K4 switches Auto. EDIT opens timing.
+Set the pace, depth of change and memory. K4 turns Auto on or off. EDIT opens timing.
 [memory_journey]
-Players can echo three notes. K1 decides who stays on the next return. On HOME turn ALGO right to advance or left to end a visit. Kept sounds stay. EDIT opens timing.
+K1 sets the pace. K2 sets how far the music can change. K3 brings back earlier phrases or sounds. K4 starts or pauses Auto. EDIT sets timing and handoffs. On HOME use ALGO to develop or revisit.
 [masterfx]
 Set the shared room for all reverb sends. Size changes its space and damping softens its tail.
 Set the shared repeats. Time spaces the echoes and feedback determines how long they continue.
@@ -64,10 +64,11 @@ Set chorus movement and stereo width across the mix. Reverb modulation moves the
 Colour the full mix with filter and saturation. Delay colour and modulation shape its echoes.
 IN and OUT show peaks before and after limiting. GR shows gain reduction on both channels. Deeper dips mean more reduction.
 [timing]
-Set the unit and shortest and longest wait between moves. Equal limits give a regular pulse. Reach limits each new destination.
-In Memory Roam, vary rhythm on return. Rotate changes one family. Preset picks a whole recipe. Off keeps the current pattern.
-In Memory Roam, a role can change on visits 3, 5 and so on. On uses your clock. Off keeps layer types fixed.
+Choose a clock and the wait between decisions. Equal limits give a steady interval. K4 controls how much can change. Sound changes take several moves.
+Journey weaves Counterpoint into free Auto parts. Rotate changes one family. Preset picks a full recipe. Off holds the current pattern.
+Journey changes one role at a time on some builds. On uses a separate clock. Off holds layer types.
 A toast names the calm recipe. Another marks the return. Turn a Generate knob during the break to keep your edit and start a new gap.
+Set the tail and handoff. Written Keep holds manual parts. Evolve lets free pitched parts enter Counterpoint. Their notes stay in SEQ. Manual Arp and evolving patterns stay as written.
 [calm_knobs]
 Choose Off, Bars, Minutes or Hours. Travel Auto must be on. Breaks draw from five quiet arrangements.
 Shortest gap between breaks in the selected unit. Equal limits give a fixed gap.
@@ -85,7 +86,7 @@ Choose a chord for the generated layers.
 Choose this layer's next instrument role and Auto pattern.
 ALGO picks a sound. SELECT jumps groups. Auto favours another engine from the travel palette. REC applies. HOME cancels.
 [counterpoint_preview]
-REC applies now if stopped or at the next 4-bar mark. Written notes stay in SEQ. Travel moves every 4 bars. For new sounds on all four layers, choose New Chapters in GLO Travel after the take starts. HOME cancels.
+REC applies now if stopped or on the next 4-bar mark. Pitched parts join Auto. Written notes stay in SEQ. Keeps your Travel timing and memory. HOME cancels.
 [acid]
 Open the resonant low-pass filter.
 Emphasize the tone around the cutoff.
@@ -493,25 +494,29 @@ Set the shortest wait before another move.
 [longest_wait]
 Set the longest wait before another move.
 [farthest_destination]
-Limit the distance to a new destination.
+Subtle moves colour and harmony. Gentle adds sounds. Wide and Endless can weave in Counterpoint and new roles.
 [enable_this_lane]
-Off holds this lane. With Memory set to Roam, select Roam here to follow the stages. On, Rotate and Preset use your clock.
+Off holds this lane. Journey follows musical scenes at Wide or Endless. On, Rotate and Preset use your clock.
 [follow_journey_or_set_interval]
-Stages follows Roam. For a clock choose On, Rotate or Preset. Follow Travel shares its timing. Otherwise set MIN and MAX.
+Scenes follow the music. For clocked changes choose Follow Travel or set the unit, MIN and MAX.
 [shortest_interval]
 Set the shortest wait on this lane's clock.
 [longest_interval]
 Set the longest wait on this lane's clock.
 [bounded_or_endless_travel]
-Bounded limits the distance. Endless keeps moving. Switch to Forgotten Memory with SELECT for its own memory choices.
+Slow waits 16 to 32 bars. Steady waits 8 to 16. Moving waits 4 to 8. Fast waits 2 to 4. EDIT sets a custom interval.
 [sound_replacement_time]
-Set the time allowed for the old sound to fade.
+Subtle moves harmony and colour. Gentle adds occasional sounds. Wide adds phrases and roles. Endless changes sounds more often.
 [release_or_crossfade]
-Release waits for the tail. Crossfade overlaps sounds over Tail Time. On Recall, MASTER follows the fade. Turn it to take over.
+Set how often the ensemble recalls a past sound or phrase. Zero skips automatic returns. ALGO left can still revisit.
 [move_while_playing]
 Off pauses travel, pattern and layer changes. On starts a fresh wait. Manual edits and playback continue.
 [travel_memory]
-Return restores sounds. Keep adopts one guest on alternate visits. Roam keeps guests and varies rhythm and roles. Set either lane to Off in Timing to hold it steady.
+Set the time for the old sound to fade. Crossfade can overlap two sounds. Release lets the old sound ring out.
+[journey_fade]
+Crossfade blends the old and new sounds. Release lets the old tail ring out.
+[journey_written]
+Keep protects written patterns. Evolve hands free pitched parts to Counterpoint at a later scene. To return to your notes press SEQ on Pattern.
 [shortest_cycle_in_bars]
 Set the shortest cycle in bars. Raising MIN removes fast sweeps. Equal MIN and MAX give a fixed-length cycle.
 [longest_cycle_in_bars]
@@ -550,7 +555,7 @@ ACID LINE turns rhythm cues into short accented runs with slides on automatic Ba
 LOCKED LOOP remembers an eight-note cell and repeats its pitches or drum voices as cues arrive.
 DRIFT LOOP repeats a remembered cell and occasionally replaces one member, so the motif changes gradually.
 MARKOV WALK learns transitions from the opening cell and chooses its next move from those connections.
-COUNTERPOINT passes a theme between Auto parts. PRESETS offers Counterpoint Auto. That preset also switches pitched parts to Auto and starts Forgotten Memory. SEQ restores written notes.
+Counterpoint passes a theme between Auto parts. The preset also enables Auto and brings in free pitched layers. SEQ restores written notes.
 BLEND lets each layer answer its own cues. Several parts can enter together.
 STAGGER offsets each layer's rhythm and phrase clock by three more steps, splitting their entrances.
 ALTERNATE reserves one bar for each layer in turn. Each still needs its own rhythm cue.

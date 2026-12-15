@@ -219,7 +219,7 @@ int AMB_MAIN(int argc,char **argv)
     press(B_REC);
     /* Nostalgic New Inn keeps its exact score. Compare against the original
      * payload with the old, unused alignment byte set back to zero. */
-    assert(amb.policy.memory==(MEM_TAG|MEM_KEEP));
+    assert(amb.policy.memory==J_DEFAULT);
     before=amb;before.policy.memory=0;
     assert(st_crc32(&before,sizeof before)==0x99937c93u);
     for(scene=0;scene<NELEM(AMB_SCENE);scene++) {

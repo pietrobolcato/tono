@@ -22,7 +22,7 @@ static void render_piece(unsigned index,unsigned alternate,unsigned solo,unsigne
         fclose(pic);
     }
     press(B_REC);
-    assert(amb_valid(&amb) && ambr.preset_position==scene && !amb_controls.walk[0]);
+    assert(amb_valid(&amb) && ambr.preset_position==scene && amb_controls.walk[0]==WALK_BARS);
     for(unsigned k=0;k<4;k++){
         amb_layer_t *l=&amb.layer[k];
         if(index<=1)assert(amb_uta(l) && !strcmp(uta_line(k),amb_vocal_text[index][k]));

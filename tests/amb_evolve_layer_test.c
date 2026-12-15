@@ -5,13 +5,14 @@ static void compare_focused_with_auto(unsigned style,int direction)
 {
     amb_fixture_scene(AMB_SCENE_GARDEN);ambr.view=0;amb_walk_config()[4]=style;
     ambr.evolve_layer=0;ambr.evolve_direction=direction;ambr.evolve_mode=0;
-    ambr.evolve_anchor=travel.anchor;ambr.evolve_chapter=travel.chapter;
+    ambr.evolve_chapter=travel.chapter;
     ambr.evolve_previous=travel.previous_sound[0];
     unsigned start=amb.layer[0].patch;
     amb_evolution_preview();
     unsigned proposed=ambr.evolve_patch;
     assert(proposed!=start);
-    for(unsigned i=0;i<18 && amb.layer[0].patch==start;i++)amb_landscape_turn(direction);
+    assert(proposed==through_sound(0,direction,1));
+    ambr.evolve_queued=1;amb_commit_evolution();
     assert(amb.layer[0].patch==proposed);
 }
 static void grouped_sound_order(void)

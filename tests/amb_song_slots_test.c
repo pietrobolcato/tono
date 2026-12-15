@@ -24,7 +24,7 @@ int main(void)
     unsigned prev=AMB_SCENE_GARDEN;
     for(unsigned i=AMB_SLOTS;i-->0;){
         prev=amb_next_piece(prev,-1);assert(prev==AMB_SCENE_COUNT+i);
-        assert(amb_recall(i) && amb.master==500+i && amb_journey_style()==i%4);
+        assert(amb_recall(i) && amb.master==500+i && amb_controls.walk[4]==i%4);
     }
     press(B_HOME);press(B_SAVE);turn(EN_SELECT,-1);
     unsigned before=amb_writes;
