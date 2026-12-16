@@ -72,8 +72,59 @@ static void verify_texture(void)
     travel.chapter=8;amb_change_role();assert(amb.layer[1].role!=5);
 }
 
+static void verify_session_clock(void)
+{
+    char text[16];
+    amb_elapsed_text(text,0);assert(!strcmp(text,"00:00"));
+    amb_elapsed_text(text,3599);assert(!strcmp(text,"59:59"));
+    amb_elapsed_text(text,3600);assert(!strcmp(text,"1:00:00"));
+    amb_elapsed_text(text,36062);assert(!strcmp(text,"10:01:02"));
+    amb_session_tick(0,1000);
+    amb_session_tick(1,2000);
+    amb_session_tick(0,12600);
+    assert(session_time.elapsed==10600);
+    amb_session_tick(0,13200);
+    amb_session_tick(1,13600);
+    amb_session_tick(0,14000);
+    assert(session_time.elapsed==12000);
+    amb_session_tick(1,18999);
+    assert(session_time.elapsed==16999);
+    amb_session_tick(0,19000);
+    amb_session_tick(0,39000);
+    assert(session_time.elapsed==17000);
+    amb_session_tick(1,40000);
+    assert(!session_time.elapsed);
+    amb_session_tick(0,41000);
+    amb_session_tick(1,46000);
+    assert(!session_time.elapsed);
+    amb_session_tick(0,47000);
+    amb_session_tick(1,UINT32_MAX-1000u);
+    amb_session_tick(0,999);
+    assert(session_time.elapsed==2000);
+    memset(&session_time,0,sizeof session_time);
+}
+
+static void verify_compass_motion(void)
+{
+    uint8_t a[18],b[18];
+    memset(a,80,sizeof a);memset(b,120,sizeof b);
+    compass_smooth(a,4,100);
+    compass_smooth(b,3,150);
+    assert(b[4]==80 && b[3]==80);
+    memset(b,120,sizeof b);compass_smooth(b,3,550);
+    assert(b[4]==100);
+    /* If Drift moves the forecast again, start from this frame. */
+    memset(b,60,sizeof b);compass_smooth(b,3,550);assert(b[4]==100);
+    memset(b,60,sizeof b);compass_smooth(b,3,1350);assert(b[4]==60);
+    assert(!compass_motion.moving);
+    compass_motion.valid=0;
+    memset(a,80,sizeof a);compass_smooth(a,4,1380);assert(a[4]==80);
+    compass_motion.valid=0;
+}
+
 int main(void)
 {
+    verify_session_clock();verify_compass_motion();
     memset(amb_nor,255,sizeof amb_nor);
     ui_power_on();amb_init();amb_fixture_scene(AMB_SCENE_GARDEN);
     press(B_GLO);assert(ambr.page==6 && amb_global_index(6)==0);

@@ -1213,8 +1213,31 @@ static void amb_factory(unsigned scene)
     amb_stage_factory(scene);amb_start_factory(scene);
 }
 static void amb_scan_slots(void);
+/* Follow the transport across song recalls and all views. A quick save
+ * stop is part of the same performance. A longer stop holds the final
+ * reading until the next start. Unsigned deltas survive clock wrap. */
+static struct {
+    uint32_t elapsed,stamp;
+    uint8_t state;
+} session_time __attribute__((section(".pool")));
+static void amb_session_tick(int playing,uint32_t now)
+{
+    uint32_t delta=now-session_time.stamp;
+    if(session_time.state==1){
+        session_time.elapsed+=delta;
+        session_time.state=playing?1:2;
+        session_time.stamp=now;
+    }else{
+        if(delta>=5000u)session_time.state=0;
+        if(playing){
+            session_time.elapsed=session_time.state?session_time.elapsed+delta:0;
+            session_time.stamp=now;session_time.state=1;
+        }
+    }
+}
 static void amb_init(void)
 {
+    memset(&session_time,0,sizeof session_time);
     tono_a22_init();
 #if defined(USB_DUPLEX) && FELUCCA_UAC
     usb_duplex_switch(1);
@@ -3647,6 +3670,7 @@ static void amb_toggle_layer_stop(unsigned k)
 
 static void amb_input(void)
 {
+    amb_session_tick(song.playing,fm1_ms);
     if(amb_capture_page){
         if(take_rec.frames!=amb_input_seen){amb_input_seen=take_rec.frames;amb_input_ms=fm1_ms;}
         if(!take_rec.running || fm1_ms-amb_input_ms>(amb_input_seen?750u:10000u))amb_end_capture();
@@ -3824,8 +3848,8 @@ static void amb_input(void)
             ambr.home_used=1;ambr.zen=!ambr.zen;ambr.view=0;ambr.proposal=ambr.piece_preview=255;
             ambr.recording=ambr.reset_pending=ambr.overwrite=0;ambr.dirty=1;
         }else if(ambr.zen && b==B_SCL && !home){
-            ambr.zen_scene=ambr.zen_scene==ZEN_TRAIN?ZEN_AFTERGLOW:
-                ambr.zen_scene==ZEN_AFTERGLOW?ZEN_CONTOUR:ZEN_TRAIN;
+            ambr.zen_scene=ambr.zen_scene==ZEN_TRAIN?ZEN_CONTOUR:
+                ambr.zen_scene==ZEN_CONTOUR?ZEN_AFTERGLOW:ZEN_TRAIN;
             ambr.dirty=1;
         }else if(home && b==B_GLO && !ambr.view){
             ambr.home_used=1;
@@ -5022,7 +5046,9 @@ static void amb_draw(void)
     }
     lim_meter_on=ambr.view==2 && ambr.page==3 && ambr.fx%5==4 && !ambr.help && !amb_proposing();
     ensemble_metering=(ambr.view==4 && !ambr.help);
-    if(!ambr.dirty && fm1_ms-ambr.last_draw<((scope || lim_meter_on || ambr.zen)?80u:(ambr.view==4 || (ambr.view==1 && ambr.page==4))?50u:((ambr.view==1 && (ambr.page==3 || ambr.page==6 || (ambr.page==5 && ambr.fx==4))) || (ambr.view==2 && ambr.page==4))?80u:250u))return;
+    int map=!ambr.help && ((!amb_proposing() && amb_compass_page()) || amb_compass_pick());
+    if(!map)compass_motion.moving=compass_motion.valid=0;
+    if(!ambr.dirty && fm1_ms-ambr.last_draw<(compass_motion.moving?40u:(scope || lim_meter_on || ambr.zen)?80u:(ambr.view==4 || (ambr.view==1 && ambr.page==4))?50u:((ambr.view==1 && (ambr.page==3 || ambr.page==6 || (ambr.page==5 && ambr.fx==4))) || (ambr.view==2 && ambr.page==4))?80u:250u))return;
     ambr.last_draw=fm1_ms;ambr.dirty=0;
     tono_frame_inks=&tono_inks[amb_theme()];
     /* Tono supplies RGB inks independently of the upstream palette. */
@@ -5085,9 +5111,10 @@ static void amb_draw(void)
 
     tono_logo(8,6,3,ABG,AINK);
     int proposal=amb_proposing() && !ambr.help;
-    int map=!ambr.help && ((!proposal && amb_compass_page()) || amb_compass_pick());
     if(map){
         amb_text(60,8,"JOURNEY",ADIM,9);
+        amb_elapsed_text(b,session_time.elapsed/1000u);
+        amb_text(146-text_w(&AF_TONO_LABEL,b)/2,8,b,song.playing?AINK:ADIM,11);
         amb_number(188,8,amb.global[G_BPM],ADIM);amb_text(211,8,"BPM",ADIM,3);
     }else if(proposal)cv_text(60,5,&AF_M,ambr.evolve_open?"Layer evolution":"Preview",AINK);
     else{

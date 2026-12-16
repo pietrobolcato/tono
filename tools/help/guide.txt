@@ -11,7 +11,7 @@ Off unlinks. Written parts can call. Silent means the caller is off. Blocked nee
 Echo copies up to eight attacks with their timing and accents. Answer reshapes the tune over eight bars and lands on the chord. A lone note gets a two-note answer.
 Beat enters on a beat, leaving space if it would double a written loop. Bar waits for the downbeat. Drums pass accents.
 [zen]
-SEL cycles Train Ride, Afterglow and Contour. HOME exits. Train Ride follows tempo and Travel over a 64-bar day. In Afterglow, stars light up on sounding notes. Higher notes rise. Left is the past. Notes ahead can change.
+HOME + ARP opens Zen. SEL cycles Train Ride, Contour and Afterglow. HOME exits. Train Ride follows tempo. In the score, stars mark sounding notes. Higher notes rise. Notes ahead can change.
 [mode]
 Preview a role with ALGO and confirm with REC. A new role starts its own pattern at the same layer level.
 [sound]
@@ -56,7 +56,7 @@ Interplay shows layer density. Orchestra follows playback. K2 changes phrasing o
 Turn SELECT for Dial, Studio Dark or Studio Light. Dial uses dark markings on a light face. Studio themes colour-code layers.
 Set the pace, depth of change and memory. K4 turns Auto on or off. EDIT opens timing.
 [memory_journey]
-Tone runs left to right. Busy is up. SELECT browses four past moves in blue and four ahead in gold. REC jumps. EDIT opens Timing.
+Tone runs left to right. Busy is up. SELECT browses four past moves in blue and four ahead in gold. REC jumps. EDIT opens Timing. PLAY starts the timer. Stops under 5 seconds count. Longer stops reset it on PLAY.
 [compass_pick]
 SELECT or ALGO moves the diamond. Auto waits while music plays. REC jumps next bar or now if stopped. HOME cancels.
 [masterfx]

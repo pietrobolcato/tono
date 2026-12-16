@@ -332,7 +332,7 @@ int main(void)
     ui_power_on();amb_init();
     fm1_in.buttons|=1u<<panel.btn[B_HOME];frame();press(B_ARP);
     fm1_in.buttons&=~(1u<<panel.btn[B_HOME]);frame();
-    assert(ambr.zen && ambr.zen_scene && !ambr.view);
+    assert(ambr.zen && ambr.zen_scene==ZEN_TRAIN && !ambr.view);
     ambr.dirty=1;amb_draw();
     uint64_t sent=ui_sent_px;
     ambr.dirty=1;amb_draw();
@@ -345,9 +345,9 @@ int main(void)
     assert(reprise.stage==RP_HOME);
     turn(EN_ALGO,4);
     assert(ambr.zen && reprise.stage!=RP_HOME && travel.chapter==1);
-    press(B_SCL);assert(ambr.zen_scene==ZEN_AFTERGLOW && ambr.zen);
-    ambr.dirty=1;amb_draw();
     press(B_SCL);assert(ambr.zen_scene==ZEN_CONTOUR && ambr.zen);
+    ambr.dirty=1;amb_draw();
+    press(B_SCL);assert(ambr.zen_scene==ZEN_AFTERGLOW && ambr.zen);
     press(B_SCL);assert(ambr.zen_scene==ZEN_TRAIN && ambr.zen);
     amb_prepare();trk[0].engine=trk[0].eng_req;trk[0].xf_on=0;
     trk_note_on(&trk[0],60,88);

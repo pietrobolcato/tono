@@ -175,6 +175,47 @@ static void compass_dot(int x,int y,int offset,int chosen)
         if(offset>0)tono_disc(x,y,1,dark);
     }
 }
+static void amb_elapsed_text(char *s,unsigned seconds)
+{
+    if(seconds>=3600u){
+        fmt_int(s,seconds/3600u);s+=str_len(s);*s++=':';
+    }
+    unsigned minutes=seconds/60u%60u;
+    s[0]='0'+minutes/10;s[1]='0'+minutes%10;s[2]=':';
+    s[3]='0'+seconds/10%6;s[4]='0'+seconds%10;s[5]=0;
+}
+/* Animate only screen positions, after label and collision avoidance.
+ * Re-target from the last displayed frame if the next chord changes early. */
+static struct {
+    uint32_t start;
+    uint8_t from[18],target[18],shown[18],lo,valid,moving;
+} compass_motion __attribute__((section(".pool")));
+static void compass_smooth(uint8_t *xy,int lo,uint32_t now)
+{
+    if(!compass_motion.valid){
+        memcpy(compass_motion.target,xy,18);memcpy(compass_motion.shown,xy,18);
+        compass_motion.valid=1;compass_motion.moving=0;
+    }else if(memcmp(compass_motion.target,xy,18)){
+        memcpy(compass_motion.from,compass_motion.shown,18);
+        for(int i=lo;i<compass_motion.lo;i++){
+            compass_motion.from[i]=compass_motion.shown[compass_motion.lo];
+            compass_motion.from[i+9]=compass_motion.shown[compass_motion.lo+9];
+        }
+        memcpy(compass_motion.target,xy,18);
+        compass_motion.start=now;compass_motion.moving=1;
+    }
+    compass_motion.lo=lo;
+    if(!compass_motion.moving)return;
+    uint32_t dt=now-compass_motion.start;
+    if(dt>=800)compass_motion.moving=0;
+    else{
+        int t=dt*256/800;
+        int weight=(t*t*(768-2*t)+32768)>>16;
+        for(int i=0;i<18;i++)
+            xy[i]=(compass_motion.from[i]*(256-weight)+xy[i]*weight+128)>>8;
+    }
+    memcpy(compass_motion.shown,xy,18);
+}
 static void amb_compass_draw(void)
 {
     static const uint16_t sky[3][32]={
@@ -205,7 +246,7 @@ static void amb_compass_draw(void)
     }
     cv_bg=ABG;
     int lo=4-travel.past;
-    uint8_t px[9]={0},py[9]={0};
+    uint8_t xy[18]={0},*px=xy,*py=xy+9;
     /* Anchor Now first. Give near neighbours precedence over remote ones. */
     for(int t=0;t<9;t++){
         int i=(t&1)?4+(t+1)/2:4-t/2;
@@ -225,6 +266,7 @@ static void amb_compass_draw(void)
             if(j==9){px[i]=u;py[i]=v;break;}
         }
     }
+    compass_smooth(xy,lo,fm1_ms);
     for(int i=lo+1;i<9;i++){
         int a=px[i-1],b=py[i-1],dx=px[i]-a,dy=py[i]-b;
         if(i<=4)cv_line(a,b,px[i],py[i],0x9dd9);
@@ -233,12 +275,14 @@ static void amb_compass_draw(void)
             for(int j=0;j<d;j+=4)cv_rect(a+dx*j/d,b+dy*j/d,2,1,0xfe72);
         }
     }
-    for(int i=lo;i<9;i++)compass_dot(px[i],py[i],i-4,i==sel);
-    amb_text(9,131,"Darker",ADIM,7);
-    amb_text(230-text_w(&AF_TONO_LABEL,"Brighter"),131,"Brighter",ADIM,9);
-    amb_text(90,131,"Now",AINK,3);tono_disc(84,135,2,AINK);
+    for(int i=lo;i<9;i++)if(i!=sel && i!=4)compass_dot(px[i],py[i],i-4,0);
+    compass_dot(px[4],py[4],0,0);
+    if(sel!=4)compass_dot(px[sel],py[sel],sel-4,1);
+    int past=TE_DARK?0xae7a:RGB(48,89,106);
+    amb_text(59,131,"Past",past,4);tono_disc(53,135,2,past);
+    amb_text(114,131,"Now",AINK,3);tono_disc(108,135,2,AINK);
     int c=TE_DARK?0xfe73:RGB(147,82,0);
-    amb_text(128,131,"Next",c,4);tono_disc(122,135,2,c);tono_disc(122,135,1,ABG);
+    amb_text(164,131,"Next",c,4);tono_disc(158,135,2,c);tono_disc(158,135,1,ABG);
 }
 static void amb_compass_detail(void)
 {
