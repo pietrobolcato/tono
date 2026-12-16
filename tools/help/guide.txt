@@ -11,7 +11,7 @@ Off unlinks. Written parts can call. Silent means the caller is off. Blocked nee
 Echo copies up to eight attacks with their timing and accents. Answer reshapes the tune over eight bars and lands on the chord. A lone note gets a two-note answer.
 Beat enters on a beat, leaving space if it would double a written loop. Bar waits for the downbeat. Drums pass accents.
 [zen]
-HOME + ARP opens Zen. SEL cycles Train Ride, Contour, Afterglow and Compass. HOME exits. Afterglow stars mark notes. Compass shows past in blue and possible moves in gold. The star rises with activity, moves right with brightness. Waves follow layers.
+HOME + ARP opens Zen. SEL cycles Train Ride, Contour, Compass and Afterglow. HOME exits. In Compass, blue shows the past and gold looks ahead. The star rises with activity and moves right with brightness. Waves follow layers. Afterglow shows notes.
 [mode]
 Preview a role with ALGO and confirm with REC. A new role starts its own pattern at the same layer level.
 [sound]

@@ -21,7 +21,7 @@ static const uint8_t sky_y[]={
     218,213,208,204,199,193,188,183,177,172,166,161,155,149,144,138,
     133,127,122,117,111,106,101,96,
 };
-/* Fixed star positions from the listening room's sine hash. */
+/* Initial star positions from the listening room's sine hash. */
 static const uint8_t sky_stars[]={
     54,133,134,174,77,152,86,100,91,26,70,91,185,147,194,102,
     20,165,78,42,233,165,97,20,129,153,71,132,221,38,129,71,
@@ -107,7 +107,23 @@ static void sky_back(unsigned ms,int top)
     for(unsigned i=0;i<sizeof sky_stars;i+=2){
         int x=sky_stars[i],y=sky_stars[i+1],r=(i+2)%34==0;
         int light=(58+zen_sin((i/2+1)*163+ms/(4+(239-x)/27))/5)*(244-y)/244;
-        for(int j=-r;j<=r;j++)sky_span(x,y+j,j?0:r,r?RGB(214,234,250):RGB(255,239,212),light);
+        /* Drift behind the fixed route. The brightest stars pass faster.
+         * A 256-column loop wraps offscreen, with fractional edge coverage
+         * so even a one-pixel star slides instead of jumping a column. */
+        if(y+1<top || y>top+120)continue;
+        unsigned speed=3+((i>>1)&3)+3*r;
+        unsigned q=((x+4u)<<8)-((ms*speed)>>4);
+        int left=(int)((q>>8)&255)-4, part=(light*(q&255)+128)>>8;
+        uint16_t ink=r?RGB(214,234,250):RGB(255,239,212);
+        for(int j=-r;j<=r;j++){
+            int w=j?0:r;
+            sky_span(left-w,y+j,0,ink,light-part);
+            if(w){
+                sky_span(left,y,0,ink,light);
+                sky_span(left+1,y,0,ink,light);
+            }
+            sky_span(left+1+w,y+j,0,ink,part);
+        }
     }
     if(top)sky_ribbons(ms);
 }

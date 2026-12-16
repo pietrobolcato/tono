@@ -3896,8 +3896,8 @@ static void amb_input(void)
             ambr.recording=ambr.reset_pending=ambr.overwrite=0;ambr.dirty=1;
         }else if(ambr.zen && b==B_SCL && !home){
             ambr.zen_scene=ambr.zen_scene==ZEN_TRAIN?ZEN_CONTOUR:
-                ambr.zen_scene==ZEN_CONTOUR?ZEN_AFTERGLOW:
-                ambr.zen_scene==ZEN_AFTERGLOW?ZEN_COMPASS:ZEN_TRAIN;
+                ambr.zen_scene==ZEN_CONTOUR?ZEN_COMPASS:
+                ambr.zen_scene==ZEN_COMPASS?ZEN_AFTERGLOW:ZEN_TRAIN;
             ambr.dirty=1;
         }else if(home && b==B_GLO && !ambr.view){
             ambr.home_used=1;

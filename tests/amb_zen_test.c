@@ -347,7 +347,6 @@ int main(void)
     assert(ambr.zen && reprise.stage!=RP_HOME && travel.chapter==1);
     press(B_SCL);assert(ambr.zen_scene==ZEN_CONTOUR && ambr.zen);
     ambr.dirty=1;amb_draw();
-    press(B_SCL);assert(ambr.zen_scene==ZEN_AFTERGLOW && ambr.zen);
     press(B_SCL);assert(ambr.zen_scene==ZEN_COMPASS && ambr.zen);
     compass_move_t before=compass_current();
     unsigned history=travel.past;
@@ -364,6 +363,17 @@ int main(void)
     int rest=sky_follow(0,0,40);
     assert(onset>0 && onset<10 && body>onset && rest<body && rest>0);
     assert(sky_follow(0,0,0)==rest);
+    /* The sky should move even with a stationary Compass. Follow one
+     * isolated star on a dark row, before overlaying the route. */
+    cv_begin(240,120,0);cv_oy=0;
+    sky_back(0,0);
+    assert((cv_px[26*240+91]>>5&63)>18);
+    sky_back(2048,0); /* Halfway between two columns, light reaches both. */
+    assert((cv_px[26*240+89]>>5&63)>16 && (cv_px[26*240+90]>>5&63)>16);
+    sky_back(4096,0);
+    assert((cv_px[26*240+91]>>5&63)<20);
+    assert((cv_px[26*240+88]>>5&63)>20);
+    press(B_SCL);assert(ambr.zen_scene==ZEN_AFTERGLOW && ambr.zen);
     press(B_SCL);assert(ambr.zen_scene==ZEN_TRAIN && ambr.zen);
     amb_prepare();trk[0].engine=trk[0].eng_req;trk[0].xf_on=0;
     trk_note_on(&trk[0],60,88);
