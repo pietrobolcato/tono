@@ -11,6 +11,23 @@ static void advance(unsigned count)
 {
     while(count--)amb_step();
 }
+/* Each caption must fit in full next to the other axis on a 240px LCD. */
+static void check_captions(void)
+{
+    static const char *const name[2][5]={
+        {"Mellow lows","Darker chords","Warm chords","Clearer highs","Airy highs"},
+        {"Long rests","Fewer notes","Even pulse","More answers","Shorter rests"}
+    };
+    for(int i=0;i<5;i++){
+        travel.aim.x=travel.aim.y=i*50-100;
+        for(int k=0;k<2;k++){
+            char label[16]={0},value[24]={0};
+            amb_knob_value(k,label,value);
+            assert(!strcmp(value,name[k][i]));
+            assert(text_w(&AF_M,value)<=109);
+        }
+    }
+}
 /* The live star must stay on top even one click away from a target. */
 static void check_star(void)
 {
@@ -72,6 +89,7 @@ int main(void)
     turn(EN_K1,-64);turn(EN_K2,64);
     assert(travel.aim.x==-100 && travel.aim.y==100);
     assert(!travel.ready && !travel.past);
+    check_captions();
     press(B_HOME);assert(!explore_open() && !ambr.view);
     turn(EN_ALGO,1);assert(amb_compass_pick() && ambr.proposal==5);press(B_HOME);
     press(B_GLO);assert(amb_compass_page());

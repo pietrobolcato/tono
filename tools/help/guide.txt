@@ -681,5 +681,5 @@ Song saves the current music. Name only updates the selected slot's name and ico
 PLAY stops playback and writes the queued save. HOME leaves it queued. Wait for the saved message before turning off.
 [explore]
 The star is Now. K1 aims left or right. K2 aims up or down. REC moves next bar or now if stopped. HOME cancels before the bar. GLO returns to Journey.
-Turn left for darker chords and tone, right for brighter. The orange diamond shows your aim. Range -100 to +100.
-Turn left for more space, right for busier phrases. Auto keeps playing as you aim. Range -100 to +100.
+Turn left for darker chords or right for brighter ones. The orange diamond shows your aim. Mellow lows to Airy highs.
+Turn left for more space or right for busier phrases. Auto keeps playing as you aim. Long rests to Shorter rests.

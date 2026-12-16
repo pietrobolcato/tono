@@ -4248,10 +4248,15 @@ static const param_desc_t *amb_knob_value(unsigned knob,char *label,char *value)
     const char *unit=0;
     if(explore_open()){
         if(knob<2){
-            int v=knob?travel.aim.y:travel.aim.x;
+            static const char *const captions[2][5]={
+                {"Mellow lows","Darker chords","Warm chords","Clearer highs","Airy highs"},
+                {"Long rests","Fewer notes","Even pulse","More answers","Shorter rests"}
+            };
+            int axis=knob?travel.aim.y:travel.aim.x;
+            /* Match the centre band to the mood in the Explore header. */
+            unsigned band=axis<=-65?0:axis< -15?1:axis<=15?2:axis<65?3:4;
             str_cpy(label,knob?"ACTIVITY":"COLOUR",16);
-            if(v>0)*value++='+';
-            fmt_int(value,v);
+            str_cpy(value,captions[knob][band],24);
         }
         return 0;
     }
@@ -5715,7 +5720,8 @@ static void amb_draw(void)
         amb_text(12,28,"Writes when playback stops",ADIM,32);
     }else if(!(ambr.view==2 && ambr.page==5))for(unsigned divider=1,k=0;k<4;k++) {
         char label[16]={0},value[24]={0};amb_knob_value(k,label,value);if(!label[0])continue;cv_bg=ABG;
-        int width=amb_melody_editor() && !amb_manual_arp_page()?76:57;
+        /* Explore uses two full-width captions for its paired axes. */
+        int width=explore_open()?114:amb_melody_editor() && !amb_manual_arp_page()?76:57;
         int left=9+k*width;
         /* An unassigned knob still occupies its physical slot. */
         for(;divider<=k;divider++)cv_rect(5+divider*width,4,1,39,ALINE);
@@ -5723,7 +5729,7 @@ static void amb_draw(void)
         amb_text(left,4,label,amb_theme()?amb_accent_text(k):ADIM,9);
         if(!amb_link_card(k,left,value,amb_theme()?amb_accent_text(k):accent))cv_rect(left,19,17,2,accent);
         if(text_w(&AF_M,value)<=width-3)cv_text(left,24,&AF_M,value,AINK);
-        else amb_text(left,27,value,AINK,width==76?12:9);
+        else amb_text(left,27,value,AINK,width==114?18:width==76?12:9);
         if(amb_theme() && ambr.view==0 && !proposal){
             for(int tick=0;tick<9;tick++)cv_rect(left+5*tick,41,4,2,
                 tick*100<9*amb_home_meter?accent:ALINE);
