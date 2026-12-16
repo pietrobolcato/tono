@@ -87,7 +87,7 @@ static unsigned amb_knob_card(const amb_layer_t *l,unsigned knob)
         return amb_macro_card(l,knob);
     }
     if(ambr.view==2 && ambr.page==7){
-        if(timing_tab==TIMING_HANDOFFS)return knob<3?H_travel_memory+knob:0;
+        if(timing_tab==TIMING_HANDOFFS)return H_travel_memory+knob;
         return H_count_bars_or_seconds+knob;
     }
     if(ambr.view==2 && ambr.page==6)return H_bounded_or_endless_travel+knob;

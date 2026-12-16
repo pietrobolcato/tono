@@ -37,7 +37,7 @@ static uint32_t amb_clock_interval(unsigned unit)
     return unit==WALK_BARS?16u:unit==WALK_HOURS?3600000u:unit==WALK_MINUTES?60000u:1000u;
 }
 static struct {
-    uint32_t due, serial;
+    uint32_t due, serial, started;
     uint8_t armed;
 } auto_walk;
 static void amb_auto_reset(void){auto_walk.armed=0;}

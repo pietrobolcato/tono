@@ -36,6 +36,25 @@ int main(void)
     amb_fixture_scene(AMB_SCENE_GARDEN);
     assert(amb_recall(0) && !amb_memory_amount());
     assert(!travel.ready);
+    /* No retired pattern or role setting opts a saved piece into Auto FX. */
+    for(unsigned old=0;old<32;old++){
+        if((old&16) && !(old&4))continue;
+        amb_controls.walk[5]=old;
+        assert(!amb_fx_enabled());
+    }
+    amb_controls.walk[5]=7;
+    ambr.view=2;ambr.page=7;timing_tab=TIMING_HANDOFFS;
+    amb_knob(3,1);
+    assert(amb_fx_enabled() && (amb_controls.walk[5]&3)==3);
+    amb_knob(3,1);
+    assert(amb_fx_enabled());
+    ambr.slot=1;amb_save();
+    amb_fixture_scene(AMB_SCENE_GARDEN);
+    assert(!amb_fx_enabled());
+    assert(amb_recall(1) && amb_fx_enabled());
+    assert(!amb_memory_amount() && (amb_controls.walk[5]&3)==3);
+    amb_knob(3,-1);
+    assert(!amb_fx_enabled());
     for(unsigned i=0;i<4;i++){
         amb_stage_factory(AMB_SCENE_SOLAR_OCHRE);
         amb_pending.policy.memory=MEM_TAG|MEM_ROAM|4;

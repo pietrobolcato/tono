@@ -40,14 +40,14 @@ The first page explains the screen. Other pages explain the assigned controls, t
 | EDIT / FX | Drive, chorus and pan, delay send, reverb send, spatial controls, granular processing and layer filter |
 | EDIT / FX / Tremolo | Left and right gain curves, rate, depth, wave and stereo phase. Turn PRESETS for Low swell, Mid pulse or High chop. REC applies the setting to the selected layer and HOME cancels |
 | EDIT / Layer EQ | Low, middle and high bands and output trim for the selected layer |
-| GLO / Evolve | Slow changes to harmony, timbre, rhythm and effects |
+| GLO / Set List | Opens first. K1 Pace, K2 Change, K3 Memory and K4 Auto. ALGORITHM browses sounds. EDIT opens Timing. |
+| GLO / Timing | Turn SELECT to switch between Movement and Handoffs. EDIT returns. |
+| GLO / Drift | Slow changes to harmony, timbre, rhythm and effects. ALGORITHM proposes a chord. |
 | GLO / Harmony | Key, scale and tempo |
 | GLO / Generate | K2 changes the phrase for Auto parts. PRESETS offers six setups and four user slots. Choose Counterpoint Auto and press REC for a fresh arrangement. HOME cancels the preview |
 | GLO / Master FX | Shared reverb, delay and tape, motion and warmth |
 | GLO / EQ | Low, middle and high bands and output trim for the master mix |
 | GLO / Theme | Studio Dark, Studio Light and Dial |
-| GLO / Travel | K1 Pace, K2 Change, K3 Memory and K4 Auto. EDIT opens Timing. |
-| GLO / Travel Timing | Turn SELECT to switch between Movement and Handoffs. EDIT returns. |
 | SAVE | SELECT chooses a slot. K1 Position, K2 Letter and K3 Icon edit the label. On a saved slot, turn K4 to Name only to keep the stored music. REC confirms. |
 | Song preview | HANDOFF selects Recall, By layer or Thin & build. LENGTH sets the number of bars for the two gradual handoffs. The mix and tempo settle by the last bar, with harmony changing midway. REC confirms and HOME cancels a queued recall before the first downbeat |
 | Preset and Generate dialogs | Browse, apply or store a page preset or Generate recipe |
@@ -56,7 +56,7 @@ The first page explains the screen. Other pages explain the assigned controls, t
 
 **Browsing sounds and songs.** On EDIT → SOUND, turn ALGORITHM to move through the selected role’s sounds. The accent label names the proposed sound’s group. On Pad, Uta Choir, Veiled Mezzo and Open Aria are together under VOICE. Auto is the last sound choice. From HOME, turn PRESETS through AMBIENT, ACOUSTIC, PULSE, CINEMATIC, SOLAR, DREAM, AMBO, VOICE and occupied SAVED slots. Turn SELECT in either picker to preview the first item of the next or previous group. In SAVED it lands on the lowest occupied, readable slot. On HOME, turn PRESETS to open the song picker first. REC applies the sound or recalls the song using the displayed handoff. HOME cancels the preview.
 
-**SOLAR and DREAM factory songs.** From Garden on HOME, turn PRESETS one click clockwise, then turn SELECT three clicks clockwise to **The Blue Hour**. Use PRESETS to browse 13 songs in SOLAR or turn SELECT one more click to find 5 songs in DREAM. REC recalls the displayed song and HOME cancels. Each song has four editable Pad layers with written patterns. They begin with the written score. With Auto on, Written defaults to Evolve in these two banks, so free parts can later join Counterpoint. To hear the original arrangement throughout, turn K4 off on GLO → Travel before PLAY. To keep the notes while the mix evolves, choose EDIT → Handoffs → Written Keep. To change one, select that layer and open EDIT → PATTERN. EDIT opens Evolve melody. SEQ switches to Auto. The earlier Solar A and Solar B pair stays together in CINEMATIC.
+**SOLAR and DREAM factory songs.** From Garden on HOME, turn PRESETS one click clockwise, then turn SELECT three clicks clockwise to **The Blue Hour**. Use PRESETS to browse 13 songs in SOLAR or turn SELECT one more click to find 5 songs in DREAM. REC recalls the displayed song and HOME cancels. Each song has four editable Pad layers with written patterns. They begin with the written score. With Auto on, Written defaults to Evolve in these two banks, so free parts can later join Counterpoint. To hear the original arrangement throughout, turn K4 off on GLO → Set List before PLAY. To keep the notes while the mix evolves, choose EDIT → Handoffs → Written Keep. To change one, select that layer and open EDIT → PATTERN. EDIT opens Evolve melody. SEQ switches to Auto. The earlier Solar A and Solar B pair stays together in CINEMATIC.
 
 **AMBO factory songs.** From HOME, turn PRESETS through the groups. PULSE includes The Blue Platform, Copper Dial and Last Bus East. VOICE includes Ame no Oto and Yoru ga Akeru. AMBO includes Lamps on the Water, Rain on Glass and Low Tide Glass. Press REC to recall and PLAY to start. These eight songs start from their listening takes’ seeds. The Blue Platform, Ame no Oto and Copper Dial start with a manual melody on layer 1. Yoru ga Akeru has one on layer 4. Each opens in Drift at one note every two loops. In Rain on Glass, RAIN drifts every 16 loops and PRIS every four, while H174 and DEEP play in Auto. In Low Tide Glass, all four parts drift within D minor pentatonic. Adjust Drift under EDIT → PATTERN → Evolve. On the Uta Choir layer of Ame no Oto or Yoru ga Akeru, open EDIT → SOUND → EDIT to read or change the sung phrase. Edits can be saved to a user slot.
 
@@ -74,7 +74,7 @@ Under **Interplay**, compare the density of the four parts over six bars. Each b
 
 **Automatic travel**
 
-Start PLAY and open **GLO → Travel**. One journey shapes the colour, harmony and activity of the music over several scenes. A scene can introduce Counterpoint, move a melody to a new sound or leave the players alone. The opening instruments can all give way over time. You can hear a familiar phrase again on a different instrument without restarting the song.
+Press **GLO** to open **Set List**. The header shows whether Auto is on. Opening this page leaves playback and Auto as they were. Press PLAY to hear the piece. One journey shapes the colour, harmony and activity of the music over several scenes. A scene can introduce Counterpoint, move a melody to a new sound or leave the players alone. The opening instruments can all give way over time. You can hear a familiar phrase again on a different instrument without restarting the song.
 
 | Control | What you hear |
 |---|---|
@@ -83,14 +83,27 @@ Start PLAY and open **GLO → Travel**. One journey shapes the colour, harmony a
 | K3 Memory | Higher values favour earlier phrases and instruments. Zero skips automatic recollections. The percentage sets the strength of this preference. |
 | K4 Auto | Off pauses the journey while the song plays. On starts a fresh wait. On HOME you can also hold HOME and tap GLO. |
 
-Try **Steady / Wide / 55% / On** for a long set. To hear changes sooner try **Fast / Endless**. For a first listen on **Ochre**, press **PLAY**, then **GLO → SEL** (SCL) and set Fast, Endless, 55%, On. Check **EDIT → SELECT one click → Written** is **Evolve**. Press **HOME**. Let the opening play for a few minutes. The parts can start trading phrases before you hear a new instrument.
+K1 and **EDIT → Movement** share one timer. Pick a Pace to set both limits. A different interval or unit shows **Custom** on K1. Turning K1 again replaces those limits with a preset. The Pace row shows both the remaining wait and the range.
+
+At 100% Memory, once a phrase is available, Auto leaves at least two moves between revisits and gives each eligible move about a one-in-three chance. At 55% that chance is 18%. A return can put a familiar line in another part. The archive holds up to eight short fragments during the performance.
+
+On **Set List**, ALGORITHM browses one instrument at a time. Right suggests a sound for a free Auto part. Left offers each eligible layer's previous instrument, starting with the most recent change. The Current and Proposed rows show what would change. REC applies just that sound on the next available bar or immediately when stopped. HOME cancels. Written parts can join later if Written is set to Evolve. When all four parts are written, wait for a free part or switch one to Auto in SEQ. The list shows the bar, chord and musical stage. A queued sound appears by layer, then the Before and Now rows show the handoff.
+
+Press **SEL** once after GLO for **Drift**. SELECT spaces extra chord checks from 1 to 64 bars or turns those checks off. K1 Harmony sets their chance. Garden scales a time window instead and shows its approximate duration in seconds. Auto can still change harmony when it makes a move. K2 Timbre, K3 Rhythm and K4 FX vary the tone, note density and room send between moves. Turn ALGORITHM here to compare chords. REC applies and HOME cancels.
+
+Try **Steady / Wide / 55% / On** for a long set. To hear changes sooner try **Fast / Endless**. For a first listen on **Ochre**, press **PLAY**, then **GLO** and set Fast, Endless, 55%, On. Check **EDIT → SELECT one click → Written** is **Evolve**. Press **HOME**. Let the opening play for a few minutes. The parts can start trading phrases before you hear a new instrument.
 
 On HOME, turn **ALGORITHM** right to try a new sound or left to bring back a previous sound. Both directions work with Auto off. The footer shows the layer and sound names, or the chord change when no sound is changing. **Next bar** means the change is waiting for the downbeat. **After fade** means an earlier sound is still fading. **Now** marks the change. Recall the song to restore the entire starting arrangement.
 
-Press **EDIT** on Travel and turn **SELECT** to switch between the two Timing pages. EDIT returns to Travel. SEL continues to Harmony. Hold HOME and tap EDIT for the manual.
+Press **EDIT** on Set List and turn **SELECT** to switch between the two Timing pages. EDIT returns to Set List. SEL continues to Drift. Hold HOME and tap EDIT for the manual.
 
-- **Movement** sets a custom interval in Bars (up to 512), Seconds, Minutes or Hours (up to 120). Set Min and Max equal for a fixed wait. Change mirrors K2 on Travel.
+- **Movement** sets a custom interval in Bars (up to 512), Seconds, Minutes or Hours (up to 120). Set Min and Max equal for a fixed wait. With different limits Auto chooses a new wait in that range each time. The bar fills towards the next decision. The countdown shows the remaining wait rounded up in the selected unit. A decision can be a change of colour alone. Change mirrors K2 on Set List.
 - **Handoffs** sets tail time, Crossfade or Release and how to treat written steps. Written **Keep** protects manual parts. **Evolve** lets eligible written parts join Counterpoint at a later scene. Manual arps and melodies already evolving stay under their own controls. Taking a part back to Manual in SEQ keeps it yours for this session.
+- **Handoffs → K4 Auto FX** starts Off. Turn it right to let effects follow the music while Travel Auto is running. The bottom row names the current effect. Turn it left or pause Auto to ease back to your own mix. The Drift settings and both of your LFOs still work with Auto FX off.
+
+Try **Ochre** with **Fast**, **Endless** and **Auto** on. Press **EDIT**, turn **SELECT** to **Handoffs** and turn **K4** right. Listen for a pulse in the held strings. On **Garden** try the same settings and listen for the bells to move in stereo. The order can change each time you press PLAY.
+
+Auto FX takes its depth from the current energy, K2 Change and the FX amount on GLO → Drift. It can bring in a tremolo near the beat, send replies to delay, soften a dark passage with filter and EQ, or widen a quiet passage with pan and reverb. A returning phrase can come through with just your mix. A separate slow LFO moves pan or filter without taking over either of your two LFO slots. Auto FX leaves your existing tremolo, bass, drums, personal samples, sung lines and locked sounds alone. SAVE keeps the switch and your own settings. The moving offsets start fresh on recall.
 
 Sound locks, sung parts, personal samples and modulation tied to a particular engine can keep an instrument in place. Auto moves the four layer macros, master clip drive and delay tone. Both LFOs keep modulating with their existing rates, depths and destinations. A change of sound carries the layer’s EQ, effects and modulation along. To keep a moment, choose **SAVE → an unused slot → REC**. Stop playback to finish a queued write. Recalling that song begins a fresh journey from the captured arrangement. The history of past phrases and the exact playback position start afresh.
 

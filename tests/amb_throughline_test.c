@@ -12,7 +12,7 @@ int main(void)
         assert(amb_pending_song.compact.walk[4]==WALK_REPRISE);
     }
     amb_fixture_scene(AMB_SCENE_GARDEN);
-    press(B_GLO);press(B_SCL);assert(ambr.page==6);
+    press(B_GLO);assert(ambr.page==6);
     assert(amb_controls.walk[4]==WALK_REPRISE);
     turn(EN_SELECT,-1);assert(amb_controls.walk[4]==WALK_REPRISE);
     amb_knob(0,1);assert(amb_pace()==2);

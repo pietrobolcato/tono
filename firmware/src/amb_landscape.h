@@ -14,6 +14,8 @@ static struct {
     uint8_t pending_layers, previous_sound[4];
     int8_t direction;
     uint32_t chapter, focused_chapter[4], focused_role[4], focused_moves[4];
+    /* Last committed handoff survives the short HOME notification. */
+    uint8_t list_layer,list_role,list_patch,prior_stage,prior_chord,has_prior;
     amb_walk_t walk;
 } travel __attribute__((section(".pool")));
 
@@ -141,6 +143,7 @@ static void amb_landscape_colour(int stopped)
 static void amb_travel_rebase(unsigned k)
 {
     if(!travel.ready)return;
+    if(travel.list_layer==k+1)travel.list_layer=0;
     travel.origin[k]=amb.layer[k];
     if(travel.turn_layer==k+1)travel.turn_layer=0;
     {

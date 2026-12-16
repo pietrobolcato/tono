@@ -558,6 +558,19 @@ int main(int argc,char **argv)
         for(unsigned i=0;i<NELEM(reprise_names);i++){
             reprise.stage=i;ar_frame("memory_phrase",dir,0);
         }
+        /* Check the maximum wait and both the draft and queued handoff. */
+        amb_walk_adjust(2,999);amb_walk_adjust(1,120);ambr.step=160024;
+        reprise.next=reprise.stage;auto_walk.armed=1;
+        auto_walk.started=ambr.step;auto_walk.due=ambr.step+512*16;
+        ar_frame("set_list_range",dir,0);
+        amb_list_browse(1);assert(ambr.proposal!=255);
+        ar_frame("set_list_proposal",dir,0);
+        amb_rec();ar_frame("set_list_queued",dir,0);
+        amb_landscape_bar();ar_frame("set_list_result",dir,0);
+        ambr.page=0;amb.auto_index=7;
+        ar_frame("drift_interval",dir,0);
+        amb_turn_proposal(1,0);ar_frame("drift_chord",dir,0);
+        ambr.proposal=255;
         ambr.view=0;ambr.page=0;amb_target(1);ambr.edit_layer=0;
         amb.layer[0].lfo_dest=amb_controls.second[0].dest=ROUTE_HOME_DENSITY;
         amb.layer[0].lfo_depth=amb_controls.second[0].depth=96;

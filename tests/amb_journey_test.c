@@ -46,8 +46,44 @@ static void soak(unsigned scene)
         assert(!memcmp(&saved.policy,&amb.policy,sizeof saved.policy));
     }
 }
+static void audition_fx(void)
+{
+    amb_fixture_scene(AMB_SCENE_GARDEN);
+    song.playing=1;ambr.view=0;amb_landscape_start();
+    amb_fx_switch(1);
+    amb_piece_t stored=amb;
+    amb_song_controls_t settings=amb_controls;
+    trk[1].p[P_REV]=0;
+    reprise.stage=RP_LIFT;journey.energy=3;
+    for(int i=0;i<6000;i++)amb_control_tick();
+    assert(amb_trem_audio[0].depth>30);
+    assert(!amb_trem_audio[2].depth && !amb_trem_audio[3].depth);
+    reprise.stage=RP_SPACE;journey.energy=-3;
+    for(int i=0;i<8000;i++)amb_control_tick();
+    assert(amb_trem_audio[0].depth<5 && trk[1].p[P_REV]>80);
+    unsigned shelves=0;
+    for(unsigned k=0;k<4;k++)shelves+=journey_fx.layer[k].tilt!=0;
+    assert(shelves<=1);
+    assert(!memcmp(&stored,&amb,sizeof amb) && !memcmp(&settings,&amb_controls,sizeof settings));
+    amb.layer[3].reserved=0xa2; /* lock bells */
+    for(int i=0;i<6000;i++)amb_control_tick();
+    assert(!journey_fx.layer[1].active && journey_fx.layer[0].active);
+    amb_walk_clock(WALK_BARS,0);
+    for(int i=0;i<6000;i++)amb_control_tick();
+    assert(!journey_fx.active && amb_fx_enabled());
+    amb_walk_clock(WALK_BARS,1);
+    amb_controls.trem[0]=(amb_trem_t){.depth=19,.rate=3};
+    reprise.stage=RP_LIFT;
+    for(int i=0;i<6000;i++)amb_control_tick();
+    assert(amb_trem_audio[0].depth==19 && amb_trem_audio[0].rate==3);
+    amb_fx_switch(0);
+    for(int i=0;i<6000;i++)amb_control_tick();
+    assert(!journey_fx.active);
+    song.playing=0;
+}
 int main(void){
     memset(amb_nor,255,sizeof amb_nor);ui_power_on();fm6_init();amb_init();
+    audition_fx();
     amb_fixture_scene(AMB_SCENE_SOLAR_OCHRE);
     ambr.view=2;ambr.page=6;
     char label[16],value[24];

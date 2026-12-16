@@ -32,6 +32,16 @@ static int through_register(const amb_layer_t *l,int *onsets,int *span)
     return base+l->base[P_TRANS];
 }
 
+static void through_prepare(const amb_layer_t *l,through_seat_t *seat)
+{
+    unsigned role=l->role;
+    if(seat->count && (seat->last!=l->patch || seat->role!=role))seat->count=0;
+    if(!seat->count){
+        seat->origin=l->patch;seat->role=role;seat->release=l->base[P_REL];
+        seat->attack=l->base[P_ATK];
+        seat->colour=amb_recipe(role,l->patch)->color;
+    }
+}
 static __attribute__((noinline,minsize)) int through_choose(unsigned k,int direction,unsigned chapter,const amb_layer_t *l,through_seat_t *seat)
 {
     unsigned role=l->role;
@@ -39,12 +49,7 @@ static __attribute__((noinline,minsize)) int through_choose(unsigned k,int direc
     if(amb_uta(l) || amb_opera(l) || (role==5 && l->patch>=22))return l->patch;
     if(!l->generated && role<2 && l->patch>=amb_bank[role].count)return l->patch;
     unsigned bank=role==7?NELEM(amb_lead_patches):amb_bank[role].count;
-    if(seat->count && (seat->last!=l->patch || seat->role!=role))seat->count=0;
-    if(!seat->count){
-        seat->origin=l->patch;seat->role=role;seat->release=l->base[P_REL];
-        seat->attack=l->base[P_ATK];
-        seat->colour=amb_recipe(role,l->patch)->color;
-    }
+    through_prepare(l,seat);
     int count,span,reg=through_register(l,&count,&span);
     int bed=role==1 || (role==0 && (count?count<=2 && span<=5 && reg<54:l->mode==3 || seat->attack>=64));
     int melody=(role==0 || role==7 || role==2) && !bed;
@@ -147,6 +152,7 @@ static void reprise_voice(unsigned k,const amb_layer_t *v)
 {
     amb_layer_t *l=&amb.layer[k];
     if(travel.ready){
+        travel.list_layer=k+1;travel.list_role=l->role;travel.list_patch=l->patch;
         for(unsigned i=NELEM(journey.heard)-1;i;i--)journey.heard[i]=journey.heard[i-1];
         journey.heard[0]=1+l->role*256+l->patch;
     }
@@ -265,6 +271,8 @@ static void reprise_plan(int back)
 static void reprise_commit(int playing)
 {
     if(reprise.stage!=reprise.next){
+        travel.prior_stage=reprise.stage;travel.prior_chord=amb.chord;
+        travel.has_prior=1;travel.list_layer=0;
         if(reprise.cell.count && !journey.recall){
             /* Six recent fragments and two longer-lived ones. The latter
              * are replaced independently, never pinned to the opening. */

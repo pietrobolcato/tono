@@ -50,13 +50,15 @@ The live spectrum shows the layer from low to high. The curve shows which freque
 Turn SELECT through the layer FX to EQ. The fill shows what you hear and the line shows your EQ curve. TYPE selects the mode.
 Press FX in GLO, then turn SELECT to EQ. Shape the whole mix here. Each layer has the same controls in its FX list.
 [global]
-Set how strongly each aspect of the piece drifts. The interval spaces automatic chord changes.
+SELECT spaces extra chord changes. K1 sets their chance. ALGO proposes a chord. K2 to K4 add small changes in tone, density and space.
 Set the root, available notes and tempo for generated parts. Changing scale replaces the note pool.
 Interplay shows layer density. Orchestra follows playback. K2 changes phrasing on Auto parts. PRESETS offers six setups and four user slots. Choose Counterpoint Auto for a new take. REC applies. HOME cancels.
 Turn SELECT for Dial, Studio Dark or Studio Light. Dial uses dark markings on a light face. Studio themes colour-code layers.
 Set the pace, depth of change and memory. K4 turns Auto on or off. EDIT opens timing.
 [memory_journey]
-K1 sets the pace. K2 sets how far the music can change. K3 brings back earlier phrases or sounds. K4 starts or pauses Auto. EDIT opens Movement and Handoffs.
+ALGO browses sounds. Left looks back, right offers a new sound. EDIT opens Movement and Handoffs. K4 starts or pauses Auto.
+[set_list_pick]
+REC changes only this layer on the next bar or now when stopped. HOME cancels. Auto keeps playing as you browse.
 [masterfx]
 Set the shared room for all reverb sends. Size changes its space and damping softens its tail.
 Set the shared repeats. Time spaces the echoes and feedback determines how long they continue.
@@ -64,8 +66,8 @@ Set chorus movement and stereo width across the mix. Reverb modulation moves the
 Colour the full mix with filter and saturation. Delay colour and modulation shape its echoes.
 IN and OUT show peaks before and after limiting. GR shows gain reduction on both channels. Deeper dips mean more reduction.
 [timing]
-Set the time between decisions. Equal limits give a steady pace. Wide and Endless can change patterns and instruments as the music develops.
-Set the tail and handoff. Written Keep holds manual parts. Evolve lets free pitched parts enter Counterpoint. Their notes stay in SEQ. Manual Arp and evolving patterns stay as written.
+The bar fills until Auto chooses its next move. Equal limits give a fixed wait. A move may change the mood without changing an instrument.
+K1 and K2 set how sounds change. K3 lets written notes join Auto. K4 lets effects follow the music. Save the song to keep this choice.
 [modal]
 PRESETS picks a song. SELECT jumps groups. SOLAR and DREAM have four written parts. SAVED shows names and icons. Set HANDOFF and LENGTH. REC recalls. HOME cancels.
 SELECT picks a slot. REC saves the song and label. For an old song, set SAVE to Name only to keep the music. During play the write waits for STOP.
@@ -76,9 +78,9 @@ PRESETS browses. REC applies these settings. HOME cancels. On Generate, changes 
 Save rhythm, phrase, interplay and variation together. User slots leave Travel and manual patterns alone.
 Choose a chord for the generated layers.
 Choose this layer's next instrument role and Auto pattern.
-ALGO picks a sound. SELECT jumps groups. Auto favours another engine from the travel palette. REC applies. HOME cancels.
+ALGO picks a sound. SELECT jumps groups. Auto favours another engine from the current palette. REC applies. HOME cancels.
 [counterpoint_preview]
-REC applies now if stopped or on the next 4-bar mark. Pitched parts join Auto. Written notes stay in SEQ. Keeps your Travel timing and memory. HOME cancels.
+REC applies now if stopped or on the next 4-bar mark. Pitched parts join Auto. Written notes stay in SEQ. Keeps your Pace and Memory. HOME cancels.
 [acid]
 Open the resonant low-pass filter.
 Emphasize the tone around the cutoff.
@@ -374,13 +376,13 @@ Blend across the join of a repeated sample.
 [stereo_movement]
 Move the recording across the stereo field.
 [chance_of_a_chord_change]
-Raise the chance that a new chord arrives at the selected interval. At zero the current chord holds.
+Chance of an extra chord change. Zero leaves changes to Set List and your own playing. Garden varies the wait around the time shown.
 [slow_filter_variation]
 Let the filter colour drift over time.
 [vary_generated_density]
 Let the density of generated notes change.
 [vary_the_reverb_send]
-Let the room send drift over time.
+Let the room send drift over time. With Auto FX on, higher values also deepen the effects chosen by the music.
 [transpose_the_note_pool]
 Transpose the whole note pool to a new root.
 [replace_the_scale_pool]
@@ -388,7 +390,7 @@ MINOR has a lowered third. MAJOR brightens it. DORIAN raises the sixth of minor.
 [transport_speed]
 40 to 140 BPM. Higher values shorten beats, bars and tempo-synced effects together.
 [auto_chord_interval]
-Off holds the chord. The other choices wait 1, 2, 4, 8, 16, 32 or 64 bars before checking Harmony chance.
+Check Harmony every 1, 2, 4, 8, 16, 32 or 64 bars. Off skips these checks. Garden uses the interval to scale a time window.
 [rhythmic_event_grid]
 Choose the grid that places generated notes.
 [phrase_contour]
@@ -488,7 +490,7 @@ Set the longest wait before another move.
 [farthest_destination]
 Subtle moves colour and harmony. Gentle adds sounds. Wide and Endless can weave in Counterpoint and new roles.
 [bounded_or_endless_travel]
-Slow waits 16 to 32 bars. Steady waits 8 to 16. Moving waits 4 to 8. Fast waits 2 to 4. EDIT sets a custom interval.
+Pace sets both limits on Movement. Slow 16-32 bars, Steady 8-16, Moving 4-8, Fast 2-4. EDIT sets a custom range. Turning Pace replaces it.
 [sound_replacement_time]
 Subtle moves harmony and colour. Gentle adds occasional sounds. Wide adds phrases and roles. Endless changes sounds more often.
 [release_or_crossfade]
@@ -501,6 +503,8 @@ Set the time for the old sound to fade. Crossfade can overlap two sounds. Releas
 Crossfade blends the old and new sounds. Release lets the old tail ring out.
 [journey_written]
 Keep protects written patterns. Evolve hands free pitched parts to Counterpoint at a later scene. To return to your notes press SEQ on Pattern.
+[journey_fx]
+On lets Auto shape pulse, echoes, tone and space. Both LFOs stay yours. Off fades back to your mix. Locked sounds stay fixed.
 [shortest_cycle_in_bars]
 Set the shortest cycle in bars. Raising MIN removes fast sweeps. Equal MIN and MAX give a fixed-length cycle.
 [longest_cycle_in_bars]

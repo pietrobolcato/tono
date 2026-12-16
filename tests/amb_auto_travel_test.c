@@ -19,12 +19,15 @@ int main(void)
     /* Off is an explicit setting on this song. */
     memset(amb_walk_config(),0,6);
     assert(!amb_walk_value(0) && !amb_controls.walk[4]);
-    press(B_GLO);turn(EN_SELECT,1);unsigned interval=amb.auto_index;
-    press(B_SCL);assert(ambr.page==6);press(B_EDIT);assert(ambr.page==7);
+    press(B_GLO);assert(ambr.page==6 && amb_global_index(ambr.page)==0);
+    press(B_SCL);assert(ambr.page==0 && amb_global_index(ambr.page)==1);
+    turn(EN_SELECT,1);unsigned interval=amb.auto_index;
+    press(B_GLO);assert(ambr.page==6);press(B_EDIT);assert(ambr.page==7 && amb_global_index(7)==0);
+    press(B_SCL);assert(ambr.page==0);
     press(B_SCL);assert(ambr.page==1);turn(EN_K4,1);assert(amb.auto_index==interval);
     const unsigned pages[]={2,3,5}; /* Generate, Master FX (includes EQ), Theme. */
     for(unsigned i=0;i<NELEM(pages);i++){press(B_SCL);assert(ambr.page==pages[i]);}
-    press(B_SCL);assert(ambr.page==0);press(B_SCL);
+    press(B_SCL);assert(ambr.page==6);
     turn(EN_K4,1);assert(amb_walk_value(0)==WALK_BARS);
     press(B_EDIT);turn(EN_K1,1);assert(amb_walk_value(0)==WALK_SECONDS);
     press(B_EDIT);assert(ambr.page==6);turn(EN_K4,-1);assert(!amb_walk_value(0) && amb_walk_unit()==WALK_SECONDS);
