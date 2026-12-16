@@ -9,6 +9,7 @@ static int explore_activity(const compass_move_t *m)
     static const int8_t activity[]={0,9,-7,15,-15,-5};
     return activity[m->stage]+2*m->energy;
 }
+static int explore_energy(int y){return (y+(y<0?-12:12))/25;}
 static void explore_origin(void)
 {
     /* The axes compress several voicings to the same pixel. Stay on the
@@ -66,7 +67,7 @@ static void explore_step(int stopped)
     if(stopped)a->left=0;
     int t=a->length-a->left;
     travel.wanted=travel.harmony=a->tone+(journey.light-a->tone)*t/a->length;
-    int goal=(a->y+(a->y<0?-12:12))/25;
+    int goal=explore_energy(a->y);
     journey.energy=a->energy+(goal-a->energy)*t/a->length;
     a->density=a->old_density+(a->y/4-a->old_density)*t/a->length;
     if(stopped)amb_landscape_colour(1);

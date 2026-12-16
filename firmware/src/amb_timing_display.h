@@ -216,67 +216,89 @@ static void compass_smooth(uint8_t *xy,int lo,uint32_t now)
     }
     memcpy(compass_motion.shown,xy,18);
 }
-static void amb_compass_draw(void)
+/* One coordinate system for the forecast, timeline and free cursor. */
+static int compass_y(int value){return 89-value*18/100;}
+#include "amb_explore_display.h"
+
+static void compass_field(void)
 {
-    static const uint16_t sky[3][32]={
-        {0x1168,0x1968,0x1967,0x2167,0x2187,0x2187,0x2987,0x2987,0x3187,0x31a7,0x39a7,0x39a7,0x39a7,0x41a7,0x41c7,0x49c7,0x49c7,0x49c7,0x51e7,0x51e7,0x59e7,0x59e7,0x59e7,0x6207,0x6207,0x6a07,0x6a07,0x6a07,0x7227,0x7227,0x7a26,0x7a26},
-        {0x1926,0x1926,0x1926,0x1946,0x1946,0x2146,0x2146,0x2146,0x2146,0x2146,0x2946,0x2966,0x2966,0x2966,0x2966,0x3166,0x3166,0x3166,0x3186,0x3986,0x3986,0x3986,0x3986,0x3986,0x4186,0x41a6,0x41a6,0x41a6,0x41a6,0x49a6,0x49a6,0x49a6},
-        {0x10e5,0x10e5,0x10e5,0x10e5,0x1105,0x1905,0x1905,0x1905,0x1905,0x1905,0x1905,0x1905,0x2125,0x2125,0x2125,0x2125,0x2125,0x2125,0x2925,0x2925,0x2945,0x2945,0x2945,0x2945,0x2945,0x3145,0x3145,0x3145,0x3165,0x3165,0x3165,0x3965}
-    };
-    int sel=amb_compass_pick()?clamp(ambr.proposal,4-travel.past,8):4;
-    if(sel==4)compass_project();
-    compass_move_t live=compass_current();
-    const compass_move_t *m=compass_node(&live,sel);
+    for(int i=0;i<56;i++){
+        int c=i<27?ux_mix(0x11aa,0x41c8,i*100/27):ux_mix(0x41c8,0x9286,(i-27)*100/28);
+        for(int j=0;j<76;j+=4){
+            int shade=j<38?j*20/38:40+(j-38)*40/38;
+            cv_rect(8+4*i,51+j,4,4,ux_mix(c,0x0883,shade));
+        }
+    }
+    for(int x=10;x<231;x+=5)cv_rect(x,89,1,1,0x9c4f);
+    for(int y=52;y<125;y+=4)cv_rect(120,y,1,1,0xac90);
+    for(int i=0;i<4;i++){
+        const char *label=((const char *const[]){"Dark & busy","Bright & busy","Dark & still","Bright & still"})[i];
+        int x=i&1?228-text_w(&AF_TONO_LABEL,label):12,y=i<2?54:114;
+        cv_bg=swap16(cv_px[y*240+x]);
+        amb_text(x,y,label,0xffff,15);
+    }
+    cv_bg=ABG;
+}
+static void compass_header(const compass_move_t *m,int sel)
+{
     char step[]={sel<4?'-':'+','0'+(sel<4?4-sel:sel-4),0};
     const char *tag=sel==4?"NOW":step;
     cv_bg=sel==4?0x9635:TONO_ORANGE;
     tono_round(8,31,36,15,2,cv_bg);
     amb_text(26-text_w(&AF_TONO_LABEL,tag)/2,34,tag,0x10c3,3);cv_bg=ABG;
     cv_text(51,30,&AF_M,compass_name(m),AINK);compass_chord(m,35);
-    for(int i=0;i<32;i++){
-        cv_rect(8+i*7,51,7,40,sky[0][i]);cv_rect(8+i*7,91,7,18,sky[1][i]);
-        cv_rect(8+i*7,109,7,18,sky[2][i]);
-    }
-    for(int x=10;x<231;x+=5)cv_rect(x,88,1,1,0x9c4f);
-    for(int y=52;y<125;y+=4)cv_rect(120,y,1,1,0xac90);
-    for(int i=0;i<4;i++){
-        const char *label=((const char *const[]){"Dark & busy","Bright & busy","Dark & still","Bright & still"})[i];
-        cv_bg=sky[i&2][i&1?31:0];
-        amb_text(i&1?228-text_w(&AF_TONO_LABEL,label):12,i<2?54:114,label,0xffff,15);
-    }
-    cv_bg=ABG;
+}
+static void amb_compass_draw(void)
+{
+    int free_aim=explore_open();
+    int sel=!free_aim && amb_compass_pick()?clamp(ambr.proposal,4-travel.past,8):4;
+    const explore_t *aim=&travel.aim;
+    int left=aim->left,moving=left && left!=EXPLORE_WAIT;
+    compass_move_t live=compass_current();
+    /* During a committed glide predict from the destination, never from
+     * each intermediate step. Aiming alone uses the unmodified live route. */
+    if(moving){live.tone=journey.light;live.energy=explore_energy(aim->y);}
+    if(sel==4)compass_project_from(live);
+    if(free_aim || moving)explore_header();
+    else compass_header(compass_node(&live,sel),sel);
+    compass_field();
     int lo=4-travel.past;
     uint8_t xy[18]={0},*px=xy,*py=xy+9;
     /* Anchor Now first. Give near neighbours precedence over remote ones. */
     for(int t=0;t<9;t++){
         int i=(t&1)?4+(t+1)/2:4-t/2;
         if(i<lo)continue;
-        static const int8_t activity[]={0,9,-7,15,-15,-5};
-        m=compass_node(&live,i);
-        int x=120+compass_light(m),y=clamp(88-activity[m->stage]-2*m->energy,71,106);
+        const compass_move_t *m=compass_node(&live,i);
+        int x=120+compass_light(m),y=compass_y(4*explore_activity(m));
+        if(i==4 && moving){x=120+aim->x;y=compass_y(aim->y);}
+        else if(i==4 && aim->exact){x=120+aim->from_x;y=compass_y(aim->from_y);}
         /* Try nearby lanes on either side before moving farther away. */
         px[i]=x;py[i]=y;
         for(int n=0;n<60;n++){
             int u=x+(n&2?1:-1)*((n+2)/4)*13;
             if(u<16 || u>224 || (u<120)!=(x<120))continue;
             int v=y;
-            if(n&1)v=y<88?(y<79?86:71):(y<97?106:90);
+            if(n&1)v=y<89?(y<79?86:71):(y<97?106:90);
             int j=lo;
             while(j<9 && (j==i || through_abs(u-px[j])>11 || through_abs(v-py[j])>10))j++;
             if(j==9){px[i]=u;py[i]=v;break;}
         }
     }
     compass_smooth(xy,lo,fm1_ms);
+    int now_x=px[4],now_y=py[4];
+    int progress=moving?explore_position(left,&now_x,&now_y):0;
     for(int i=lo+1;i<9;i++){
         int a=px[i-1],b=py[i-1],dx=px[i]-a,dy=py[i]-b;
-        if(i<=4)cv_line(a,b,px[i],py[i],0x9dd9);
+        if(i==4)cv_line(a,b,now_x,now_y,0x9dd9);
+        else if(i<4)cv_line(a,b,px[i],py[i],0x9dd9);
         else{
             int d=dx<0?-dx:dx,h=dy<0?-dy:dy;if(h>d)d=h;
             for(int j=0;j<d;j+=4)cv_rect(a+dx*j/d,b+dy*j/d,2,1,0xfe72);
         }
     }
     for(int i=lo;i<9;i++)if(i!=sel && i!=4)compass_dot(px[i],py[i],i-4,0);
-    compass_dot(px[4],py[4],0,0);
+    if(free_aim || moving)explore_cursor(now_x,now_y,progress);
+    else compass_dot(now_x,now_y,0,0);
     if(sel!=4)compass_dot(px[sel],py[sel],sel-4,1);
     int past=TE_DARK?0xae7a:RGB(48,89,106);
     amb_text(59,131,"Past",past,4);tono_disc(53,135,2,past);

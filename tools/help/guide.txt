@@ -680,4 +680,4 @@ Off or 48 icons. Each colour marks eight icons. Layers, music, sky, land, travel
 Song saves the current music. Name only updates the selected slot's name and icon without changing the music saved there.
 PLAY stops playback and writes the queued save. HOME leaves it queued. Wait for the saved message before turning off.
 [explore]
-The star is live. Aim the diamond with ALGORITHM for tone and SELECT for activity. REC starts a 1 to 5 bar move next bar, or jumps now if stopped. HOME cancels before the bar. GLO returns to Journey. Auto resumes if on.
+Blue is past. Gold is next. The star is live. Aim anywhere with ALGORITHM for tone and SELECT for activity. REC moves next bar or now if stopped. HOME cancels before the bar. GLO returns to Journey.

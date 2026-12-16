@@ -5117,7 +5117,6 @@ static void amb_generate_values(const uint8_t *v)
 }
 #include "amb_timing_display.h"
 #include "amb_zen_compass.h"
-#include "amb_explore_display.h"
 static void amb_draw(void)
 {
     if(ambr.control_activity && (int32_t)(fm1_ms-ambr.control_until)>=0){
@@ -5137,7 +5136,7 @@ static void amb_draw(void)
     int sky=amb_zen_fullscreen() && ambr.zen_scene==ZEN_COMPASS;
     if(!map && !sky)
         compass_motion.moving=compass_motion.valid=0;
-    if(!ambr.dirty && fm1_ms-ambr.last_draw<((compass_motion.moving || sky || explore_open())?40u:(scope || lim_meter_on || ambr.zen)?80u:(ambr.view==4 || (ambr.view==1 && ambr.page==4))?50u:((ambr.view==1 && (ambr.page==3 || ambr.page==6 || (ambr.page==5 && ambr.fx==4))) || (ambr.view==2 && ambr.page==4))?80u:250u))return;
+    if(!ambr.dirty && fm1_ms-ambr.last_draw<((compass_motion.moving || sky || (map && (explore_open() || travel.aim.left)))?40u:(scope || lim_meter_on || ambr.zen)?80u:(ambr.view==4 || (ambr.view==1 && ambr.page==4))?50u:((ambr.view==1 && (ambr.page==3 || ambr.page==6 || (ambr.page==5 && ambr.fx==4))) || (ambr.view==2 && ambr.page==4))?80u:250u))return;
     ambr.last_draw=fm1_ms;ambr.dirty=0;
     tono_frame_inks=&tono_inks[amb_theme()];
     /* Tono supplies RGB inks independently of the upstream palette. */
@@ -5254,8 +5253,7 @@ static void amb_draw(void)
             y=amb_help_paragraph(y,hint,138,&continued);
             continued_y=y>147?y-147:1;
         }
-    }else if(map && explore_open())explore_draw();
-    else if(map)amb_compass_draw();
+    }else if(map)amb_compass_draw();
     else if(proposal && (!ambr.view || ambr.proposal==255)){
         /* Standalone preview content is drawn below. */
     }else if(amb_reply_page()){

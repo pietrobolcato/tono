@@ -69,18 +69,12 @@ static __attribute__((noinline)) void amb_footer(const amb_layer_t *l)
         else{control=NC_SELECT;verb="Slot";secondary=B_REC;action=ambr.view==3 && amb_name_only?"Rename":"Save";cancel=1;}
     }else if(ambr.evolve_open && ambr.evolve_queued){control=B_HOME;verb="Cancel";}
     else if(explore_open()){
-        int wait=travel.aim.left==EXPLORE_WAIT;
-        int moving=travel.aim.left && !wait;
-        if(!travel.aim.left && !travel.aim.arrived)
-            amb_nav_item(62,8,"REC","Go",0,amb_nav_active(B_REC));
-        int x=amb_nav_cap(62,wait?8:70,"HOME",0,amb_nav_active(B_HOME));
-        cv_text(x,66-AF_TONO_NAV_CAP_Y,&AF_TONO_NAV,travel.aim.arrived || moving?"Exit":"Cancel",AINK);
-        if(!wait){
-            x=amb_nav_cap(62,153,"GLO",0,0);
-            cv_text(x,66-AF_TONO_NAV_CAP_Y,&AF_TONO_NAV,"Journey",AINK);
+        if(!travel.aim.left && !travel.aim.arrived){
+            control=B_REC;verb="Go";secondary=B_GLO;action="Journey";cancel=1;
+        }else{
+            control=B_HOME;verb=travel.aim.left==EXPLORE_WAIT?"Cancel":"Exit";
+            secondary=B_GLO;action="Journey";
         }
-        cv_text(8,78,&AF_TONO_NAV,wait?"On the next bar":moving?"Moving to target":"Turn ALGORITHM and SELECT",ADIM);
-        return;
     }
     else if(amb_compass_pick()){control=NC_SELECT;verb="Browse";secondary=B_REC;action="Jump";cancel=1;}
     else if(ambr.local_preset || ambr.piece_preview!=255 || ambr.proposal!=255 || ambr.evolve_open){

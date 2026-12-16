@@ -11,6 +11,36 @@ static void advance(unsigned count)
 {
     while(count--)amb_step();
 }
+/* Both selectors sit over the identical live geometry and same forecast.
+ * The free cursor must never push an existing marker to a different lane. */
+static void check_route(void)
+{
+    ambr.dirty=1;amb_draw();
+    assert(compass_motion.valid);
+    uint8_t anchors[18];memcpy(anchors,compass_motion.target,sizeof anchors);
+    compass_move_t route[4];memcpy(route,compass.ahead,sizeof route);
+    unsigned chapter=travel.chapter, seed=journey.seed;
+    turn(EN_ALGO,2);assert(ambr.proposal==6);
+    ambr.dirty=1;amb_draw();
+    assert(!memcmp(anchors,compass_motion.target,sizeof anchors));
+    enter(1);assert(explore_open());
+    for(int i=0;i<4;i++){
+        turn(EN_ALGO,(i&1)?64:-64);turn(EN_SELECT,(i&2)?64:-64);
+        /* Simulate the scratch buffer being reused by another view. */
+        memset(compass.ahead,0,sizeof compass.ahead);
+        compass_motion.valid=0;
+        ambr.dirty=1;amb_draw();
+        assert(compass_motion.valid);
+        assert(!memcmp(anchors,compass_motion.target,sizeof anchors));
+        for(int j=0;j<4;j++){
+            assert(compass.ahead[j].chord==route[j].chord && compass.ahead[j].tone==route[j].tone);
+            assert(compass.ahead[j].energy==route[j].energy && compass.ahead[j].stage==route[j].stage);
+        }
+    }
+    press(B_GLO);assert(!explore_open() && amb_compass_page());
+    assert(travel.chapter==chapter && journey.seed==seed);
+}
+
 int main(void)
 {
     memset(amb_nor,255,sizeof amb_nor);ui_power_on();fm6_init();amb_init();
@@ -30,6 +60,7 @@ int main(void)
         ambr.view=2;ambr.page=6;
         amb_walk_clock(WALK_BARS,0);
         amb.layer[3].reserved=0xa1;
+        check_route();
         unsigned bpm=amb.global[G_BPM],key=amb.key,scale=amb.scale;
         amb_layer_t layer=amb.layer[0];
         enter(1);assert(explore_open());
@@ -46,6 +77,7 @@ int main(void)
         assert(amb.chord==chord && travel.harmony==tone && journey.energy==4);
         assert(travel.aim.density==25 && !amb_walk_value(0));
         press(B_GLO);assert(amb_compass_page() && !explore_open());
+        check_route();
     }
     amb_fixture_scene(AMB_SCENE_GARDEN);ambr.view=2;ambr.page=6;
     song.playing=1;ambr.step=5;amb_auto_tick();
@@ -73,5 +105,5 @@ int main(void)
     ambr.step=auto_walk.due;amb_auto_tick();
     assert(travel.chapter==before+1 && !travel.aim.left);
     press(B_HOME);assert(!explore_open());
-    puts("Explore control priority, free targets, protected parts, next-bar queue, cancel and Auto resume PASS");
+    puts("Explore shared timeline and free route, control priority, free targets, protected parts, next-bar queue, cancel and Auto resume PASS");
 }

@@ -105,7 +105,7 @@ Factory songs start with **Fast / Endless / 85% / On**. Auto makes a decision ev
 
 On HOME, turn **ALGORITHM** to browse the same route. SELECT also moves the diamond once the map is open. For a single layer, select it on HOME first, then **hold HOME while turning ALGORITHM**.
 
-**Explore** lets you pick a mood anywhere on the map. From HOME with Master selected or from GLO → Journey, hold **HOME** and turn **ALGORITHM**, then release HOME. Turn **ALGORITHM** for darker or brighter harmony and tone. Turn **SELECT** for more space or more activity. The white star follows the music. The orange diamond previews your destination. The four strips show the beat. Auto keeps playing as you aim.
+**Explore** lets you aim anywhere on the same Compass. ALGORITHM alone selects one of the blue past or gold future points. From HOME with Master selected or from GLO → Journey, hold **HOME** and turn **ALGORITHM**, then release HOME. Turn **ALGORITHM** for darker or brighter harmony and tone. Turn **SELECT** for more space or more activity. The white star follows the music. The orange diamond marks your free destination. The moving dashes connect it to the star. The blue and gold route stays visible. Auto keeps playing as you aim.
 
 Press **REC** to start on the next bar. The star takes one to five bars to arrive, depending on distance. When stopped, REC applies the move immediately. **HOME** cancels before the downbeat. Once the move starts, HOME exits the view and the music keeps moving. **GLO** returns to Journey. Explore keeps your tempo, key, scale and sound locks. It shapes the available parts, so a written pattern can keep its rhythm. Auto resumes from the new point if enabled. With Auto off, you choose when to move again.
 

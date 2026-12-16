@@ -78,9 +78,8 @@ static unsigned compass_advance(compass_move_t *m,unsigned n,int automatic)
     m->stage=phase;
     return d;
 }
-static void compass_project(void)
+static void compass_project_from(compass_move_t m)
 {
-    compass_move_t m=compass_current();
     int steps[12],count=amb_scale(amb_pool(),steps);
     for(unsigned i=0;i<4;i++){
         unsigned n=travel.chapter+i+1;
@@ -90,6 +89,7 @@ static void compass_project(void)
         compass.ahead[i]=m;
     }
 }
+static void compass_project(void){compass_project_from(compass_current());}
 static int compass_protected(const amb_layer_t *l)
 {
     return !l->generated || l->role==6 || amb_uta(l) || amb_opera(l) ||
