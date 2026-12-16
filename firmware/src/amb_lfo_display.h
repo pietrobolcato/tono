@@ -64,6 +64,7 @@ static void amb_link_value(unsigned k,unsigned r,int edge,char *dest)
     const param_desc_t *desc=0;
     const char *unit=0,*const *names=0;
     if(r<4){
+        if(r!=1){d1=amb_expression_depth(k,d1);d2=amb_expression_depth(k,d2);}
         int ph=mulq15(tr->lfo_val,tr->lfo_fade);
         if(!r){
             int add=edge?edge*(d1/2+d2/2):((ph*tr->p[P_LD_FLT]+amb_second_cut[k]*128)>>15);

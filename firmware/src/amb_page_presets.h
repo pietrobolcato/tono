@@ -124,6 +124,7 @@ static void amb_apply_page_preset(void)
     if(!bank || index<0 || index>=3)return;
     const int8_t *v=bank->values[index];
     if(bank==&amb_lfo_bank){
+        expression[k].lfo_edit=1;
         if(amb_second_editor()){amb_lfo_settings_t *c=amb_edit_second();c->wave=v[0];c->rate=v[1];c->depth=v[2];}
         else {l->base[P_LWAVE]=v[0];l->base[P_LRATE]=v[1];l->lfo_depth=v[2];}
     }else if(bank==&amb_trem_bank){

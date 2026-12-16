@@ -88,7 +88,7 @@ The white marker shows the music now. Blue points and a solid line trace up to f
 | Control | What you hear |
 |---|---|
 | K1 Pace | Slow waits 16–32 bars between decisions, Steady 8–16, Moving 4–8 and Fast 2–4. Instrument changes usually take several decisions. EDIT lets you set a custom interval. |
-| K2 Change | Subtle moves colour and harmony. Gentle adds occasional new sounds. Wide lets the journey change patterns and roles too. Endless moves through more sounds. |
+| K2 Change | Subtle moves colour and harmony. Gentle adds occasional new sounds. Wide lets the journey change patterns and roles too. Endless builds to busier passages and lets the music thin out again. |
 | K3 Memory | Higher values favour earlier phrases and instruments. Zero skips automatic recollections. The percentage sets the strength of this preference. |
 | K4 Auto | Off pauses the journey while the song plays. On starts a fresh wait. On HOME you can also hold HOME and tap GLO. |
 
@@ -106,6 +106,8 @@ Try **Steady / Wide / 55% / On** for a long set. To hear changes sooner try **Fa
 
 On HOME, turn **ALGORITHM** to browse the same route. SELECT also moves the diamond once the map is open. For a single layer, select it on HOME first, then **hold HOME while turning ALGORITHM**.
 
+On **Endless**, a swell and release span 12–18 Auto moves. Pace controls how long this takes. Listen for quicker answers, then a quieter pair of instruments in front while the backing rhythm leaves space. The foreground can change each time. A new Auto sound brings its own glide, except on bass. The original sound can still return. Use **Wide** to keep the layer’s glide as its sound changes.
+
 With **Wide** or **Endless**, Auto can change an instrument’s role as well as its sound. It can trade a pitched part for Texture when a pad or drone and at least two pitched parts will remain audible. Texture can become a pitched part again. Bass, drums, manual parts, samples, sung lines and locked sounds keep their roles. After a manual instrument edit, Auto waits at least four decisions before a new patch and eight before a new role. Hold HOME and press PLAY on the selected layer to keep its sound locked.
 
 Press **EDIT** on Compass and turn **SELECT** to switch between the two Timing pages. EDIT returns to Compass. SEL continues to Drift. Hold HOME and tap EDIT for the manual.
@@ -118,7 +120,7 @@ Try **Ochre** with **Fast**, **Endless** and **Auto** on. Press **EDIT**, turn *
 
 Auto FX takes its depth from the current energy, K2 Change and the FX amount on GLO → Drift. It can bring in a tremolo near the beat, send replies to delay, soften a dark passage with filter and EQ, or widen a quiet passage with pan and reverb. A returning phrase can come through with just your mix. A separate slow LFO moves pan or filter without taking over either of your two LFO slots. Auto FX leaves your existing tremolo, bass, drums, personal samples, sung lines and locked sounds alone. SAVE keeps the switch and your own settings. The moving offsets start fresh on recall.
 
-Sound locks, sung parts, personal samples and modulation tied to a particular engine can keep an instrument in place. Auto moves the four layer macros, master clip drive and delay tone. Both LFOs keep modulating with their existing rates, depths and destinations. A change of sound carries the layer’s EQ, effects and modulation along. To keep a moment, choose **SAVE → an unused slot → REC**. Stop playback to finish a queued write. Recalling that song begins a fresh journey from the captured arrangement. The history of past phrases and the exact playback position start afresh.
+Sound locks, sung parts, personal samples and modulation tied to a particular engine can keep an instrument in place. Auto moves the four layer macros, master clip drive and delay tone. Both LFOs keep their programmed settings. With **Endless** and **Auto FX** on, replacement sounds use less of the previous sound’s filter, volume and pan modulation. Quiet passages soften it further. Returning phrases bring it back. The LFO range shows the live span. Adjust either LFO on a layer to keep its full programmed movement for the rest of this performance. Editing Glide also keeps your setting across sound changes. A song recall clears these temporary choices. To keep a moment, choose **SAVE → an unused slot → REC**. Stop playback to finish a queued write. Recalling that song begins a fresh journey from the captured arrangement. The history of past phrases and the exact playback position start afresh.
 
 At Wide and Endless the same journey chooses when to vary patterns, enter or leave Counterpoint and change a free instrument’s role. An arrangement can thin out without loading a break preset. Earlier saves keep their Auto switch and Movement interval. Separate pattern, layer type and break timers in old saves are ignored. Written parts in older saves start on Keep. Choose Evolve on Handoffs if you want them to join in.
 

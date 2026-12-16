@@ -163,6 +163,12 @@ static void reprise_voice(unsigned k,const amb_layer_t *v)
     memcpy(l->base+P_ATK,v->base+P_ATK,5*sizeof *l->base);
     l->base[P_LN6]=v->base[P_LN6];l->base[P_LN7]=v->base[P_LN7];
     l->base[P_FCUT]=v->base[P_FCUT];
+    /* Each new player brings its own articulation. Keep bass slides,
+     * manual lines and the other Change settings under player control. */
+    if(amb_change()==3 && amb_walk_value(0) && !expression[k].glide_edit && l->role!=3 && l->generated){
+        l->base[P_GLIDE]=v->base[P_GLIDE];
+        l->base[P_GLMODE]=v->base[P_GLMODE];
+    }
     l->base[P_VOICE]=v->base[P_VOICE];
     ambr.recent_valid[k]=0;
     if(!ambr.handoff[k])amb_apply_patch(k);
@@ -229,14 +235,14 @@ static void reprise_plan(int back)
     if(auto_turn && (journey.scene_pending || journey.depart))return;
     if(!back && !echo && auto_turn && n>=journey.scene && change>=2){
         journey.scene_pending=1;
-        journey.scene=n+6+((d>>9)%6);
+        journey.scene=n+(change==3?4+((d>>9)%4):6+((d>>9)%6));
         return;
     }
     /* Leave the opening intact even at the fastest pace. */
     if(!back && auto_turn && (!change ||
        n-journey.swap<(change==1?8u:change==2?4u:3u) || (ambr.step>>4)<12))return;
     if(!back && auto_turn && !echo && change>=2 &&
-       n-journey.role>=(change==2?18u:10u) && phase==RP_LIFT){
+       n-journey.role>=(change==2?18u:7u) && (phase==RP_LIFT || (change==3 && phase==RP_SPACE))){
         journey.role_due=1;return;
     }
     if(!back && !echo && auto_turn && phase==RP_SPACE)return;
@@ -341,6 +347,24 @@ static void reprise_mix(void)
         if(amb_opera(l) || amb_uta(l))singers|=1u<<k;
         else if(l->role<3 || l->role==7)other++;
     }
+    /* Thin the ensemble in stages, keeping two parts up front. The
+     * foreground rotates between movements rather than every bar. */
+    unsigned support=0;
+    int arc=!travel.paused && amb_walk_value(0) && amb_change()==3;
+    if(arc && journey.energy<0){
+        for(unsigned j=0;j<4;j++){
+            unsigned k=(j+journey.palette)&3;
+            const amb_layer_t *l=amb.layer+k;
+            if(!l->level || l->base[P_MUTE] || (ensemble_stop_mask&(1u<<k)))continue;
+            if(l->role<2 && !support)support=1u<<k;
+        }
+        for(unsigned j=0;j<4 && !(support&(support-1));j++){
+            unsigned k=(j+journey.palette+2)&3;
+            const amb_layer_t *l=amb.layer+k;
+            if(l->role!=4 && l->role!=5 && l->level && !l->base[P_MUTE] && !(ensemble_stop_mask&(1u<<k)))support|=1u<<k;
+        }
+        if(!(support&(support-1)))support=0;
+    }
     unsigned solo=4;
     for(unsigned j=0;j<4;j++){
         unsigned i=(j+bar/2+travel.chapter)&3;
@@ -361,6 +385,10 @@ static void reprise_mix(void)
         }else if(phase==RP_RETURN && l->generated && (l->role==4 || l->role==3))depth+=13;
         if(journey.energy<0 && l->generated && (l->role==4 || l->role==2 || l->role==7))
             depth-=journey.energy*3;
+        if(support && !(support&(1u<<k)) && l->generated && !(singers&(1u<<k)))
+            depth=clamp(depth-journey.energy*15,0,75);
+        /* A new noise bed must leave headroom for the pitched voices. */
+        if(arc && l->generated && l->role==5 && journey.last[k] && depth<40)depth=40;
         if(reprise.player==k+1)depth=s->trim;
         s->depth=((amb_travel_guard()&(1u<<k)) || ambr.solo>=0)?0:depth;
     }

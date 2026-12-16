@@ -244,6 +244,8 @@ static int amb_role_proposal(unsigned k,unsigned dice,uint8_t *role,uint8_t *pat
 static void amb_change_role(void)
 {
     unsigned serial=role_serial,dice=amb_hash(amb.policy.seed+serial);
+    if(amb_change()==3 && (dice&8))
+        dice=(dice&~7u)|(journey.energy<0?5u:2u);
     if(ambr.solo>=0)return;
     for(unsigned i=0;i<4;i++){
         unsigned k=(serial+i)&3;

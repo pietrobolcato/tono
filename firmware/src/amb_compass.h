@@ -45,11 +45,22 @@ static unsigned compass_advance(compass_move_t *m,unsigned n,int automatic)
     unsigned d=amb_hash((travel.ready?journey.seed:amb.policy.seed)+n*1153u);
     unsigned change=amb_change();
     int range=3+3*change;
-    if(n>=m->movement){
+    int arc=automatic && change==3;
+    if(n>=m->movement || (arc && m->movement-n>18)){
         m->light=(int)(d%25)-12;
-        m->energy=(int)((d>>8)%9)-4;
+        if(!arc)m->energy=(int)((d>>8)%9)-4;
         m->palette=(m->palette+1+((d>>13)%3))&3;
-        m->movement=n+24+((d>>16)%33);
+        m->movement=n+(arc?12+((d>>16)%7):24+((d>>16)%33));
+        /* A new movement can answer a long bright or dark passage. */
+        if(arc && m->tone*m->light>0 && (d&4))m->light=-m->light;
+    }
+    if(arc){
+        /* Give each movement a crest and a quieter landing. Vary the
+         * attack, duration and intensity with the sound palette. */
+        int left=m->movement-n,peak=5+m->palette;
+        int high=3+(m->palette&1);
+        int goal=left>=peak?high:clamp((left-peak)*2+high,-4,4);
+        m->energy+=clamp(goal-m->energy,-2,1+(left>=peak+3 && m->energy<0));
     }
     int toward=clamp(m->light,-range,range)-m->tone;
     m->direction=toward<0?-1:toward>0?1:(d&1?1:-1);
@@ -57,6 +68,8 @@ static unsigned compass_advance(compass_move_t *m,unsigned n,int automatic)
     unsigned phase=1+(d>>12)%4;
     if(phase==RP_SPACE && ((d&3) || m->energy>1))phase=RP_ANSWER;
     if(phase==RP_LIFT && m->energy< -1)phase=RP_CALL;
+    if(arc && m->energy>=3)phase=RP_LIFT;
+    if(arc && m->energy<=-2)phase=RP_SPACE;
     if(phase==m->stage)phase=phase==RP_CALL?RP_LIFT:RP_CALL;
     if(automatic && travel.ready && journey.count && n-m->echo>=3 &&
        (d>>17)%100<amb_memory_amount()/3){

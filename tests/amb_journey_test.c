@@ -81,8 +81,75 @@ static void audition_fx(void)
     assert(!journey_fx.active);
     song.playing=0;
 }
+static void arc_test(void)
+{
+    amb_fixture_scene(AMB_SCENE_DREAM_BLAST);
+    amb_journey_adjust(1,3);amb_journey_adjust(3,1);
+    amb_landscape_start();
+    for(unsigned run=0;run<64;run++){
+        journey.seed=amb_hash(run);
+        compass_move_t m={0};
+        unsigned peaks=0,releases=0;int growing=1;
+        for(int i=1;i<=90;i++){
+            int before=m.energy;
+            compass_advance(&m,i,1);
+            assert(m.energy>=-4 && m.energy<=4);
+            assert(through_abs(m.energy-before)<=3);
+            if(growing && m.energy>=3){peaks++;growing=0;}
+            if(!growing && m.energy<=-3){releases++;growing=1;}
+        }
+        assert(peaks>=4 && releases>=4);
+    }
+    /* Quieter passages leave support for an audible foreground. */
+    for(int i=0;i<4;i++)amb.layer[i].generated=1;
+    journey.energy=-4;travel.chapter=12;reprise.stage=RP_SPACE;
+    reprise_mix();
+    unsigned quiet=0;
+    for(int i=0;i<4;i++)quiet+=through_seats[i].depth>=60;
+    assert(quiet && quiet<=2);
+    journey.energy=4;reprise.stage=RP_LIFT;reprise_mix();
+    for(int i=0;i<4;i++)assert(through_seats[i].depth<40);
+}
+
+static void expression_test(void)
+{
+    song.playing=0;amb_fixture_scene(AMB_SCENE_DREAM_BLAST);
+    amb_journey_adjust(1,3);amb_journey_adjust(3,1);
+    song.playing=1;amb_landscape_start();
+    unsigned k=2;
+    amb_layer_t *l=&amb.layer[k];l->generated=1;
+    unsigned filter=l->lfo_depth,pan=amb_controls.second[k].depth;
+    assert(filter==29 && pan==36 && l->base[P_GLIDE]==43);
+    amb_layer_t next=*l;next.base[P_GLIDE]=0;
+    reprise_voice(k,&next);assert(!l->base[P_GLIDE]);
+    reprise.stage=RP_SPACE;journey.energy=-4;reprise.away=1u<<k;
+    ambr.handoff[k]=0;amb_fx_switch(0);
+    for(int i=0;i<100;i++)journey_fx_tick(k);
+    assert(!expression[k].soften);
+    amb_fx_switch(1);
+    for(int i=0;i<600;i++)journey_fx_tick(k);
+    assert(amb_expression_depth(k,filter)<filter/2);
+    assert(amb_expression_depth(k,pan)<pan/2);
+    assert(l->lfo_depth==filter && amb_controls.second[k].depth==pan);
+    reprise.stage=RP_RETURN;
+    for(int i=0;i<500;i++)journey_fx_tick(k);
+    assert(!expression[k].soften);
+    reprise.stage=RP_LIFT;
+    for(int i=0;i<300;i++)journey_fx_tick(k);
+    assert(expression[k].soften);
+    ambr.view=1;ambr.page=3;ambr.edit_layer=k;ambr.bank=0;
+    amb_knob(2,1);
+    for(int i=0;i<500;i++)journey_fx_tick(k);
+    assert(!expression[k].soften);
+    expression[k].glide_edit=1;l->base[P_GLIDE]=24;
+    reprise_voice(k,&next);assert(l->base[P_GLIDE]==24);
+    song.playing=0;amb_fixture_scene(AMB_SCENE_DREAM_BLAST);
+    assert(!expression[k].glide_edit && !expression[k].lfo_edit);
+}
+
 int main(void){
     memset(amb_nor,255,sizeof amb_nor);ui_power_on();fm6_init();amb_init();
+    arc_test();expression_test();
     audition_fx();
     amb_fixture_scene(AMB_SCENE_SOLAR_OCHRE);
     ambr.view=2;ambr.page=6;

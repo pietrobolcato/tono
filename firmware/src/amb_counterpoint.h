@@ -64,6 +64,8 @@ static unsigned cp_speed(unsigned k,unsigned speed)
     /* An Auto layer's grid can be much faster than its audible notes.
      * Let soft foundations ring and give plucked parts room to release. */
     unsigned role=amb.layer[k].role;
+    if(travel.ready && !travel.paused && amb_walk_value(0) && amb_change()==3 &&
+       journey.energy>=2 && (role==2 || role==7) && speed>1)return 1;
     if(cp.mixed && speed<2 && role!=3 && role!=7)return 2;
     return speed;
 }
@@ -293,7 +295,8 @@ static void journey_scene(void)
     unsigned f=(d>>8)%3;
     int cp_now=amb.policy.active[1]==AMB_COUNTERPOINT;
     /* Let an established groove run between composed passages. */
-    int enter=(mask&(mask-1)) && (written || (!cp_now && (d%5)<(journey.energy>1?2u:3u)));
+    int enter=(mask&(mask-1)) && (written || (!cp_now &&
+        (amb_change()==3?journey.energy>=0:(d%5)<(journey.energy>1?2u:3u))));
     if(enter || cp_now)f=1;
     unsigned old=amb.policy.active[f];
     if(amb.policy.pending[f]!=255 || ambr.solo>=0)return;

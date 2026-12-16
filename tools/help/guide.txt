@@ -488,11 +488,11 @@ Set the shortest wait before another move.
 [longest_wait]
 Set the longest wait before another move.
 [farthest_destination]
-Subtle moves colour and harmony. Gentle adds sounds. Wide and Endless can weave in Counterpoint and new roles.
+Subtle moves colour and harmony. Gentle adds sounds. Wide adds Counterpoint and new roles. Endless builds and thins the mix.
 [bounded_or_endless_travel]
 Pace sets both limits on Movement. Slow 16-32 bars, Steady 8-16, Moving 4-8, Fast 2-4. EDIT sets a custom range. Turning Pace replaces it.
 [sound_replacement_time]
-Subtle moves harmony and colour. Gentle adds occasional sounds. Wide adds phrases and roles like Texture. Endless changes sounds more often.
+Subtle moves harmony and colour. Gentle adds occasional sounds. Wide adds phrases and roles like Texture. Endless builds up, thins the beat and lets new instruments change glide.
 [release_or_crossfade]
 Higher values favour earlier phrases or sounds. Zero skips automatic returns. You can still jump back in Compass.
 [move_while_playing]
@@ -504,7 +504,7 @@ Crossfade blends the old and new sounds. Release lets the old tail ring out.
 [journey_written]
 Keep protects written patterns. Evolve hands free pitched parts to Counterpoint at a later scene. To return to your notes press SEQ on Pattern.
 [journey_fx]
-On lets Auto shape pulse, echoes, tone and space. Both LFOs stay yours. Off fades back to your mix. Locked sounds stay fixed.
+On shapes pulse, echo, tone and space. Endless softens inherited filter, pan and volume LFOs on new sounds. Edit an LFO to keep its full depth. Off returns to your mix.
 [shortest_cycle_in_bars]
 Set the shortest cycle in bars. Raising MIN removes fast sweeps. Equal MIN and MAX give a fixed-length cycle.
 [longest_cycle_in_bars]

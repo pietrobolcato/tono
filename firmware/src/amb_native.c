@@ -309,7 +309,17 @@ static const char *const AMB_MACRO[][4] = {
 static int amb_second_editor(void){return amb_lfo_page[ambr.edit_layer];}
 static amb_lfo_settings_t *amb_edit_second(void){return &amb_controls.second[ambr.edit_layer];}
 static int amb_edit_rate(const amb_layer_t *l){return amb_second_editor()?amb_edit_second()->rate:l->base[P_LRATE];}
-static uint8_t *amb_dest_ptr(amb_layer_t *l){return amb_second_editor()?&amb_edit_second()->dest:&l->lfo_dest;}
+/* Session-only performance offsets. Neither modulation slot is rewritten. */
+static struct {
+    int16_t soften;
+    uint8_t lfo_edit,glide_edit;
+} expression[4] __attribute__((section(".pool")));
+
+static int amb_expression_depth(unsigned k,int depth)
+{
+    return depth-((depth*expression[k].soften+8192)>>14);
+}
+static uint8_t *amb_dest_ptr(amb_layer_t *l){expression[ambr.edit_layer].lfo_edit=1;return amb_second_editor()?&amb_edit_second()->dest:&l->lfo_dest;}
 static unsigned amb_edit_dest(const amb_layer_t *l){return amb_second_editor()?amb_edit_second()->dest:l->lfo_dest;}
 static uint32_t amb_edit_random(void){unsigned k=ambr.edit_layer;return amb_second_editor()?amb_second[k].rnd:trk[k].lfo_rnd;}
 static void amb_tick_second(unsigned k)
@@ -323,7 +333,7 @@ static void amb_tick_second(unsigned k)
     amb_second[k].phase=ph;
     int val=amb_second[k].val=lfo_shape(cfg->wave,r,ph);
     int faded=mulq15(val,trk[k].lfo_fade);
-    amb_second_cut[k]=cfg->dest==0?(faded*(cfg->depth/2))>>7:0;
+    amb_second_cut[k]=cfg->dest==0?(faded*(amb_expression_depth(k,cfg->depth)/2))>>7:0;
     amb_second[k].pitch=cfg->dest==1?(faded*(cfg->depth/12)*3)>>15:0;
 }
 static void amb_say(const char *s) { str_cpy(ambr.notice,s,sizeof ambr.notice); ambr.dirty = 1; ambr.notice_ms=fm1_ms; }
@@ -1088,6 +1098,7 @@ static void amb_install(const amb_piece_t *p)
     amb=*p;
     journey.depart=journey.scene_pending=0;
     journey_fx_reset();
+    memset(expression,0,sizeof expression);
     /* Older songs used bit 1 for Endless. Never take over a written
      * part just because a player had selected that distance setting. */
     if(!(amb.policy.memory&J_MEMORY)){
@@ -1531,7 +1542,9 @@ static __attribute__((noinline)) void amb_prepare(void)
         }
         t->eng_req=l->engine;
         t->p[P_LD_FLT]=t->p[P_LD_PIT]=t->p[P_LD_AMP]=0;
-        if(l->lfo_dest==0)t->p[P_LD_FLT]=l->lfo_depth/2;
+        int depth1=amb_expression_depth(k,l->lfo_depth);
+        int depth2=amb_expression_depth(k,other->depth);
+        if(l->lfo_dest==0)t->p[P_LD_FLT]=depth1/2;
         else if(l->lfo_dest==1)t->p[P_LD_PIT]=l->lfo_depth/12;
         /* The channel mixer smooths these offsets. Leave mute, manual
          * playback, modulation, travel and saved levels untouched. */
@@ -1540,8 +1553,8 @@ static __attribute__((noinline)) void amb_prepare(void)
         t->p[P_FCUT]=(int16_t)clamp(l->base[P_FCUT]-tone,8,127);
         if(l->engine==0) t->p[P_E4]=(int16_t)clamp(l->base[P_E4]-tone,8,120);
         t->p[P_LD_FLT]=(int16_t)clamp(t->p[P_LD_FLT]+motion/2,-63,63);
-        if(l->lfo_dest==2)t->p[P_PAN]=(int16_t)clamp(l->base[P_PAN]+(t->lfo_val*l->lfo_depth)/65536,-64,63);
-        if(other->depth && other->dest==2)t->p[P_PAN]=clamp(t->p[P_PAN]+amb_second[k].val*other->depth/65536,-64,63);
+        if(l->lfo_dest==2)t->p[P_PAN]=(int16_t)clamp(l->base[P_PAN]+(t->lfo_val*depth1)/65536,-64,63);
+        if(other->depth && other->dest==2)t->p[P_PAN]=clamp(t->p[P_PAN]+amb_second[k].val*depth2/65536,-64,63);
         t->p[P_REL]=(int16_t)amb_macro_span(l->base[P_REL],bloom,127);
         t->p[P_REV]=(int16_t)amb_macro_span(clamp(l->base[P_REV],0,120),space,127);
         if(amb_uta(l) || amb_opera(l))t->p[P_E4]=clamp(l->base[P_E4]+warm,0,127);
@@ -1589,8 +1602,8 @@ static __attribute__((noinline)) void amb_prepare(void)
         }
         if(travel.ready && (through_seats[k].depth || through_seats[k].distance_q6))reprise_fader(k,t);
         if(journey_fx.layer[k].active)journey_fx_apply(k,t);
-        if(l->lfo_dest==3 && l->lfo_depth)amb_volume_lfo(t,l->lfo_depth,t->lfo_val);
-        if(other->depth && other->dest==3)amb_volume_lfo(t,other->depth,amb_second[k].val);
+        if(l->lfo_dest==3 && l->lfo_depth)amb_volume_lfo(t,depth1,t->lfo_val);
+        if(other->depth && other->dest==3)amb_volume_lfo(t,depth2,amb_second[k].val);
         if(amb_acid(l)){
             int accent=ambr.accent[k];
             t->p[P_E4]=clamp(l->base[P_E4]+warm+accent,0,127);
@@ -1829,6 +1842,15 @@ static void amb_capture_generated(unsigned k)
 static int amb_keep_onset(unsigned layer,uint32_t position)
 {
     unsigned thinning=amb_controls.thinning;
+    /* Thin the backing pulse before the next build. Share the attack
+     * filter with both score views. Keep sustained foundations intact. */
+    if(travel.ready && !travel.paused && !recall_bar && journey.energy<=-2 &&
+       amb_change()==3 && amb_walk_value(0) && amb.layer[layer].generated &&
+       through_seats[layer].depth>=40 && ambr.solo<0){
+        unsigned role=amb.layer[layer].role;
+        unsigned grid=journey.energy==-2?1u:3u;
+        if((role==2 || role==3 || role==4 || role==7) && (position&grid))return 0;
+    }
     unsigned keep=amb_routed(layer,ROUTE_HOME_DENSITY,100-amb_controls.layer_thinning[layer],0,100);
     if(keep<100)thinning=100-(100-thinning)*keep/100;
     return !thinning || (thinning<100 && amb_hash(amb_layer_score(layer)->policy.seed+position+layer*0x9e3779b9u)%100u>=thinning);
@@ -2073,6 +2095,7 @@ static void amb_copy_layer_controls(unsigned k,const amb_song_controls_t *c)
     amb_controls.manual_arp[k]=c->manual_arp[k];manual_run[k].left=0;
     amb_controls.melody[k]=c->melody[k];
     memset(&melody_pass[k],0,sizeof melody_pass[k]);
+    memset(&expression[k],0,sizeof expression[k]);
     amb_controls.trem[k]=c->trem[k];amb_controls.second[k]=c->second[k];
     amb_controls.sound_preset[k]=c->sound_preset[k];
     amb_controls.fx_shape[k]=c->fx_shape[k];amb_controls.filter[k]=c->filter[k];
@@ -3287,6 +3310,7 @@ static void amb_knob(unsigned knob,int delta)
                 unsigned layer=ambr.target-1;
                 l=&amb.layer[layer];
                 if(amb_home_glide(l,knob)){
+                    expression[layer].glide_edit=1;
                     l->base[P_GLIDE]=param_turn(&TP[P_GLIDE],l->base[P_GLIDE],delta);
                     amb_base_revision[layer]++;
                     ambr.last_edit_route[layer]=amb_param_route(P_GLIDE)+1;
@@ -3314,6 +3338,7 @@ static void amb_knob(unsigned knob,int delta)
             int rate=*stored_rate;
             int bars=amb_bar_rate(rate);
             if(ambr.bank && (knob==3 || (knob==2 && rate<AMB_RANDOM_BARS)))return;
+            expression[ambr.edit_layer].lfo_edit=1;
             if(ambr.bank && knob==0){
                 int mode=bars?2:rate>=AMB_RANDOM_HZ?1:0;
                 int next=clamp(mode+delta,0,2);
@@ -3456,6 +3481,7 @@ static void amb_knob(unsigned knob,int delta)
                 int pos=clamp((int)amb_sample_position(before)+delta,0,NELEM(amb_sample_choices)-1);
                 l->base[id]=amb_sample_choices[pos];
             }else l->base[id]=(int16_t)param_turn(amb_param_desc(l,id),before,delta);
+            if(id==P_GLIDE)expression[ambr.edit_layer].glide_edit=1;
             amb_remember_edit(amb_param_route(id));
         }
     } else if(ambr.view==2) {

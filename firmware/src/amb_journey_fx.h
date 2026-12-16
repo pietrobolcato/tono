@@ -95,6 +95,13 @@ static __attribute__((noinline)) void journey_fx_tick(unsigned k)
         break;
     }
     int release=kind==JFX_CLEAR;
+    /* Borrowed sounds share less of the old player's filter, volume and
+     * pan motion. Let a return bring the original articulation back. */
+    int soften=0;
+    if(!release && amb_change()==3 && (reprise.away&bit) && l->generated &&
+       !expression[k].lfo_edit && !travel.paused)
+        soften=clamp(64-7*rise+(bed?0:12),32,96);
+    expression[k].soften=journey_fx_slew(expression[k].soften,soften,!soften);
     f->send=journey_fx_slew(f->send,send,release);
     f->room=journey_fx_slew(f->room,room,release);
     f->shade=journey_fx_slew(f->shade,shade,release);
@@ -105,7 +112,7 @@ static __attribute__((noinline)) void journey_fx_tick(unsigned k)
      * Ease the old one out as the focus changes. */
     int lead=k==((journey.seed+travel.chapter)&3);
     f->shelf=journey_fx_slew(f->shelf,lead?shade:0,release || !lead);
-    f->active=!!(f->send|f->room|f->shade|f->pulse|f->pan|f->shelf);
+    f->active=!!(expression[k].soften|f->send|f->room|f->shade|f->pulse|f->pan|f->shelf);
     journey_fx.active=(journey_fx.active&~bit)|(f->active?bit:0);
     if(!f->active){f->tilt=0;return;}
     if(!release)journey_fx.gesture=kind;
