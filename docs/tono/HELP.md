@@ -47,7 +47,7 @@ The first page explains the screen. Other pages explain the assigned controls, t
 | GLO / EQ | Low, middle and high bands and output trim for the master mix |
 | GLO / Theme | Studio Dark, Studio Light and Dial |
 | GLO / Travel | K1 Pace, K2 Change, K3 Memory and K4 Auto. EDIT opens Timing. |
-| GLO / Travel Timing | Turn SELECT for Movement, Patterns, Layer types, Calm breaks and Handoffs. EDIT returns. |
+| GLO / Travel Timing | Turn SELECT to switch between Movement and Handoffs. EDIT returns. |
 | SAVE | SELECT chooses a slot. K1 Position, K2 Letter and K3 Icon edit the label. On a saved slot, turn K4 to Name only to keep the stored music. REC confirms. |
 | Song preview | HANDOFF selects Recall, By layer or Thin & build. LENGTH sets the number of bars for the two gradual handoffs. The mix and tempo settle by the last bar, with harmony changing midway. REC confirms and HOME cancels a queued recall before the first downbeat |
 | Preset and Generate dialogs | Browse, apply or store a page preset or Generate recipe |
@@ -83,19 +83,18 @@ Start PLAY and open **GLO → Travel**. One journey shapes the colour, harmony a
 | K3 Memory | Higher values favour earlier phrases and instruments. Zero skips automatic recollections. The percentage sets the strength of this preference. |
 | K4 Auto | Off pauses the journey while the song plays. On starts a fresh wait. On HOME you can also hold HOME and tap GLO. |
 
-Try **Steady / Wide / 55% / On** for a long set. To hear changes sooner try **Fast / Endless**. On HOME turn **ALGORITHM** right to develop the music, left to revisit a recent idea. Both directions work with Auto off. During playback NEXT marks a pending change and NOW shows what has landed. To return to the starting arrangement recall the song.
+Try **Steady / Wide / 55% / On** for a long set. To hear changes sooner try **Fast / Endless**. For a first listen on **Ochre**, press **PLAY**, then **GLO → SEL** (SCL) and set Fast, Endless, 55%, On. Check **EDIT → SELECT one click → Written** is **Evolve**. Press **HOME**. Let the opening play for a few minutes. The parts can start trading phrases before you hear a new instrument.
 
-Press **EDIT** on Travel and turn **SELECT** through five Timing pages. EDIT returns to Travel. SEL continues to Harmony. Hold HOME and tap EDIT for the manual.
+On HOME, turn **ALGORITHM** right to try a new sound or left to bring back a previous sound. Both directions work with Auto off. The footer shows the layer and sound names, or the chord change when no sound is changing. **Next bar** means the change is waiting for the downbeat. **After fade** means an earlier sound is still fading. **Now** marks the change. Recall the song to restore the entire starting arrangement.
+
+Press **EDIT** on Travel and turn **SELECT** to switch between the two Timing pages. EDIT returns to Travel. SEL continues to Harmony. Hold HOME and tap EDIT for the manual.
 
 - **Movement** sets a custom interval in Bars (up to 512), Seconds, Minutes or Hours (up to 120). Set Min and Max equal for a fixed wait. Change mirrors K2 on Travel.
-- **Patterns** on Journey lets the music move into and out of Counterpoint when at least two suitable parts are available. Off holds the pattern settings. Rotate changes one family at a time and Preset uses a whole recipe on the chosen clock.
-- **Layer types** on Journey lets a single free part change role in some scenes. Off keeps each role. On gives role changes a separate clock. Both Journey lanes act at Wide or Endless.
-- **Calm breaks** can call a quiet pattern for a while. Set the unit, shortest and longest gaps and stay length. Off skips these scheduled breaks.
 - **Handoffs** sets tail time, Crossfade or Release and how to treat written steps. Written **Keep** protects manual parts. **Evolve** lets eligible written parts join Counterpoint at a later scene. Manual arps and melodies already evolving stay under their own controls. Taking a part back to Manual in SEQ keeps it yours for this session.
 
-Sound locks, sung parts, personal samples and modulation tied to a particular engine can keep an instrument in place. A change of sound carries the layer’s effects and modulation along. To keep a moment, choose **SAVE → an unused slot → REC**. Stop playback to finish a queued write. Recalling that song begins a fresh journey from the captured arrangement. The history of past phrases and the exact playback position start afresh.
+Sound locks, sung parts, personal samples and modulation tied to a particular engine can keep an instrument in place. Auto moves the four layer macros, master clip drive and delay tone. Both LFOs keep modulating with their existing rates, depths and destinations. A change of sound carries the layer’s EQ, effects and modulation along. To keep a moment, choose **SAVE → an unused slot → REC**. Stop playback to finish a queued write. Recalling that song begins a fresh journey from the captured arrangement. The history of past phrases and the exact playback position start afresh.
 
-Earlier saved songs use this same journey with their saved Auto switch and timing. Written parts in older saves start on Keep. Choose Evolve on Handoffs if you want them to join in.
+At Wide and Endless the same journey chooses when to vary patterns, enter or leave Counterpoint and change a free instrument’s role. An arrangement can thin out without loading a break preset. Earlier saves keep their Auto switch and Movement interval. Separate pattern, layer type and break timers in old saves are ignored. Written parts in older saves start on Keep. Choose Evolve on Handoffs if you want them to join in.
 
 **Counterpoint in Generate**
 
@@ -120,7 +119,7 @@ Counterpoint chooses parts by their musical roles. A bass or drone can anchor th
 
 **For an immediate take**, choose the Counterpoint Auto preset. It sets Tidal, Counterpoint, Blend and Variation 53, brings in eligible pitched parts and turns on Travel Auto. Your Pace, Change, Memory and Timing choices stay in place. This explicit take can bring in written parts even with Written set to Keep. The original notes stay in SEQ.
 
-**For a gradual change**, leave Patterns on Journey and set Change to Wide or Endless. A Counterpoint passage can enter and leave as the music develops. Set Written to Evolve for eligible written parts. For a fixed Counterpoint phrase on existing Auto parts, turn K2 in Generate to Counterpoint and switch Patterns to Off. Leave Layer types off too if you want the same roles throughout.
+**For a gradual change**, set Change to Wide or Endless. A Counterpoint passage can enter and leave as the music develops. Set Written to Evolve for eligible written parts. To stay with Counterpoint on existing Auto parts, set K2 in Generate to Counterpoint and choose Subtle or Gentle on Travel.
 
 To bring back one written part, select its layer on HOME, press SEQ to open Pattern, then press SEQ again for Manual. REC on an Auto Pattern captures new steps. To restore the whole original arrangement, recall the song again. Use SAVE in a different slot to keep both.
 

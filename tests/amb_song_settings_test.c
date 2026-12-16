@@ -74,8 +74,8 @@ static void set_travel(int style)
     amb_controls.walk[4]=style; /* Simulate legacy style IDs. */
     amb_walk_clock(WALK_MINUTES,1);
     amb_walk_adjust(1,5);amb_walk_adjust(2,3);amb_walk_adjust(3,4);
-    amb_lane_adjust(0,0,1);amb_lane_adjust(0,1,2);amb_lane_adjust(0,2,5);
-    amb_lane_adjust(1,0,1);amb_lane_adjust(1,1,1);amb_lane_adjust(1,3,7);
+    /* Preserve the reserved clock bytes of older saves without using them. */
+    memcpy(amb_controls.lanes,(uint8_t[]){3,9,9,2,4,11},6);
     ambr.page=6;
     amb_knob(0,-1);amb_knob(2,-1);
 }

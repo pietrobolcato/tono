@@ -223,8 +223,8 @@ static void reprise_plan(int back)
     reprise.next=back || echo?RP_RETURN:phase;
     reprise.back=back;
     travel.pending_layers=journey.role_due=0;
-    if(auto_turn && (journey.scene_pending || calm.active || journey.depart))return;
-    if(!back && !echo && auto_turn && n>=journey.scene && change>=2 && amb_roam_lane(0)){
+    if(auto_turn && (journey.scene_pending || journey.depart))return;
+    if(!back && !echo && auto_turn && n>=journey.scene && change>=2){
         journey.scene_pending=1;
         journey.scene=n+6+((d>>9)%6);
         return;
@@ -232,7 +232,7 @@ static void reprise_plan(int back)
     /* Leave the opening intact even at the fastest pace. */
     if(!back && auto_turn && (!change ||
        n-journey.swap<(change==1?8u:change==2?4u:3u) || (ambr.step>>4)<12))return;
-    if(!back && auto_turn && !echo && change>=2 && amb_roam_lane(1) &&
+    if(!back && auto_turn && !echo && change>=2 &&
        n-journey.role>=(change==2?18u:10u) && phase==RP_LIFT){
         journey.role_due=1;return;
     }
@@ -304,6 +304,7 @@ static void reprise_commit(int playing)
         unsigned before=l->patch;
         if(l->role!=s->from_role || before!=s->from_patch || !l->generated)continue;
         journey.last[k]=journey.swap=travel.chapter;
+        if(travel.indicator)travel.turned_ms=fm1_ms;
         reprise.borrowed=1;
         if(home){
             reprise_voice(k,&travel.origin[k]);

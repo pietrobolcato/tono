@@ -6,7 +6,7 @@ int main(void)
     memset(amb_nor,255,sizeof amb_nor);ui_power_on();amb_init();
     assert(amb_walk_value(0)==WALK_BARS && amb_walk_value(1)==8 && amb_walk_value(2)==16 && amb_walk_value(3)==4);
     assert(amb_crossfade() && amb.release_ms==6000);
-    assert(!amb_lane_value(0,0) && !amb_lane_value(1,0));
+    assert(NELEM(timing_names)==2);
     for(int n=0;n<2;n++){
         btn_down(B_HOME);frame();press(B_GLO);btn_up(B_HOME);frame();
         assert(ambr.view==0 && !!amb_walk_value(0)==n && amb_walk_unit()==WALK_BARS);
@@ -33,8 +33,8 @@ int main(void)
     turn(EN_SELECT,1);assert(!amb_controls.walk[4]);
     press(B_EDIT);
     assert(ambr.view==2 && ambr.page==7 && !amb_page_bank());
-    assert(!amb_vary_patterns());turn(EN_SELECT,1);turn(EN_K1,1);assert(amb_vary_patterns());
-    turn(EN_K1,-1);turn(EN_SELECT,-1);assert(!amb_vary_patterns());
+    turn(EN_SELECT,1);assert(timing_tab==TIMING_HANDOFFS);
+    turn(EN_SELECT,1);assert(!timing_tab);
     turn(EN_K2,-3);turn(EN_K3,-3);
     assert(amb_walk_value(0)==WALK_SECONDS && amb_walk_value(1)==1 && amb_walk_value(2)==1);
     uint8_t pref[6];memcpy(pref,amb_walk_config(),sizeof pref);
@@ -63,7 +63,7 @@ int main(void)
     amb_controls.lanes[0]=4; /* Old Journey clock. */
     amb_controls.lanes[3]=1; /* Old Move tick clock. */
     amb_controls.walk[5]|=4|8;
-    assert(amb_lane_value(0,1)==LANE_FOLLOW && amb_lane_value(1,1)==LANE_FOLLOW);
+    /* The stored lane bytes must not schedule hidden changes. */
     amb_walk_clock(WALK_MINUTES,0);
     assert(amb_walk_unit()==WALK_MINUTES && !amb_walk_value(0));
     amb_walk_adjust(0,1);
@@ -71,10 +71,9 @@ int main(void)
     amb_walk_adjust(2,-120);amb_walk_clock(WALK_HOURS,1);
     song.playing=1;start=fm1_ms=0xffff0000u;amb_auto_tick();
     assert(auto_walk.due==start+3600000u);
-    fm1_ms=auto_walk.due-1;amb_auto_tick();assert(!pattern_pending && !role_pending);
-    amb_landscape_turn(1);assert(!pattern_pending && !role_pending);
-    fm1_ms++;amb_auto_tick();assert(pattern_pending && role_pending);
-    amb_ensemble_downbeat();assert(!pattern_pending && amb.policy.active[0]!=8);
+    fm1_ms=auto_walk.due-1;unsigned n=travel.chapter;amb_auto_tick();assert(travel.chapter==n);
+    fm1_ms++;amb_auto_tick();assert(travel.chapter==n+1);
+    amb_ensemble_downbeat();assert(amb.policy.active[0]==8);
     amb_walk_clock(WALK_MINUTES,1);amb_auto_tick();
     assert(auto_walk.due==fm1_ms+60000u);
     puts("Automatic travel: clock wrap, fixed/random intervals, journey, manual priority, persistent settings and STOP PASS");

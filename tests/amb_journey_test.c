@@ -53,7 +53,7 @@ int main(void){
     char label[16],value[24];
     amb_knob_value(0,label,value);assert(!strcmp(label,"PACE"));
     amb_knob_value(2,label,value);assert(!strcmp(value,"55%"));
-    assert(amb_walk_value(0) && amb_roam_lane(0) && amb_roam_lane(1));
+    assert(amb_walk_value(0) && amb_change()==2);
     amb_knob(3,-1);amb_knob(0,1);amb_knob(2,99);
     assert(!amb_walk_value(0) && amb_pace()==2 && amb_memory_amount()==100);
     amb_knob(3,1);amb_knob(2,-99);assert(!amb_memory_amount());

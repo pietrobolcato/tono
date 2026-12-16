@@ -87,8 +87,8 @@ static unsigned amb_knob_card(const amb_layer_t *l,unsigned knob)
         return amb_macro_card(l,knob);
     }
     if(ambr.view==2 && ambr.page==7){
-        if(timing_tab==4)return knob<3?H_travel_memory+knob:0;
-        return (timing_tab==3?H_calm_knobs:timing_tab?H_enable_this_lane:H_count_bars_or_seconds)+knob;
+        if(timing_tab==TIMING_HANDOFFS)return knob<3?H_travel_memory+knob:0;
+        return H_count_bars_or_seconds+knob;
     }
     if(ambr.view==2 && ambr.page==6)return H_bounded_or_endless_travel+knob;
     if(ambr.view==2 && ambr.page==3 && ambr.fx%5==4)return knob<2?H_limiter_ceiling+knob:0;

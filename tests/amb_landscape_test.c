@@ -49,7 +49,7 @@ static void persistent_sound_lock(void)
     for(unsigned i=0;i<4;i++)amb_landscape_bar();
     assert(!memcmp(&amb.layer[0],&before,sizeof before));
     assert(memcmp(&amb.layer[1],&other,sizeof other));
-    lane_clock[1].serial=0;amb_change_role();
+    role_serial=0;amb_change_role();
     assert(!memcmp(&amb.layer[0],&before,sizeof before));
     song.playing=0;ambr.view=3;ambr.slot=0;ambr.overwrite=1;amb_save();
     amb_fixture_scene(AMB_SCENE_GARDEN);

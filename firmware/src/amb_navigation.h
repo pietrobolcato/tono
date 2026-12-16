@@ -111,7 +111,7 @@ static __attribute__((noinline)) void amb_footer(const amb_layer_t *l)
         case 3:case 4:control=NC_SELECT;verb="Effect";break;
         case 5:control=NC_SELECT;verb="Theme";break;
         case 6:control=B_EDIT;verb="Timing";break;
-        case 7:control=B_EDIT;verb="Exit";lit=1;page=(const char*[]){"1/5","2/5","3/5","4/5","5/5"}[timing_tab];break;
+        case 7:control=B_EDIT;verb="Exit";lit=1;page=timing_tab?"2/2":"1/2";break;
         }
     }
     if(page){counter[5]=page[0];counter[7]=page[2];secondary=NC_SELECT;action=counter;}
@@ -205,7 +205,7 @@ static void amb_help_actions(int lower)
             amb_help_shortcut(58,"FX","Bypass or restore all FX",1,0);
             amb_help_shortcut(76,"SEQ","Open Ensemble meters",1,0);
             amb_help_shortcut(94,"ARP",ambr.zen?"Leave Zen":"Open Zen",1,0);
-            amb_help_shortcut(112,ambr.zen?"SEL":"ALGO",ambr.zen?"Switch Zen view":"Develop / revisit",0,!ambr.zen);
+            amb_help_shortcut(112,ambr.zen?"SEL":"ALGO",ambr.zen?"Switch Zen view":"Change the music",0,!ambr.zen);
             amb_help_shortcut(130,"GLO","Toggle Auto Travel",1,0);
         }else if(ambr.help==4 && ambr.target){
             amb_help_shortcut(56,"OCT-","Toggle mute",1,0);

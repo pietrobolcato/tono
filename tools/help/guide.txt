@@ -1,6 +1,6 @@
 # Groups occupy consecutive entries. Each line is one card.
 [home]
-SELECT picks Master or layer. MASTER reaches 0 to 100%. Hold HOME to reposition it. Turn ALGO right to develop, left to revisit a sound or phrase. NEXT waits for the bar.
+SELECT picks Master or layer. MASTER reaches 0 to 100%. Hold HOME to reposition it. Turn ALGO right for a new sound or left to bring one back. With no free part, watch for a chord change.
 MASTER sets this layer. Fully down then up gives 0 to 100%. Hold HOME to reposition it or use the second knob bank. HOME + REC stops or resumes the layer.
 [ensemble]
 SELECT picks a layer. REC stops or resumes it. EDIT opens Reply Links. Knobs set gains. GEN and FX show one core's time for voices and layer inserts. Shared FX run once for all layers.
@@ -56,7 +56,7 @@ Interplay shows layer density. Orchestra follows playback. K2 changes phrasing o
 Turn SELECT for Dial, Studio Dark or Studio Light. Dial uses dark markings on a light face. Studio themes colour-code layers.
 Set the pace, depth of change and memory. K4 turns Auto on or off. EDIT opens timing.
 [memory_journey]
-K1 sets the pace. K2 sets how far the music can change. K3 brings back earlier phrases or sounds. K4 starts or pauses Auto. EDIT sets timing and handoffs. On HOME use ALGO to develop or revisit.
+K1 sets the pace. K2 sets how far the music can change. K3 brings back earlier phrases or sounds. K4 starts or pauses Auto. EDIT opens Movement and Handoffs.
 [masterfx]
 Set the shared room for all reverb sends. Size changes its space and damping softens its tail.
 Set the shared repeats. Time spaces the echoes and feedback determines how long they continue.
@@ -64,16 +64,8 @@ Set chorus movement and stereo width across the mix. Reverb modulation moves the
 Colour the full mix with filter and saturation. Delay colour and modulation shape its echoes.
 IN and OUT show peaks before and after limiting. GR shows gain reduction on both channels. Deeper dips mean more reduction.
 [timing]
-Choose a clock and the wait between decisions. Equal limits give a steady interval. K4 controls how much can change. Sound changes take several moves.
-Journey weaves Counterpoint into free Auto parts. Rotate changes one family. Preset picks a full recipe. Off holds the current pattern.
-Journey changes one role at a time on some builds. On uses a separate clock. Off holds layer types.
-A toast names the calm recipe. Another marks the return. Turn a Generate knob during the break to keep your edit and start a new gap.
+Set the time between decisions. Equal limits give a steady pace. Wide and Endless can change patterns and instruments as the music develops.
 Set the tail and handoff. Written Keep holds manual parts. Evolve lets free pitched parts enter Counterpoint. Their notes stay in SEQ. Manual Arp and evolving patterns stay as written.
-[calm_knobs]
-Choose Off, Bars, Minutes or Hours. Travel Auto must be on. Breaks draw from five quiet arrangements.
-Shortest gap between breaks in the selected unit. Equal limits give a fixed gap.
-Longest gap. Choose up to 512 bars, 128 minutes or 128 hours. Each gap is picked between the limits.
-How long the calm recipe plays before returning. Choose 4 to 512 bars or 1 to 128 minutes or hours. Manual layer patterns keep playing.
 [modal]
 PRESETS picks a song. SELECT jumps groups. SOLAR and DREAM have four written parts. SAVED shows names and icons. Set HANDOFF and LENGTH. REC recalls. HOME cancels.
 SELECT picks a slot. REC saves the song and label. For an old song, set SAVE to Name only to keep the music. During play the write waits for STOP.
@@ -495,22 +487,14 @@ Set the shortest wait before another move.
 Set the longest wait before another move.
 [farthest_destination]
 Subtle moves colour and harmony. Gentle adds sounds. Wide and Endless can weave in Counterpoint and new roles.
-[enable_this_lane]
-Off holds this lane. Journey follows musical scenes at Wide or Endless. On, Rotate and Preset use your clock.
-[follow_journey_or_set_interval]
-Scenes follow the music. For clocked changes choose Follow Travel or set the unit, MIN and MAX.
-[shortest_interval]
-Set the shortest wait on this lane's clock.
-[longest_interval]
-Set the longest wait on this lane's clock.
 [bounded_or_endless_travel]
 Slow waits 16 to 32 bars. Steady waits 8 to 16. Moving waits 4 to 8. Fast waits 2 to 4. EDIT sets a custom interval.
 [sound_replacement_time]
 Subtle moves harmony and colour. Gentle adds occasional sounds. Wide adds phrases and roles. Endless changes sounds more often.
 [release_or_crossfade]
-Set how often the ensemble recalls a past sound or phrase. Zero skips automatic returns. ALGO left can still revisit.
+Higher values favour earlier phrases or sounds. At zero only a left turn of ALGO can bring back a sound.
 [move_while_playing]
-Off pauses travel, pattern and layer changes. On starts a fresh wait. Manual edits and playback continue.
+Off pauses Auto. On starts a fresh wait. Playback and manual changes continue.
 [travel_memory]
 Set the time for the old sound to fade. Crossfade can overlap two sounds. Release lets the old sound ring out.
 [journey_fade]

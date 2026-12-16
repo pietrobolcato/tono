@@ -193,7 +193,7 @@ int main(void)
     amb_factory(AMB_SCENE_GARDEN);
     uint8_t proposed_role,proposed_patch;
     assert(amb_role_proposal(0,amb_hash(amb.policy.seed+4),&proposed_role,&proposed_patch));
-    lane_clock[1].serial=4;amb_change_role();
+    role_serial=4;amb_change_role();
     assert(amb.layer[0].role==proposed_role && (proposed_role==6?
         amb.layer[0].base[P_E0]:amb.layer[0].patch)==proposed_patch);
     amb.layer[0].role=6;amb.layer[0].base[P_E0]=AMB_MIC_SOURCE;

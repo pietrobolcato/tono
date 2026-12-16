@@ -4,7 +4,7 @@
 #include "amb_native_test.c"
 
 /* Drive the real memory bank with distinct motifs. Check forgetting,
- * delayed recall, opt-outs, style migration and a deliberate return. */
+ * delayed recall, retired flags, style migration and a deliberate return. */
 int main(void)
 {
     memset(amb_nor,255,sizeof amb_nor);ui_power_on();fm6_init();amb_init();
@@ -31,12 +31,10 @@ int main(void)
     assert(echoes>20 && echoes<110);
     amb_notices.travel=0;amb.policy.memory=J_MEMORY;
     amb_landscape_turn(-1);assert(journey.recall && reprise.stage==RP_RETURN);
-    amb_lane_adjust(0,0,-1);assert(!amb_roam_lane(0) && amb_roam_lane(1));
-    amb_lane_adjust(1,0,1);assert(!amb_roam_lane(1) && amb_lane_value(1,0));
-    amb_lane_adjust(1,0,-1);assert(amb_roam_lane(1));
+    amb.policy.memory|=32; /* retired pattern opt-out */
     ambr.view=3;ambr.slot=0;amb_save();
     amb_fixture_scene(AMB_SCENE_GARDEN);
-    assert(amb_recall(0) && !amb_memory_amount() && !amb_roam_lane(0) && amb_roam_lane(1));
+    assert(amb_recall(0) && !amb_memory_amount());
     assert(!travel.ready);
     for(unsigned i=0;i<4;i++){
         amb_stage_factory(AMB_SCENE_SOLAR_OCHRE);
@@ -44,8 +42,8 @@ int main(void)
         amb_pending_song.compact.walk[4]=i;
         amb_pending_song.compact.walk[5]|=2;
         amb_install(&amb_pending);
-        assert(!amb_roam_lane(0) && amb_roam_lane(1) && amb_memory_amount()==55);
+        assert(amb_memory_amount()==55);
         assert(!(amb_controls.walk[5]&2));
     }
-    puts("Phrase archive, zero memory, manual revisit, independent opt-outs and legacy migration PASS");
+    puts("Phrase archive, zero memory, manual revisit, retired flags and legacy migration PASS");
 }

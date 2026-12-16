@@ -272,7 +272,7 @@ static void cp_start(unsigned seed)
     for(unsigned k=0;k<4;k++)if(cp_eligible(k))mask|=1u<<k;
     amb.policy.seed=seed;
     amb_walk_clock(amb_walk_unit(),1);
-    amb_reset_lanes();amb_auto_reset();memset(&travel,0,sizeof travel);
+    amb_auto_reset();memset(&travel,0,sizeof travel);
     reprise.stage=reprise.next=RP_HOME;reprise.bar=ambr.step/16;
     cp_enter(mask);
 }

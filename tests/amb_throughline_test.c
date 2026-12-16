@@ -35,7 +35,7 @@ int main(void)
     amb_walk_config()[4]=WALK_REPRISE;
     for(unsigned k=0;k<4;k++)amb.layer[k].generated=0;
     uint8_t roles[4];for(unsigned k=0;k<4;k++)roles[k]=amb.layer[k].role;
-    for(unsigned i=0;i<40;i++){lane_clock[1].serial++;amb_change_role();}
+    for(unsigned i=0;i<40;i++){role_serial++;amb_change_role();}
     for(unsigned k=0;k<4;k++)assert(amb.layer[k].role==roles[k]);
     /* A performer's edit takes priority over an already planned downbeat. */
     amb_fixture_scene(AMB_SCENE_GARDEN);ambr.view=0;
@@ -60,7 +60,7 @@ int main(void)
     memcpy(words,uta_live[0],sizeof words);
     for(unsigned i=0;i<80;i++){
         amb_landscape_turn(i<40?1:-1);
-        lane_clock[1].serial++;
+        role_serial++;
         amb_change_role();
     }
     assert(amb_uta(&amb.layer[0]) && amb.layer[0].patch==patch);
@@ -149,43 +149,35 @@ int main(void)
     amb_fixture_scene(AMB_SCENE_FIRST_FERRY);
     amb_walk_config()[4]=WALK_REPRISE;amb_controls.walk[5]=6;
     amb.policy.active[0]=8;amb.policy.active[1]=6;amb.policy.active[2]=2;
-    lane_clock[0].serial=2;amb_pattern_tick();
-    assert(amb.policy.active[1]!=6 && amb.policy.active[1]!=7);
+    unsigned next=reprise_pattern(1,6);
+    assert(next!=6 && next!=7);
     amb_policy_choose(&amb.policy,1,7,0);assert(amb.policy.active[1]==7);
-    amb_walk_config()[4]=0;amb.policy.active[1]=6;
-    amb_pattern_tick();assert(amb.policy.active[1]!=7);
-    /* Start Rotate from every combination, including deliberately
-     * sparse ones. One family changes, and a queued edit wins. */
-    amb_walk_config()[4]=WALK_REPRISE;
+    /* Exercise the journey picker from every combination, including sparse ones. */
     for(unsigned r=0;r<amb_style_count(0);r++)
         for(unsigned m=0;m<amb_style_count(1);m++)
             for(unsigned a=0;a<amb_style_count(2);a++){
                 amb.policy.active[0]=r;amb.policy.active[1]=m;amb.policy.active[2]=a;
                 for(unsigned t=1;t<=12;t++){
                     unsigned f=(t-1)%3;
-                    uint8_t before[3];memcpy(before,amb.policy.active,3);
-                    lane_clock[0].serial=t;reprise.stage=t%6;
-                    amb_pattern_tick();
-                    for(unsigned j=0;j<3;j++)assert((before[j]!=amb.policy.active[j])==(j==f));
-                    unsigned n=amb.policy.active[f];
-                    assert(n<amb_style_count(f));
+                    travel.chapter=t;reprise.stage=t%6;
+                    unsigned n=reprise_pattern(f,amb.policy.active[f]);
+                    assert(n<amb_style_count(f) && n!=amb.policy.active[f]);
                     if(!f)assert(n!=4 && n!=7);
                     if(f==1)assert(n!=1 && n!=6 && n!=7);
                     if(f==2)assert(n==0 || n==1 || n==3);
+                    amb_policy_choose(&amb.policy,f,n,0);
                     if(amb.policy.active[0]==8)assert(amb.policy.active[1]!=4 && amb.policy.active[1]!=5);
                 }
             }
-    lane_clock[0].serial=2;
+    /* A pending player edit wins over the next scene. */
     unsigned last=amb.policy.active[1];
     amb_policy_choose(&amb.policy,1,7,1);
-    amb_pattern_tick();
+    journey_scene();
     assert(amb.policy.active[1]==last && amb.policy.pending[1]==7);
     amb_policy_boundary(&amb.policy,64);assert(amb.policy.active[1]==7);
-    /* A homecoming can bring back an authored acid phrase. A long
-     * shared rest is never recalled by the single-family rotation. */
     reprise.stage=RP_RETURN;travel.chapter=17;
     reprise.home[1]=AMB_ACID_PHRASE;
-    amb_pattern_tick();assert(amb.policy.active[1]==AMB_ACID_PHRASE);
-    reprise.home[1]=7;amb_pattern_tick();assert(amb.policy.active[1]!=7);
+    assert(reprise_pattern(1,7)==AMB_ACID_PHRASE);
+    reprise.home[1]=7;assert(reprise_pattern(1,AMB_ACID_PHRASE)!=7);
     puts("Journey panel, save, legacy travel, all starting banks, protected edits and voice scores PASS");
 }

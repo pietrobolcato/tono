@@ -10,7 +10,7 @@ static struct {
     int16_t origin_macro[4][4], origin_clip, origin_echo_colour;
     amb_layer_t origin[4];
     uint32_t turned_ms;
-    uint8_t indicator, guarded_layers;
+    uint8_t indicator, guarded_layers, turn_layer, turn_chord;
     uint8_t pending_layers, previous_sound[4];
     int8_t direction;
     uint32_t chapter, focused_chapter[4], focused_role[4], focused_moves[4];
@@ -46,82 +46,18 @@ static struct {
 } journey __attribute__((section(".pool")));
 static void journey_scene(void);
 
-
-enum { LANE_FOLLOW = WALK_OFF };
+enum { TIMING_MOVEMENT, TIMING_HANDOFFS };
 static uint8_t timing_tab;
-static const char *const timing_names[]={"Movement","Patterns","Layer types","Calm breaks","Handoffs"};
-static struct {uint32_t due,serial;uint8_t armed;} lane_clock[2];
-static uint8_t role_pending,pattern_pending;
-static unsigned amb_lane_value(unsigned lane,unsigned knob);
-static struct {
-    uint8_t home[4],last,active;
-    uint16_t remaining,total;
-    uint32_t deadline;
-    uint32_t paused_at;
-} calm;
-static unsigned amb_calm_value(unsigned knob)
-{
-    static const uint8_t defaults[]={0,4,8,2};
-    return amb_controls.breaks[knob]?amb_controls.breaks[knob]:defaults[knob];
-}
-enum { CALM_OFF, CALM_BARS, CALM_MINUTES, CALM_HOURS };
-static const char *const calm_units[]={"Off","Bars","Minutes","Hours"};
-static unsigned amb_calm_amount(unsigned units)
-{
-    return amb_calm_value(0)<=CALM_BARS?4*units:units;
-}
-static uint32_t amb_calm_unit_ms(void)
-{
-    return amb_calm_value(0)==CALM_HOURS?3600000u:60000u;
-}
-static void amb_calm_wait(unsigned units)
-{
-    calm.total=calm.remaining=amb_calm_amount(units);
-    if(amb_calm_value(0)>CALM_BARS)calm.deadline=fm1_ms+units*amb_calm_unit_ms();
-}
-static void amb_calm_end(int restore)
-{
-    if(calm.active){
-        if(restore)amb_apply_generate(calm.home);
-        amb_auto_event(AUTO_BREAK_OUT,0,255,restore);
-        if(lane_clock[0].armed){
-            unsigned now=amb_lane_value(0,1)==WALK_BARS?ambr.step:fm1_ms;
-            lane_clock[0].due+=now-calm.paused_at;
-        }
-    }
-    calm.active=calm.remaining=0;
-}
-static unsigned amb_lane_value(unsigned lane,unsigned knob)
-{
-    if(!knob)return (amb_controls.walk[5]&(4u<<lane))?1u+(!lane && (amb_controls.walk[5]&16u)):0;
-    unsigned raw=amb_controls.lanes[3*lane+knob-1];
-    if(knob==1){
-        // Old Move tick and Journey records both follow the automatic clock.
-        if(raw==2 || raw==3 || raw==5 || raw==6)return raw-1;
-        return LANE_FOLLOW;
-    }
-    return raw && raw<=120?raw:4;
-}
-/* Each lane can follow musical scenes, run on a clock, or stay off. */
-static unsigned amb_lane_off(unsigned lane){return lane?J_ROLES_OFF:J_PATTERNS_OFF;}
-static int amb_roam_lane(unsigned lane)
-{
-    return !amb_lane_value(lane,0) && !(amb.policy.memory&amb_lane_off(lane));
-}
-static void amb_reset_lanes(void)
-{
-    lane_clock[0].armed=lane_clock[1].armed=role_pending=pattern_pending=0;
-}
+static const char *const timing_names[]={"Movement","Handoffs"};
+static uint32_t role_serial;
 static void amb_stop_automatic_changes(void)
 {
-    amb_reset_lanes();
     journey.scene_pending=journey.role_due=0;
     amb_paused_rhythm_bar=ambr.step/16;
     travel.paused=1;
-    travel.pending_layers=0;
+    travel.pending_layers=travel.indicator=0;
     amb_notices.tail=amb_notices.head;
     amb_notices.showing=0;
-    amb_calm_end(1);
 }
 static unsigned amb_travel_guard(void)
 {
@@ -129,67 +65,6 @@ static unsigned amb_travel_guard(void)
     for(unsigned k=0;k<4;k++)if(!amb.layer[k].generated && amb_controls.manual_arp[k].enabled)
         keep|=1u<<k;
     return keep|((ambr.evolve_open || ambr.evolve_queued)?1u<<ambr.evolve_layer:0)|amb_sound_locks()|(ambr.view==1?1u<<ambr.edit_layer:0);
-}
-static int amb_vary_patterns(void){return (amb_controls.walk[5]&4)!=0;}
-static void amb_lane_adjust(unsigned lane,unsigned knob,int delta)
-{
-    unsigned old=amb_lane_value(lane,knob);
-    unsigned unit=amb_lane_value(lane,1);
-    {
-        if(knob && amb_roam_lane(lane))return;
-        if(!knob){
-            /* Off, Journey, then the existing clocked choices. */
-            unsigned bit=amb_lane_off(lane);
-            int pos=old?(int)old+1:amb_roam_lane(lane);
-            int next=clamp(pos+delta,0,lane?2:3);
-            if(next==pos)return;
-            if(next)amb.policy.memory&=~bit;
-            else amb.policy.memory|=bit;
-            delta=(next>1?next-1:0)-(int)old;
-            ambr.dirty=1;
-        }
-    }
-    if(knob>=2 && unit==LANE_FOLLOW)return;
-    unsigned v=knob==1?amb_clock_turn(old,delta,LANE_FOLLOW):knob?(unsigned)clamp((int)old+delta,1,120):(unsigned)clamp((int)old+delta,0,lane?1:2);
-    if(v==old)return;
-    uint8_t *cfg=&amb_controls.lanes[3*lane];
-    ambr.loading=1;
-    if(!knob){
-        cfg[0]=unit+1;
-        unsigned flag=4u<<lane;
-        amb_controls.walk[5]=(amb_controls.walk[5]&~(flag|(lane?0u:16u)))|(v?flag:0)|(v==2?16u:0);
-    }else cfg[knob-1]=knob==1?v+1:v;
-    if(knob==2 && amb_lane_value(lane,3)<v)cfg[2]=v;
-    if(knob==3 && amb_lane_value(lane,2)>v)cfg[1]=v;
-    lane_clock[lane].armed=0;
-    if(lane)role_pending=0;else pattern_pending=0;
-    ambr.loading=0;ambr.dirty=1;
-}
-static void amb_calm_adjust(unsigned k,int delta)
-{
-    unsigned value=clamp((int)amb_calm_value(k)+delta,k?1:0,k?128:CALM_HOURS);
-    if(value==amb_calm_value(k))return;
-    ambr.loading=1;
-    amb_controls.breaks[k]=value;
-    if(k==1 && value>amb_calm_value(2))amb_controls.breaks[2]=value;
-    if(k==2 && value<amb_calm_value(1))amb_controls.breaks[1]=value;
-    if(!k || (!calm.active && k<3))amb_calm_end(1);
-    ambr.loading=0;ambr.dirty=1;
-}
-static int amb_lane_due(unsigned lane)
-{
-    unsigned unit=amb_lane_value(lane,1);
-    if(unit==LANE_FOLLOW || !amb_lane_value(lane,0))return 0;
-    uint32_t now=unit==WALK_BARS?ambr.step:fm1_ms;
-    int fire=lane_clock[lane].armed;
-    if(fire && (int32_t)(now-lane_clock[lane].due)<0)return 0;
-    unsigned lo=amb_lane_value(lane,2),hi=amb_lane_value(lane,3);
-    unsigned dice=amb_hash(amb.policy.seed+lane*937u+lane_clock[lane].serial);
-    unsigned wait=lo+dice%(hi>=lo?hi-lo+1:1);
-    lane_clock[lane].due=now+wait*amb_clock_interval(unit);
-    lane_clock[lane].armed=1;
-    if(fire)lane_clock[lane].serial++;
-    return fire;
 }
 static const char *amb_landscape_name(int position)
 {
@@ -267,6 +142,7 @@ static void amb_travel_rebase(unsigned k)
 {
     if(!travel.ready)return;
     travel.origin[k]=amb.layer[k];
+    if(travel.turn_layer==k+1)travel.turn_layer=0;
     {
         reprise.away&=~(1u<<k);travel.pending_layers&=~(1u<<k);
         through_seats[k]=(through_seat_t){0};
@@ -353,15 +229,15 @@ static int amb_role_proposal(unsigned k,unsigned dice,uint8_t *role,uint8_t *pat
 }
 static void amb_change_role(void)
 {
-    unsigned serial=lane_clock[1].serial,dice=amb_hash(amb.policy.seed+serial);
+    unsigned serial=role_serial,dice=amb_hash(amb.policy.seed+serial);
     if(ambr.solo>=0)return;
     for(unsigned i=0;i<4;i++){
         unsigned k=(serial+i)&3;
         amb_layer_t *l=&amb.layer[k];
-        if(!reprise_available(k) || (!amb_lane_value(1,0) && journey.last[k] && travel.chapter-journey.last[k]<4) ||
+        if(!reprise_available(k) || (journey.last[k] && travel.chapter-journey.last[k]<4) ||
              (l->role>=3 && l->role!=7) || amb_play_mode(k)==AMB_ARP ||
              amb_controls.reply[k] || !l->generated || amb_uta(l) || amb_opera(l))continue;
-        if(((amb_travel_guard()|role_pending)&(1u<<k)) || l->base[P_MUTE] || ambr.handoff[k] || ambr.fade_slot[k] ||
+        if((amb_travel_guard()&(1u<<k)) || l->base[P_MUTE] || ambr.handoff[k] || ambr.fade_slot[k] ||
            (l->role==6 && l->base[P_E0]==AMB_MIC_SOURCE))continue;
         uint8_t role,patch;
         if(amb_role_proposal(k,dice,&role,&patch)){
@@ -381,7 +257,7 @@ static unsigned reprise_pattern(unsigned f,unsigned previous)
     static const uint8_t interplay[]={0,1,3};
     const uint8_t *a=amb.policy.active;
     unsigned open=!a[1] || a[1]>=AMB_ACID_PHRASE;
-    unsigned dice=amb_hash(amb.policy.seed+lane_clock[0].serial*37u+travel.chapter);
+    unsigned dice=amb_hash(amb.policy.seed+travel.chapter);
     const uint8_t *choices;
     unsigned count;
     if(f==0){
@@ -409,86 +285,18 @@ static unsigned reprise_pattern(unsigned f,unsigned previous)
     }
     return choice;
 }
-static void amb_pattern_tick(void)
-{
-    pattern_pending=0;
-    if(amb_lane_value(0,0)==2){
-        if(ambr.generate_queued)return; /* A manual REC has priority. */
-        uint8_t choices[NELEM(amb_generate_recipes)];
-        unsigned count=0;
-        for(unsigned i=0;i<NELEM(amb_generate_recipes);i++)
-            if(memcmp(amb.policy.active,amb_generate_recipes[i].values,3))choices[count++]=i+1;
-        ambr.generate_queued=choices[amb_hash(amb.policy.seed+lane_clock[0].serial)%count];
-        unsigned preset=ambr.generate_queued-1;amb_commit_generate();amb_auto_event(AUTO_PRESET,0,255,preset);
-        return;
-    }
-    unsigned f=(lane_clock[0].serial-1)%3;
-    if(amb.policy.pending[f]==255){
-        unsigned previous=amb.policy.active[f];
-        unsigned next=reprise_pattern(f,previous);
-        amb_policy_choose(&amb.policy,f,next,0);
-        amb_auto_event(AUTO_RHYTHM+f,0,previous,amb.policy.active[f]);
-    }
-}
-/* The pattern lane's clock is suspended across each borrowed recipe. A
- * manual Generate choice starts a new gap from the performance as edited. */
-static int amb_calm_tick(void)
-{
-    static const uint8_t pool[]={10,15,20,21,22};
-    if(!amb_controls.breaks[0])return 0;
-    int due=calm.remaining!=0;
-    if(amb_calm_value(0)==CALM_BARS){
-        if(calm.remaining)--calm.remaining;
-        if(ambr.step%64u)return calm.active;
-    }else if(calm.remaining){
-        int32_t left=(int32_t)(calm.deadline-fm1_ms);
-        unsigned unit=amb_calm_unit_ms();
-        calm.remaining=left>0?1u+((unsigned)left-1u)/unit:0;
-    }
-    if(calm.remaining)return calm.active;
-    unsigned dice=amb_hash(amb.policy.seed+ambr.step);
-    if(due && !calm.active && !ambr.generate_queued &&
-       amb.policy.pending[0]==255 && amb.policy.pending[1]==255 && amb.policy.pending[2]==255){
-        unsigned pick=dice%NELEM(pool);
-        while(pool[pick]+1u==calm.last ||
-              (!memcmp(amb.policy.active,amb_generate_recipes[pool[pick]].values,3) &&
-               amb.policy.variation==amb_generate_recipes[pool[pick]].values[3]))
-            pick=(pick+1)%NELEM(pool);
-        memcpy(calm.home,amb.policy.active,3);calm.home[3]=amb.policy.variation;
-        calm.active=1;calm.last=pool[pick]+1;
-        calm.paused_at=amb_lane_value(0,1)==WALK_BARS?ambr.step:fm1_ms;
-        pattern_pending=0;
-        amb_apply_generate(amb_generate_recipes[pool[pick]].values);
-        amb_auto_event(AUTO_BREAK_IN,0,255,pool[pick]);
-        amb_calm_wait(amb_calm_value(3));
-        return 1;
-    }
-    int returning=calm.active;
-    amb_calm_end(1);
-    unsigned low=amb_calm_value(1),high=amb_calm_value(2);
-    amb_calm_wait(low+dice%(high-low+1));
-    return returning;
-}
+/* One clock owns the changes. Let an outgoing voice finish first. */
 static void amb_ensemble_downbeat(void)
 {
-    if(!amb_walk_value(0))return;
-    int quiet=amb_calm_tick();
-    if(!quiet && (amb_lane_due(0) || pattern_pending))amb_pattern_tick();
-    if(!quiet && journey.scene_pending && travel.ready && !travel.paused &&
-       !(ambr.step%64) && !ambr.generate_queued && !amb_tail_any()){
+    if(!amb_walk_value(0) || !travel.ready || travel.paused)return;
+    if(journey.scene_pending && !(ambr.step%64) && !ambr.generate_queued && !amb_tail_any()){
         journey.scene_pending=0;journey.swap=travel.chapter;
-        if(amb_roam_lane(0) && amb_change()>=2)journey_scene();
+        if(amb_change()>=2)journey_scene();
     }
-    /* A role invitation uses the same handoff as a sound change. */
-    if(!quiet && travel.ready && !travel.paused && !journey.scene_pending && amb_notices.travel &&
-       reprise.bar==ambr.step/16 && journey.role_due && amb_roam_lane(1) &&
-       !reprise.borrowed && !amb_tail_any()){
-        journey.role_due=0;lane_clock[1].serial++;
+    if(!journey.scene_pending && amb_notices.travel && reprise.bar==ambr.step/16 &&
+       journey.role_due && amb_change()>=2 && !reprise.borrowed && !amb_tail_any()){
+        journey.role_due=0;role_serial++;
         amb_change_role();
-    }
-    if(amb_lane_due(1) || role_pending){
-        if((reprise.borrowed && reprise.bar==ambr.step/16) || amb_tail_any())role_pending|=0x80u;
-        else{amb_change_role();role_pending=0;}
     }
 }
 
@@ -504,14 +312,20 @@ static unsigned amb_chapter_sound(unsigned k,unsigned role,int direction,unsigne
     while(choices[index]==current || choices[index]+1==previous)index=(index+1)&3;
     return choices[index];
 }
+static unsigned amb_travel_chord(amb_walk_t *walk)
+{
+    if(travel.wanted==travel.harmony)return amb.chord;
+    int scale[12],count=amb_scale(amb_pool(),scale);
+    return amb_walk_next(walk,amb.policy.seed+travel.chapter*31,amb.chord,count);
+}
 static int amb_landscape_bar(void)
 {
     travel.guarded_layers|=amb_travel_guard();
     travel.pending_layers&=~travel.guarded_layers;
     reprise_commit(song.playing);
     if(travel.wanted==travel.harmony)return 0;
-    int scale[12],count=amb_scale(amb_pool(),scale);
-    amb.chord=amb_walk_next(&travel.walk,amb.policy.seed+travel.chapter*31,amb.chord,count);
+    amb.chord=amb_travel_chord(&travel.walk);
+    if(travel.indicator)travel.turned_ms=fm1_ms;
     amb_revoice();travel.harmony=travel.wanted;
     return 1;
 }
@@ -524,19 +338,14 @@ static void amb_landscape_turn(int delta)
     travel.guarded_layers=(uint8_t)amb_travel_guard();
     if(delta)reprise_plan(!amb_notices.travel && delta<0);
     travel.pending_layers&=~travel.guarded_layers;
+    travel.turn_layer=0;
+    if(!amb_notices.travel){
+        travel.turn_chord=amb.chord;
+        for(unsigned k=0;k<4;k++)if(travel.pending_layers&(1u<<k))travel.turn_layer=k+1;
+    }else travel.indicator=0;
     if(!song.playing){amb_landscape_colour(1);amb_landscape_bar();}
     ambr.dirty=1;
     ambr.loading=0;
-}
-
-static void amb_follow_travel_tick(void)
-{
-    if(!calm.active && amb_vary_patterns() && amb_lane_value(0,1)==LANE_FOLLOW && !pattern_pending){
-        lane_clock[0].serial++;pattern_pending=1;
-    }
-    if(amb_lane_value(1,0) && amb_lane_value(1,1)==LANE_FOLLOW && !role_pending){
-        lane_clock[1].serial++;role_pending=(uint8_t)(0x80u|amb_travel_guard());
-    }
 }
 
 /* Predict the next orchestration event that belongs to this seat. */

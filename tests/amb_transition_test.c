@@ -88,7 +88,7 @@ int main(void)
     /* Style commits occur at four bars without forcibly retiring held voices. */
     amb_fixture_scene(0);amb.auto_index=0;
     for(i=0;i<FS*4u/CTL;i++)mix_block(out,CTL);
-    travel.ready=0;role_pending=pattern_pending=0;
+    travel.ready=0;journey.role_due=journey.scene_pending=0;
     memset(ambr.fade_slot,0,sizeof ambr.fade_slot);
     memset(ambr.handoff,0,sizeof ambr.handoff);
     ambr.step=63;

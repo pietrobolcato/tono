@@ -92,7 +92,6 @@ static void amb_apply_page_preset(void)
         }
         int take=index<AMB_MENU_GENERATE && amb_generate_menu[index].recipe==&amb_take_recipe;
         if(take && (amb_pending_ready || recall_bar)){amb_say("Wait for recall");return;}
-        amb_calm_end(0);
         memset(ambr.gen_edit,0,sizeof ambr.gen_edit);
         const uint8_t *values=index<AMB_MENU_GENERATE?amb_generate_menu[index].recipe->values:amb_user_recipe(index-AMB_MENU_GENERATE);
         ambr.generate_queued=0;
