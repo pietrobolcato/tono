@@ -11,6 +11,15 @@ static void advance(unsigned count)
 {
     while(count--)amb_step();
 }
+/* The live star must stay on top even one click away from a target. */
+static void check_star(void)
+{
+    ambr.dirty=1;amb_draw();
+    int x=compass_motion.shown[4],y=compass_motion.shown[13];
+    assert(swap16(host_screen[240*y+x])==0xffff);
+    assert(swap16(host_screen[240*y+x+8])==0xffbc);
+    assert(swap16(host_screen[240*(y-8)+x])==0xffbc);
+}
 /* Both selectors sit over the identical live geometry and same forecast.
  * The free cursor must never push an existing marker to a different lane. */
 static void check_route(void)
@@ -20,12 +29,14 @@ static void check_route(void)
     uint8_t anchors[18];memcpy(anchors,compass_motion.target,sizeof anchors);
     compass_move_t route[4];memcpy(route,compass.ahead,sizeof route);
     unsigned chapter=travel.chapter, seed=journey.seed;
-    turn(EN_ALGO,2);assert(ambr.proposal==6);
+    check_star();
+    turn(EN_ALGO,2);assert(ambr.proposal==6);check_star();
     ambr.dirty=1;amb_draw();
     assert(!memcmp(anchors,compass_motion.target,sizeof anchors));
-    enter(1);assert(explore_open());
+    enter(1);assert(explore_open());check_star();
+    assert(amb_help_pages(0)==3);
     for(int i=0;i<4;i++){
-        turn(EN_ALGO,(i&1)?64:-64);turn(EN_SELECT,(i&2)?64:-64);
+        turn(EN_K1,(i&1)?64:-64);turn(EN_K2,(i&2)?64:-64);
         /* Simulate the scratch buffer being reused by another view. */
         memset(compass.ahead,0,sizeof compass.ahead);
         compass_motion.valid=0;
@@ -47,8 +58,18 @@ int main(void)
     amb_fixture_scene(AMB_SCENE_GARDEN);
     turn(EN_SELECT,1);enter(1);assert(ambr.evolve_open && !explore_open());
     press(B_HOME);turn(EN_SELECT,-1);assert(!ambr.target);
-    enter(1);assert(explore_open() && amb_rec_action()==REC_CONFIRM);
-    turn(EN_ALGO,-64);turn(EN_SELECT,64);
+    enter(5);assert(explore_open() && amb_rec_action()==REC_UNAVAILABLE);
+    assert(travel.aim.x==travel.aim.from_x && travel.aim.y==travel.aim.from_y);
+    int x=travel.aim.x,y=travel.aim.y;
+    turn(EN_SELECT,3);turn(EN_ALGO,3);turn(EN_K3,1);turn(EN_K4,1);
+    assert(travel.aim.x==x && travel.aim.y==y && !ambr.target);
+    check_star();
+    turn(EN_K1,1);assert(travel.aim.x==x+4 && travel.aim.y==y);
+    assert(amb_rec_action()==REC_CONFIRM);
+    check_star();
+    turn(EN_K2,-1);assert(travel.aim.x==x+4 && travel.aim.y==y-4);
+    assert(amb_help_pages(0)==3);
+    turn(EN_K1,-64);turn(EN_K2,64);
     assert(travel.aim.x==-100 && travel.aim.y==100);
     assert(!travel.ready && !travel.past);
     press(B_HOME);assert(!explore_open() && !ambr.view);
@@ -64,7 +85,7 @@ int main(void)
         unsigned bpm=amb.global[G_BPM],key=amb.key,scale=amb.scale;
         amb_layer_t layer=amb.layer[0];
         enter(1);assert(explore_open());
-        turn(EN_SELECT,-64);turn(EN_ALGO,64);press(B_REC);
+        turn(EN_K2,-64);turn(EN_K1,64);press(B_REC);
         assert(travel.past==1 && !travel.aim.left && !amb_walk_value(0));
         assert(travel.harmony>0 && journey.energy==-4 && reprise.stage==RP_SPACE);
         assert(amb_valid(&amb) && amb.global[G_BPM]==bpm && amb.key==key && amb.scale==scale);
@@ -73,7 +94,7 @@ int main(void)
          * exact X falls between two available voicings. */
         unsigned chord=amb.chord;
         int tone=travel.harmony;
-        turn(EN_SELECT,64);press(B_REC);
+        turn(EN_K2,64);press(B_REC);
         assert(amb.chord==chord && travel.harmony==tone && journey.energy==4);
         assert(travel.aim.density==25 && !amb_walk_value(0));
         press(B_GLO);assert(amb_compass_page() && !explore_open());
@@ -83,12 +104,12 @@ int main(void)
     song.playing=1;ambr.step=5;amb_auto_tick();
     unsigned due=auto_walk.due,serial=auto_walk.serial,seed=journey.seed;
     enter(-1);assert(explore_open());
-    turn(EN_ALGO,-64);turn(EN_SELECT,64);
+    turn(EN_K1,-64);turn(EN_K2,64);
     press(B_REC);assert(travel.aim.left==EXPLORE_WAIT && !travel.past);
     press(B_HOME);assert(!travel.aim.left && !travel.past);
     assert(auto_walk.due==due && auto_walk.serial==serial && journey.seed==seed);
     if(!explore_open())enter(-1);
-    turn(EN_ALGO,-64);turn(EN_SELECT,64);
+    turn(EN_K1,-64);turn(EN_K2,64);
     press(B_REC);advance(11);assert(travel.aim.left==EXPLORE_WAIT && !travel.past);
     advance(1);assert(travel.aim.left>0 && travel.aim.left<EXPLORE_WAIT);
     assert(travel.past==1 && travel.chapter==1 && reprise.stage==RP_LIFT);
@@ -101,7 +122,7 @@ int main(void)
     press(B_HOME);assert(!explore_open());
     /* Aiming and cancelling across an Auto deadline must have no effect. */
     unsigned before=travel.chapter;
-    enter(1);turn(EN_SELECT,-4);assert(explore_open());
+    enter(1);turn(EN_K2,-4);assert(explore_open());
     ambr.step=auto_walk.due;amb_auto_tick();
     assert(travel.chapter==before+1 && !travel.aim.left);
     press(B_HOME);assert(!explore_open());

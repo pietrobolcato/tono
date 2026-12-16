@@ -161,15 +161,12 @@ static void compass_chord(const compass_move_t *m,int y)
 static void compass_dot(int x,int y,int offset,int chosen)
 {
     int dark=0x10c3;
-    if(chosen && offset){
+    if(chosen){
         for(int i=-6;i<=6;i++){
             int w=6-(i<0?-i:i);
             cv_rect(x-w,y+i,2*w+1,1,0xfc8a);
         }
         tono_disc(x,y,3,dark);tono_disc(x,y,1,0xffff);
-    }else if(!offset){
-        tono_disc(x,y,5,dark);tono_disc(x,y,4,0xffff);tono_disc(x,y,2,0xf56d);
-        cv_rect(x,y-2,1,5,0xffff);cv_rect(x-2,y,5,1,0xffff);
     }else{
         tono_disc(x,y,3,dark);tono_disc(x,y,2,offset>0?0xfef5:0xae7a);
         if(offset>0)tono_disc(x,y,1,dark);
@@ -298,11 +295,13 @@ static void amb_compass_draw(void)
     }
     for(int i=lo;i<9;i++)if(i!=sel && i!=4)compass_dot(px[i],py[i],i-4,0);
     if(free_aim || moving)explore_cursor(now_x,now_y,progress);
-    else compass_dot(now_x,now_y,0,0);
     if(sel!=4)compass_dot(px[sel],py[sel],sel-4,1);
+    compass_star(now_x,now_y);
     int past=TE_DARK?0xae7a:RGB(48,89,106);
     amb_text(59,131,"Past",past,4);tono_disc(53,135,2,past);
-    amb_text(114,131,"Now",AINK,3);tono_disc(108,135,2,AINK);
+    amb_text(114,131,"Now",AINK,3);
+    explore_diamond(107,135,3,TE_DARK?0xff13:0xda44);
+    explore_cross(107,135,4,AINK);
     int c=TE_DARK?0xfe73:RGB(147,82,0);
     amb_text(164,131,"Next",c,4);tono_disc(158,135,2,c);tono_disc(158,135,1,ABG);
 }

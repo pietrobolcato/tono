@@ -3858,16 +3858,14 @@ static void amb_input(void)
         if(travel.jump || recall_bar || amb_pending_ready || ambr.generate_queued || ambr.chord_q!=255){
             amb_say("Change still pending");algo=0;
         }else{
-            if(!travel.aim.left){
-                travel.aim.arrived=0;explore_origin();
-                travel.aim.x=travel.aim.from_x;travel.aim.y=travel.aim.from_y;
-            }
+            /* The opening turn only enters Explore. Follow Now until K1 or K2 moves. */
+            if(!travel.aim.left)travel.aim.arrived=2;
             ambr.proposal=EXPLORE_PICK;
         }
     }
     if(explore_open()){
-        if(home && (sel || algo))ambr.home_used=1;
-        explore_input(sel,algo,pressed,!home && home0 && !ambr.home_used);
+        if(home && (deltas[0] || deltas[1] || algo))ambr.home_used=1;
+        explore_input(deltas[0],deltas[1],pressed,!home && home0 && !ambr.home_used);
         ambr.dirty|=activity!=0;home0=home;play0=play;return;
     }
     if(home && algo && !ambr.view && ambr.target && !ambr.zen && !ambr.evolve_queued && !ambr.evolve_open){
@@ -4248,6 +4246,15 @@ static const param_desc_t *amb_knob_value(unsigned knob,char *label,char *value)
 {
     amb_layer_t *l=&amb.layer[ambr.edit_layer]; const param_desc_t *d=0;int v=0;unsigned id=0;
     const char *unit=0;
+    if(explore_open()){
+        if(knob<2){
+            int v=knob?travel.aim.y:travel.aim.x;
+            str_cpy(label,knob?"ACTIVITY":"COLOUR",16);
+            if(v>0)*value++='+';
+            fmt_int(value,v);
+        }
+        return 0;
+    }
     if(ambr.view==3){
         if(amb_save_slot==ambr.slot+1)return 0;
         if(knob==0){str_cpy(label,"POSITION",16);fmt_int(value,amb_letter+1);}
@@ -4894,6 +4901,10 @@ static unsigned amb_help_choices(const param_desc_t *d)
 static unsigned amb_help_pages(unsigned *control)
 {
     unsigned count=1;
+    if(explore_open()){
+        if(control && ambr.help>1)*control=ambr.help-2;
+        return 3;
+    }
     if(amb_proposing() || (ambr.view==2 && ambr.page==5))return count;
     count+=!ambr.view?2+!!ambr.target:ambr.view==1 && !ambr.page?NELEM(AMB_ROLE):0;
     for(unsigned k=0;k<4;k++){
@@ -5158,7 +5169,7 @@ static void amb_draw(void)
         if(ambr.help>amb_help_pages(&slot))ambr.help=1;
         part=slot/4;slot%=4;
         unsigned first=amb_screen_card(l),second=0;
-        if(!ambr.view && ambr.help>1 && ambr.help<=3+!!ambr.target){
+        if(!ambr.view && !explore_open() && ambr.help>1 && ambr.help<=3+!!ambr.target){
             section=ambr.help==2?"Hold HOME + knobs":ambr.help==3?"Performance shortcuts":"Layer shortcuts";
             first=0;
         }else if(ambr.view==1 && !ambr.page && ambr.help>1 && ambr.help<=1+NELEM(AMB_ROLE)){
@@ -5693,13 +5704,12 @@ static void amb_draw(void)
             cv_text(132,22,&AF_M,b,AINK);
         }
     }
-    if(map && explore_open())explore_detail();
-    else if(map && proposal)amb_compass_detail();
+    if(map && proposal && !explore_open())amb_compass_detail();
     if(proposal && ambr.evolve_open){
         if(ambr.evolve_queued)amb_text(15,10,"Queued for next bar",AQUEUE,24);
         else if(ambr.evolve_role==255)amb_text(15,10,"No eligible role",ADIM,24);
     }
-    if(ambr.help || proposal)goto finish_footer;
+    if(ambr.help || (proposal && !explore_open()))goto finish_footer;
     if(ambr.view==3 && amb_save_slot==ambr.slot+1){
         amb_text(12,10,amb_save_bytes?"Song and label captured":"Label captured",AINK,30);
         amb_text(12,28,"Writes when playback stops",ADIM,32);
@@ -5714,7 +5724,7 @@ static void amb_draw(void)
         if(!amb_link_card(k,left,value,amb_theme()?amb_accent_text(k):accent))cv_rect(left,19,17,2,accent);
         if(text_w(&AF_M,value)<=width-3)cv_text(left,24,&AF_M,value,AINK);
         else amb_text(left,27,value,AINK,width==76?12:9);
-        if(amb_theme() && ambr.view==0){
+        if(amb_theme() && ambr.view==0 && !proposal){
             for(int tick=0;tick<9;tick++)cv_rect(left+5*tick,41,4,2,
                 tick*100<9*amb_home_meter?accent:ALINE);
         }

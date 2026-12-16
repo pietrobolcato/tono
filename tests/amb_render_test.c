@@ -575,7 +575,9 @@ int main(int argc,char **argv)
         travel.aim.left=EXPLORE_WAIT;ar_frame("explore_wait",dir,0);
         travel.aim.length=32;travel.aim.left=16;ar_frame("explore_go",dir,0);
         travel.aim.left=0;travel.aim.arrived=1;ar_frame("explore_live",dir,0);
-        ambr.help=1;ar_frame("explore_help",dir,0);
+        for(unsigned h=1;h<=amb_help_pages(0);h++){
+            ambr.help=h;ar_frame("explore_help",dir,0);
+        }
         ambr.help=0;ambr.proposal=255;travel.aim=(explore_t){0};
         ambr.page=0;amb.auto_index=7;
         ar_frame("drift_interval",dir,0);

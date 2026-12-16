@@ -23,7 +23,7 @@ static void amb_compass_apply(void)
     amb_auto_reset();
     amb_say(song.playing?"Jump on next bar":"Jumped");
 }
-static void explore_input(int sel,int algo,unsigned pressed,int cancel)
+static void explore_input(int dx,int dy,unsigned pressed,int cancel)
 {
     explore_t *a=&travel.aim;
     int glo=pressed&(1u<<panel.btn[B_GLO]);
@@ -38,9 +38,11 @@ static void explore_input(int sel,int algo,unsigned pressed,int cancel)
         explore_origin();
         a->x=a->from_x;a->y=a->from_y;
     }
-    if(algo || sel)a->arrived=0;
-    a->x=clamp(a->x+algo*4,-100,100);
-    a->y=clamp(a->y+sel*4,-100,100);
+    if(dx || dy){
+        int x=clamp(a->x+dx*4,-100,100),y=clamp(a->y+dy*4,-100,100);
+        if(x!=a->x || y!=a->y)a->arrived=0;
+        a->x=x;a->y=y;
+    }
     if(!a->arrived && (pressed&(1u<<panel.btn[B_REC]))){
         ambr.loading=1;
         RING_PUBLISH();a->left=EXPLORE_WAIT;
