@@ -2,6 +2,11 @@
  * Live HOME arrangement. Musical time drives colour and harmony independently
  * of encoder speed. The piece itself holds the audible edits, so SAVE captures
  * the current arrangement and recall starts a fresh performance from it. */
+typedef struct {
+    int8_t x,y,from_x,from_y,tone,energy,density,old_density;
+    uint8_t length,arrived,exact;
+    volatile uint8_t left;
+} explore_t;
 static struct {
     volatile int32_t wanted;
     int32_t harmony;
@@ -15,6 +20,7 @@ static struct {
     int8_t direction;
     uint32_t chapter, focused_chapter[4], focused_role[4], focused_moves[4];
     amb_walk_t walk;
+    explore_t aim;
 } travel __attribute__((section(".pool")));
 
 typedef struct {
@@ -54,7 +60,7 @@ static void amb_stop_automatic_changes(void)
 {
     journey.scene_pending=journey.role_due=0;
     amb_paused_rhythm_bar=ambr.step/16;
-    travel.paused=1;
+    travel.paused=1;travel.aim.left=travel.aim.density=travel.aim.exact=0;
     travel.pending_layers=travel.jump=0;
     amb_notices.tail=amb_notices.head;
     amb_notices.showing=0;
@@ -353,6 +359,7 @@ static int amb_landscape_bar(void)
         travel.jump=0;amb_revoice();ambr.dirty=1;
         return 1;
     }
+    if(travel.aim.left)return 1;
     if(travel.wanted==travel.harmony)return 0;
     amb.chord=amb_travel_chord(&travel.walk);
 
@@ -361,12 +368,17 @@ static int amb_landscape_bar(void)
 }
 static void amb_landscape_turn(int delta)
 {
+    if(travel.aim.left)return;
     ambr.loading=1;
     travel.paused=0;
     if(!travel.ready)amb_landscape_start();
     if(!amb_notices.travel)journey.scene_pending=0;
     travel.guarded_layers=(uint8_t)amb_travel_guard();
-    if(delta){compass_remember();reprise_plan(!amb_notices.travel && delta<0);}
+    if(delta){
+        if(travel.aim.arrived)travel.aim.arrived=2; /* follow subsequent Auto moves */
+        travel.aim.exact=0;
+        compass_remember();reprise_plan(!amb_notices.travel && delta<0);
+    }
     travel.pending_layers&=~travel.guarded_layers;
     if(!song.playing){amb_landscape_colour(1);amb_landscape_bar();}
     ambr.dirty=1;

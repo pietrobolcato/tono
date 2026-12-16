@@ -108,6 +108,10 @@ Factory songs start with **Fast / Endless / 85% / On**. Auto makes a decision ev
 
 On HOME, turn **ALGORITHM** to browse the same route. SELECT also moves the diamond once the map is open. For a single layer, select it on HOME first, then **hold HOME while turning ALGORITHM**.
 
+**Explore** lets you pick a mood anywhere on the map. From HOME with Master selected or from GLO → Journey, hold **HOME** and turn **ALGORITHM**, then release HOME. Turn **ALGORITHM** for darker or brighter harmony and tone. Turn **SELECT** for more space or more activity. The white star follows the music. The orange diamond previews your destination. The four strips show the beat. Auto keeps playing as you aim.
+
+Press **REC** to start on the next bar. The star takes one to five bars to arrive, depending on distance. When stopped, REC applies the move immediately. **HOME** cancels before the downbeat. Once the move starts, HOME exits the view and the music keeps moving. **GLO** returns to Journey. Explore keeps your tempo, key, scale and sound locks. It shapes the available parts, so a written pattern can keep its rhythm. Auto resumes from the new point if enabled. With Auto off, you choose when to move again.
+
 On **Endless**, a swell and release span 12–18 Auto moves. Pace controls how long this takes. Listen for quicker answers, then a quieter pair of instruments in front while the backing rhythm leaves space. The foreground can change each time. A new Auto sound brings its own glide, except on bass. The original sound can still return. Use **Wide** to keep the layer’s glide as its sound changes.
 
 With **Wide** or **Endless**, Auto can change an instrument’s role as well as its sound. It can trade a pitched part for Texture when a pad or drone and at least two pitched parts will remain audible. Texture can become a pitched part again. Bass, drums, manual parts, samples, sung lines and locked sounds keep their roles. After a manual instrument edit, Auto waits at least four decisions before a new patch and eight before a new role. Hold HOME and press PLAY on the selected layer to keep its sound locked.

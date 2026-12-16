@@ -802,6 +802,7 @@ static unsigned amb_sound_index(unsigned k)
 {return amb.layer[k].role==6?(unsigned)amb.layer[k].base[P_E0]:amb.layer[k].patch;}
 static unsigned amb_play_mode(unsigned k);
 #include "amb_landscape.h"
+#include "amb_explore.h"
 /* UI scheduler. BARS publishes during the final sixteenth before the due
  * downbeat; the existing music engine applies both colour and harmony there.
  * Seconds use elapsed transport time and the same musical handoff as a turn. */
@@ -816,7 +817,7 @@ static void amb_auto_tick(void)
     if(!clock || !song.playing || ambr.loading || recall_bar){amb_auto_reset();return;}
     /* Hold the next decision while the player inspects a route. The
      * sequencer, effects, Drift and transport keep running. */
-    if(travel.jump || amb_compass_pick())return;
+    if(travel.jump || travel.aim.left || (amb_compass_pick() && !explore_open()))return;
     if(!travel.ready){
         ambr.loading=1;amb_landscape_start();ambr.loading=0;
     }
@@ -1816,6 +1817,7 @@ static unsigned amb_generated_notes(unsigned k,unsigned step,unsigned mask,uint8
 static void amb_participation(amb_participation_t *part,unsigned step)
 {
     unsigned k;for(k=0;k<4;k++)part[k]=(amb_participation_t){amb.layer[k].generated && !amb.layer[k].base[P_MUTE] && (ambr.solo<0 || (unsigned)ambr.solo==k),(uint8_t)clamp(amb_routed(k,ROUTE_DENSITY,amb.layer[k].density,0,100)+
+        ((travel.guarded_layers&(1u<<k))?0:travel.aim.density)+
         ((amb.layer[k].role==4)?(ambr.macro_smooth[k][1]/256-64)/2:
          (amb.layer[k].role==0 || amb.layer[k].role==1)?(ambr.macro_smooth[k][2]/256-64)/2:0)+
         ((int)amb_triangle(amb_walk_value(0)?step/16:amb_paused_rhythm_bar,32)-50)*amb.evolve[2]/500,0,100)};
@@ -2234,12 +2236,16 @@ static void amb_step(void)
      * the old Travel clock gets a chance to swap an instrument. */
     if(!(ambr.step%64) && !amb_pending_ready && !recall_bar && ambr.generate_queued==AMB_CP_TAKE)
         amb_commit_generate();
+    int exploring=travel.aim.left && !amb_pending_ready && !recall_bar;
+    if(exploring)explore_step(0);
+    else if(!travel.aim.exact && travel.aim.density)
+        travel.aim.density+=clamp(-travel.aim.density,-2,2);
     if(!amb_pending_ready && travel.ready && !travel.paused && !travel.jump)amb_landscape_colour(0);
     if(ambr.step%16==0) {
         amb_octave_boundary();
         if(amb_pending_ready)amb_recall_downbeat();
         else if(ambr.chord_q!=255) { amb.chord=ambr.chord_q;ambr.chord_q=255;amb_revoice(); }
-        else if((!travel.ready || travel.paused || !amb_landscape_bar()) && amb_walk_value(0) && amb.policy.active[0]!=8 && bar && AMB_AUTO[amb.auto_index] && bar%AMB_AUTO[amb.auto_index]==0 && amb_hash(amb.policy.seed+bar)%100u<amb.evolve[0]) {
+        else if((!travel.ready || travel.paused || !amb_landscape_bar()) && !exploring && amb_walk_value(0) && amb.policy.active[0]!=8 && bar && AMB_AUTO[amb.auto_index] && bar%AMB_AUTO[amb.auto_index]==0 && amb_hash(amb.policy.seed+bar)%100u<amb.evolve[0]) {
             int scale[12];unsigned count=(unsigned)amb_scale(amb_pool(),scale);
             amb.chord=(uint8_t)amb_walk_next(&ambr.harmony_walk,amb.policy.seed,amb.chord,count);amb_revoice();
         }
@@ -3845,6 +3851,25 @@ static void amb_input(void)
         }
         ambr.dirty|=activity!=0 || !uta_edit;home0=(uint8_t)home;play0=(uint8_t)play;return;
     }
+    if(home && algo && !ambr.zen && !ambr.evolve_open &&
+       (amb_compass_page() || (!ambr.view && !ambr.target)) && ambr.piece_preview==255 &&
+       !ambr.reset_pending && !ambr.local_preset && !explore_open()){
+        ambr.home_used=1;
+        if(travel.jump || recall_bar || amb_pending_ready || ambr.generate_queued || ambr.chord_q!=255){
+            amb_say("Change still pending");algo=0;
+        }else{
+            if(!travel.aim.left){
+                travel.aim.arrived=0;explore_origin();
+                travel.aim.x=travel.aim.from_x;travel.aim.y=travel.aim.from_y;
+            }
+            ambr.proposal=EXPLORE_PICK;
+        }
+    }
+    if(explore_open()){
+        if(home && (sel || algo))ambr.home_used=1;
+        explore_input(sel,algo,pressed,!home && home0 && !ambr.home_used);
+        ambr.dirty|=activity!=0;home0=home;play0=play;return;
+    }
     if(home && algo && !ambr.view && ambr.target && !ambr.zen && !ambr.evolve_queued && !ambr.evolve_open){
         ambr.evolve_layer=ambr.target-1;ambr.evolve_open=1;ambr.home_used=1;
         ambr.evolve_mode=0;
@@ -4094,6 +4119,7 @@ static void amb_input(void)
 enum { REC_UNAVAILABLE, REC_DIRECT, REC_CONFIRM };
 static int amb_rec_action(void)
 {
+    if(explore_open())return travel.aim.left || travel.aim.arrived?REC_UNAVAILABLE:REC_CONFIRM;
     if(uta_edit)return uta_draft_state(uta_edit-1)==UTA_READY?REC_CONFIRM:REC_UNAVAILABLE;
     if(ambr.evolve_open)return ambr.evolve_role<8 && !ambr.evolve_queued?REC_CONFIRM:REC_UNAVAILABLE;
     if(ambr.local_preset){
@@ -4553,6 +4579,7 @@ static const char *amb_edit_title(const amb_layer_t *l)
 static const char *amb_guide_title(const amb_layer_t *l)
 {
     if(uta_edit)return "Sung lyrics";
+    if(explore_open())return "Explore";
     if(amb_proposing())return "Preview";
     if(ambr.view==1)return ambr.page==5?amb_layer_fx_names[ambr.fx%8]:amb_edit_title(l);
     if(ambr.view==2)return ambr.page==3?amb_master_fx_names[ambr.fx%5]:
@@ -4574,6 +4601,7 @@ static unsigned amb_screen_card(const amb_layer_t *l)
     if(ambr.overwrite && (ambr.view==3 || ambr.local_preset))return H_modal+2;
     if(amb_take_preview())return H_counterpoint_preview;
     if(ambr.local_preset)return H_modal+5+(amb_generate_page() && ambr.local_preset>AMB_ALL_GENERATE);
+    if(explore_open())return H_explore;
     if(amb_compass_pick())return H_compass_pick;
     if(ambr.proposal!=255)return H_modal+7+(ambr.view==1?(ambr.page==0?1:2):0);
     if(ambr.view==3)return amb_save_slot?H_slot_label+4:H_modal+1;
@@ -5089,6 +5117,7 @@ static void amb_generate_values(const uint8_t *v)
 }
 #include "amb_timing_display.h"
 #include "amb_zen_compass.h"
+#include "amb_explore_display.h"
 static void amb_draw(void)
 {
     if(ambr.control_activity && (int32_t)(fm1_ms-ambr.control_until)>=0){
@@ -5108,7 +5137,7 @@ static void amb_draw(void)
     int sky=amb_zen_fullscreen() && ambr.zen_scene==ZEN_COMPASS;
     if(!map && !sky)
         compass_motion.moving=compass_motion.valid=0;
-    if(!ambr.dirty && fm1_ms-ambr.last_draw<((compass_motion.moving || sky)?40u:(scope || lim_meter_on || ambr.zen)?80u:(ambr.view==4 || (ambr.view==1 && ambr.page==4))?50u:((ambr.view==1 && (ambr.page==3 || ambr.page==6 || (ambr.page==5 && ambr.fx==4))) || (ambr.view==2 && ambr.page==4))?80u:250u))return;
+    if(!ambr.dirty && fm1_ms-ambr.last_draw<((compass_motion.moving || sky || explore_open())?40u:(scope || lim_meter_on || ambr.zen)?80u:(ambr.view==4 || (ambr.view==1 && ambr.page==4))?50u:((ambr.view==1 && (ambr.page==3 || ambr.page==6 || (ambr.page==5 && ambr.fx==4))) || (ambr.view==2 && ambr.page==4))?80u:250u))return;
     ambr.last_draw=fm1_ms;ambr.dirty=0;
     tono_frame_inks=&tono_inks[amb_theme()];
     /* Tono supplies RGB inks independently of the upstream palette. */
@@ -5172,7 +5201,7 @@ static void amb_draw(void)
     tono_logo(8,6,3,ABG,AINK);
     int proposal=amb_proposing() && !ambr.help;
     if(map){
-        amb_text(60,8,"JOURNEY",ADIM,9);
+        amb_text(60,8,explore_open()?"EXPLORE":"JOURNEY",ADIM,9);
         amb_elapsed_text(b,session_time.elapsed/1000u);
         amb_text(146-text_w(&AF_TONO_LABEL,b)/2,8,b,song.playing?AINK:ADIM,11);
         amb_number(188,8,amb.global[G_BPM],ADIM);amb_text(211,8,"BPM",ADIM,3);
@@ -5225,7 +5254,8 @@ static void amb_draw(void)
             y=amb_help_paragraph(y,hint,138,&continued);
             continued_y=y>147?y-147:1;
         }
-    }else if(map)amb_compass_draw();
+    }else if(map && explore_open())explore_draw();
+    else if(map)amb_compass_draw();
     else if(proposal && (!ambr.view || ambr.proposal==255)){
         /* Standalone preview content is drawn below. */
     }else if(amb_reply_page()){
@@ -5665,7 +5695,8 @@ static void amb_draw(void)
             cv_text(132,22,&AF_M,b,AINK);
         }
     }
-    if(map && proposal)amb_compass_detail();
+    if(map && explore_open())explore_detail();
+    else if(map && proposal)amb_compass_detail();
     if(proposal && ambr.evolve_open){
         if(ambr.evolve_queued)amb_text(15,10,"Queued for next bar",AQUEUE,24);
         else if(ambr.evolve_role==255)amb_text(15,10,"No eligible role",ADIM,24);

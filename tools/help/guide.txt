@@ -1,6 +1,6 @@
 # Groups occupy consecutive entries. Each line is one card.
 [home]
-SELECT picks Master or layer. MASTER reaches 0 to 100%. Hold HOME to reposition it. Turn ALGO to browse Compass. REC jumps. HOME cancels.
+SELECT picks Master or layer. MASTER reaches 0 to 100%. Hold HOME to reposition it. Turn ALGO to browse Compass. REC jumps. HOME cancels. On Master hold HOME and turn ALGO to Explore.
 MASTER sets this layer. ALGO browses Compass. Hold HOME and turn ALGO to evolve this layer. HOME + REC stops or resumes it.
 [ensemble]
 SELECT picks a layer. REC stops or resumes it. EDIT opens Reply Links. Knobs set gains. GEN and FX show one core's time for voices and layer inserts. Shared FX run once for all layers.
@@ -56,7 +56,7 @@ Interplay shows layer density. Orchestra follows playback. K2 changes phrasing o
 Turn SELECT for Dial, Studio Dark or Studio Light. Dial uses dark markings on a light face. Studio themes colour-code layers.
 Set the pace, depth of change and memory. K4 turns Auto on or off. EDIT opens timing.
 [memory_journey]
-Tone runs left to right. Busy is up. SELECT browses four past moves in blue and four ahead in gold. REC jumps. EDIT opens Timing. PLAY starts the timer. Stops under 5 seconds count. Longer stops reset it on PLAY.
+Right is brighter. Up is busier. SELECT browses four past moves in blue and four ahead in gold. REC jumps. Hold HOME and turn ALGO to Explore. EDIT opens Timing. PLAY starts the timer. Stops under 5 seconds count. Longer stops reset it on PLAY.
 [compass_pick]
 SELECT or ALGO moves the diamond. Auto waits while music plays. REC jumps next bar or now if stopped. HOME cancels.
 [masterfx]
@@ -679,3 +679,5 @@ Turn for A to Z, numbers, dash or space. A space clears the letter.
 Off or 48 icons. Each colour marks eight icons. Layers, music, sky, land, travel and signs. Left from Off picks a check mark.
 Song saves the current music. Name only updates the selected slot's name and icon without changing the music saved there.
 PLAY stops playback and writes the queued save. HOME leaves it queued. Wait for the saved message before turning off.
+[explore]
+The star is live. Aim the diamond with ALGORITHM for tone and SELECT for activity. REC starts a 1 to 5 bar move next bar, or jumps now if stopped. HOME cancels before the bar. GLO returns to Journey. Auto resumes if on.

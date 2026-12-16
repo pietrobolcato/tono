@@ -567,6 +567,16 @@ int main(int argc,char **argv)
         ar_frame("set_list_proposal",dir,0);
         amb_rec();ar_frame("set_list_queued",dir,0);
         amb_landscape_bar();ar_frame("set_list_result",dir,0);
+        ambr.proposal=EXPLORE_PICK;
+        for(int i=-100;i<=100;i+=50)for(int j=-100;j<=100;j+=50){
+            travel.aim.x=i;travel.aim.y=j;
+            ar_frame("explore_aim",dir,0);
+        }
+        travel.aim.left=EXPLORE_WAIT;ar_frame("explore_wait",dir,0);
+        travel.aim.length=32;travel.aim.left=16;ar_frame("explore_go",dir,0);
+        travel.aim.left=0;travel.aim.arrived=1;ar_frame("explore_live",dir,0);
+        ambr.help=1;ar_frame("explore_help",dir,0);
+        ambr.help=0;ambr.proposal=255;travel.aim=(explore_t){0};
         ambr.page=0;amb.auto_index=7;
         ar_frame("drift_interval",dir,0);
         amb_turn_proposal(1,0);ar_frame("drift_chord",dir,0);
