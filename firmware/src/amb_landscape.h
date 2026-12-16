@@ -89,6 +89,7 @@ static void amb_landscape_start(void)
     journey.seed=amb_hash(amb.policy.seed+fm1_ms+amb.key*769u+amb.global[G_BPM]);
     for(unsigned k=0;k<4;k++){
         const amb_layer_t *l=&amb.layer[k];
+        expression[k].source=amb_expression_sound(l);
         journey.seed=amb_hash(journey.seed+31u*l->patch+l->notes[0]+257u*l->base[P_ATK]);
     }
     journey.scene=2;
@@ -144,6 +145,7 @@ static void amb_travel_rebase(unsigned k)
     /* A deliberate edit takes precedence over older instrumentation. */
     for(unsigned i=0;i<NELEM(compass_stops);i++)compass_stops[i].role[k]=255;
     travel.edited|=1u<<k;journey.last[k]=travel.chapter;
+    expression[k].source=amb_expression_sound(amb.layer+k);
     travel.origin[k]=amb.layer[k];
 
     {

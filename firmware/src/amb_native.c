@@ -60,7 +60,7 @@ typedef struct {
 /* Keep the original four values stable in saved songs. */
 enum { ARP_UP, ARP_DOWN, ARP_UP_DOWN, ARP_PLAYED, ARP_DOWN_UP, ARP_RANDOM, ARP_ORDERS };
 /* Keep the original Train bit and dry monitor flag. Bit 2 selects Afterglow. */
-enum { ZEN_CONTOUR=0, ZEN_TRAIN=1, ZEN_AFTERGLOW=4 };
+enum { ZEN_CONTOUR=0, ZEN_TRAIN=1, ZEN_AFTERGLOW=4, ZEN_COMPASS=5 };
 /* Optional trailer after the established piece or complete piece+take record.
  * Theme belongs to the device. Musical preferences start with the composition. */
 typedef struct {
@@ -310,16 +310,23 @@ static int amb_second_editor(void){return amb_lfo_page[ambr.edit_layer];}
 static amb_lfo_settings_t *amb_edit_second(void){return &amb_controls.second[ambr.edit_layer];}
 static int amb_edit_rate(const amb_layer_t *l){return amb_second_editor()?amb_edit_second()->rate:l->base[P_LRATE];}
 /* Session-only performance offsets. Neither modulation slot is rewritten. */
+enum { EX_LFO1, EX_LFO2, EX_GRAIN, EX_TREM, EX_DELAY, EX_ROOM, EX_CHORUS,
+       EX_PAN, EX_DRIVE, EX_FILTER, EX_EQ, EX_COUNT };
 static struct {
-    int16_t soften;
+    int16_t soften[EX_COUNT]; /* Q7 attenuation, 128 = silent */
+    uint16_t touched,source;
     uint8_t lfo_edit,glide_edit;
 } expression[4] __attribute__((section(".pool")));
 
-static int amb_expression_depth(unsigned k,int depth)
+static unsigned amb_expression_sound(const amb_layer_t *l)
 {
-    return depth-((depth*expression[k].soften+8192)>>14);
+    return 1+l->role*256+l->patch;
 }
-static uint8_t *amb_dest_ptr(amb_layer_t *l){expression[ambr.edit_layer].lfo_edit=1;return amb_second_editor()?&amb_edit_second()->dest:&l->lfo_dest;}
+static int amb_expression_depth(unsigned k,unsigned effect,int depth)
+{
+    return depth-((depth*expression[k].soften[effect]+8192)>>14);
+}
+static uint8_t *amb_dest_ptr(amb_layer_t *l){expression[ambr.edit_layer].lfo_edit|=1u<<amb_second_editor();return amb_second_editor()?&amb_edit_second()->dest:&l->lfo_dest;}
 static unsigned amb_edit_dest(const amb_layer_t *l){return amb_second_editor()?amb_edit_second()->dest:l->lfo_dest;}
 static uint32_t amb_edit_random(void){unsigned k=ambr.edit_layer;return amb_second_editor()?amb_second[k].rnd:trk[k].lfo_rnd;}
 static void amb_tick_second(unsigned k)
@@ -333,8 +340,9 @@ static void amb_tick_second(unsigned k)
     amb_second[k].phase=ph;
     int val=amb_second[k].val=lfo_shape(cfg->wave,r,ph);
     int faded=mulq15(val,trk[k].lfo_fade);
-    amb_second_cut[k]=cfg->dest==0?(faded*(amb_expression_depth(k,cfg->depth)/2))>>7:0;
-    amb_second[k].pitch=cfg->dest==1?(faded*(cfg->depth/12)*3)>>15:0;
+    int depth=amb_expression_depth(k,1,cfg->depth);
+    amb_second_cut[k]=cfg->dest==0?(faded*(depth/2))>>7:0;
+    amb_second[k].pitch=cfg->dest==1?(faded*(depth/12)*3)>>15:0;
 }
 static void amb_say(const char *s) { str_cpy(ambr.notice,s,sizeof ambr.notice); ambr.dirty = 1; ambr.notice_ms=fm1_ms; }
 static unsigned amb_wrap(int n, unsigned count) { n %= (int)count; return (unsigned)(n < 0 ? n + (int)count : n); }
@@ -572,6 +580,7 @@ static void amb_sound_change(unsigned k)
 static void amb_fresh_sound(unsigned k)
 {
     amb_sound_change(k);
+    memset(&expression[k],0,sizeof expression[k]);
     /* The outgoing tail already owns its FX. Start the incoming insert chain dry. */
     amb_controls.sound_preset[k]=0;
     amb_controls.trem[k]=(amb_trem_t){0};
@@ -1290,7 +1299,7 @@ enum { ROUTE_PARAM=4, ROUTE_MACRO=4+NELEM(amb_route_param), ROUTE_EQ=ROUTE_MACRO
 static const param_desc_t *amb_param_desc(const amb_layer_t *l,unsigned id);
 static int amb_lfo_offset(unsigned k,int span)
 {
-    int phase=trk[k].lfo_val*amb.layer[k].lfo_depth/32767;
+    int phase=trk[k].lfo_val*amb_expression_depth(k,0,amb.layer[k].lfo_depth)/32767;
     int scaled=phase*span;
     return (scaled+(scaled<0?-100:100))/200;
 }
@@ -1301,7 +1310,7 @@ static int amb_routed(unsigned k,unsigned route,int base,int lo,int hi)
     int delta=amb.layer[k].lfo_dest==route?amb_lfo_offset(k,span):0;
     const amb_lfo_settings_t *other=&amb_controls.second[k];
     if(other->depth && other->dest==route){
-        int scaled=(amb_second[k].val*other->depth/32767)*span;
+        int scaled=(amb_second[k].val*amb_expression_depth(k,1,other->depth)/32767)*span;
         delta+=(scaled+(scaled<0?-100:100))/200;
     }
     return delta?clamp(base+delta,lo,hi):base;
@@ -1542,10 +1551,10 @@ static __attribute__((noinline)) void amb_prepare(void)
         }
         t->eng_req=l->engine;
         t->p[P_LD_FLT]=t->p[P_LD_PIT]=t->p[P_LD_AMP]=0;
-        int depth1=amb_expression_depth(k,l->lfo_depth);
-        int depth2=amb_expression_depth(k,other->depth);
+        int depth1=amb_expression_depth(k,0,l->lfo_depth);
+        int depth2=amb_expression_depth(k,1,other->depth);
         if(l->lfo_dest==0)t->p[P_LD_FLT]=depth1/2;
-        else if(l->lfo_dest==1)t->p[P_LD_PIT]=l->lfo_depth/12;
+        else if(l->lfo_dest==1)t->p[P_LD_PIT]=depth1/12;
         /* The channel mixer smooths these offsets. Leave mute, manual
          * playback, modulation, travel and saved levels untouched. */
         t->p[P_LEVEL]=song.playing && l->level && l->generated?clamp(l->level+dialogue_trim[k],1,127):l->level;
@@ -1615,6 +1624,7 @@ static __attribute__((noinline)) void amb_prepare(void)
             amb_apply_param_route(k,l,t,l->lfo_dest,&ambr.last_routed_param[k]);
         if(other->depth && other->dest!=l->lfo_dest && other->dest>=ROUTE_PARAM && other->dest<ROUTE_MACRO)
             amb_apply_param_route(k,l,t,other->dest,&amb_last_second[k]);
+        if(journey_fx.layer[k].active)journey_expression_apply(k,t);
     }
     desired=ambr.panic?0:(ambr.piece_transition?ambr.piece_master:amb.master)*256;
     if(ambr.panic || !song.playing)ambr.master_steps=0;
@@ -2519,13 +2529,16 @@ static __attribute__((noinline)) void amb_layer_process(unsigned k,int32_t *b,ui
     const int8_t *eq=ambr.handoff[k]?ambr.tail_eq[k]:amb.layer_eq[k];
     int moving_eq=k<4 && amb.layer[k].lfo_dest>=ROUTE_EQ && amb.layer[k].lfo_dest<ROUTE_MODE;
     if(k<4 && amb_controls.second[k].depth && amb_controls.second[k].dest>=ROUTE_EQ && amb_controls.second[k].dest<ROUTE_MODE)moving_eq=1;
-    int tilt=k<4 && !ambr.handoff[k]?journey_fx.layer[k].tilt:0;
+    int live=k<4 && !ambr.handoff[k];
+    int tilt=live?journey_fx.layer[k].tilt:0;
     if(!primed[k] && !(eq[0] || eq[1] || eq[2] || eq[3] || moving_eq || tilt))return;
     if(!primed[k]){for(j=0;j<4;j++)g[k][j]=4096;primed[k]=1;}
     int isolator=ambr.handoff[k]?amb_tail_isolator[k]:amb_routed(k,ROUTE_EQ_TYPE,(amb_controls.eq_isolator>>k)&1,0,1);
     for(j=0;j<4;j++){
         int ticks=amb_eq_ticks(eq[j]);
         if(moving_eq && !ambr.handoff[k])ticks=j==3?2*amb_routed(k,ROUTE_EQ+j,eq[j],-12,12):amb_routed(k,ROUTE_EQ+j,ticks,-48,36);
+        /* Leave cuts, isolator kills and output trim intact. */
+        if(live && j<3 && ticks>0)ticks=amb_expression_depth(k,EX_EQ,ticks);
         if(j==2 && tilt && !(isolator && ticks==-48))ticks=clamp(ticks+tilt,-48,36);
         int target=amb_eq_gain(ticks,j<3 && isolator),d=target-g[k][j];
         if(target!=4096 || g[k][j]!=4096)flat=0;
@@ -2692,7 +2705,7 @@ static int amb_read_slot(unsigned slot)
         if((c->breaks[1]?c->breaks[1]:4)>(c->breaks[2]?c->breaks[2]:8))return -1;
         for(unsigned k=0;k<4;k++)if(((c->freq_bank[k>>1]>>((k&1)*4))&15)>10 || c->filter[k]>=80 || c->bell_gain[k]<-6 || c->bell_gain[k]>6 || ((c->fx_shape[k]>>4)>6 && (c->fx_shape[k]>>4)<10))return -1;
         for(unsigned i=0;i<4;i++)if(c->layer_thinning[i]>100)return -1;
-        if(c->tag!='T' || c->thinning>100 || (c->flags&~2u)>ZEN_AFTERGLOW ||
+        if(c->tag!='T' || c->thinning>100 || (c->flags&~2u)>ZEN_COMPASS ||
            c->walk[0]>7 || c->walk[1]>((c->walk[0]<=1)?218:120) || c->walk[2]>((c->walk[0]<=1)?218:120) || c->walk[3]>80 ||
            c->walk[4]>3 || c->walk[5]>31)return -1;
         for(unsigned i=0;i<4;i++)if(c->octave[i]<-3 || c->octave[i]>3)return -1;
@@ -3254,6 +3267,12 @@ static void amb_eq_control(unsigned knob,int delta,char *label,char *value)
         }
     }
 }
+static void amb_fx_touch(unsigned k)
+{
+    static const uint8_t family[]={EX_DRIVE,EX_CHORUS,EX_DELAY,EX_ROOM,EX_PAN,EX_GRAIN,EX_FILTER,EX_TREM};
+    if(ambr.page==5 && ambr.fx<8)expression[k].touched|=1u<<family[ambr.fx];
+    if(ambr.page==6)expression[k].touched|=1u<<EX_EQ;
+}
 static void amb_knob(unsigned knob,int delta)
 {
     amb_layer_t *l=&amb.layer[ambr.edit_layer]; unsigned id=0;
@@ -3322,6 +3341,7 @@ static void amb_knob(unsigned knob,int delta)
             if(ambr.view==1)amb_remember_edit(ROUTE_MACRO+knob);
         }
     } else if(ambr.view==1) {
+        if(delta)amb_fx_touch(ambr.edit_layer);
         if(ambr.page==5 && ambr.fx==7){
             amb_trem_t *v=&amb_controls.trem[ambr.edit_layer];
             if(!knob)v->rate=clamp(v->rate+2*delta,-64,63);
@@ -3338,7 +3358,7 @@ static void amb_knob(unsigned knob,int delta)
             int rate=*stored_rate;
             int bars=amb_bar_rate(rate);
             if(ambr.bank && (knob==3 || (knob==2 && rate<AMB_RANDOM_BARS)))return;
-            expression[ambr.edit_layer].lfo_edit=1;
+            expression[ambr.edit_layer].lfo_edit|=1u<<amb_second_editor();
             if(ambr.bank && knob==0){
                 int mode=bars?2:rate>=AMB_RANDOM_HZ?1:0;
                 int next=clamp(mode+delta,0,2);
@@ -3481,6 +3501,7 @@ static void amb_knob(unsigned knob,int delta)
                 int pos=clamp((int)amb_sample_position(before)+delta,0,NELEM(amb_sample_choices)-1);
                 l->base[id]=amb_sample_choices[pos];
             }else l->base[id]=(int16_t)param_turn(amb_param_desc(l,id),before,delta);
+            if(id==P_DIST)expression[ambr.edit_layer].touched|=1u<<EX_DRIVE;
             if(id==P_GLIDE)expression[ambr.edit_layer].glide_edit=1;
             amb_remember_edit(amb_param_route(id));
         }
@@ -3875,7 +3896,8 @@ static void amb_input(void)
             ambr.recording=ambr.reset_pending=ambr.overwrite=0;ambr.dirty=1;
         }else if(ambr.zen && b==B_SCL && !home){
             ambr.zen_scene=ambr.zen_scene==ZEN_TRAIN?ZEN_CONTOUR:
-                ambr.zen_scene==ZEN_CONTOUR?ZEN_AFTERGLOW:ZEN_TRAIN;
+                ambr.zen_scene==ZEN_CONTOUR?ZEN_AFTERGLOW:
+                ambr.zen_scene==ZEN_AFTERGLOW?ZEN_COMPASS:ZEN_TRAIN;
             ambr.dirty=1;
         }else if(home && b==B_GLO && !ambr.view){
             ambr.home_used=1;
@@ -5057,6 +5079,7 @@ static void amb_generate_values(const uint8_t *v)
     amb_text(177,5,"VAR",amb_accent_text(3),4);amb_number(205,5,v[3]&127,AINK);
 }
 #include "amb_timing_display.h"
+#include "amb_zen_compass.h"
 static void amb_draw(void)
 {
     if(ambr.control_activity && (int32_t)(fm1_ms-ambr.control_until)>=0){
@@ -5073,8 +5096,10 @@ static void amb_draw(void)
     lim_meter_on=ambr.view==2 && ambr.page==3 && ambr.fx%5==4 && !ambr.help && !amb_proposing();
     ensemble_metering=(ambr.view==4 && !ambr.help);
     int map=!ambr.help && ((!amb_proposing() && amb_compass_page()) || amb_compass_pick());
-    if(!map)compass_motion.moving=compass_motion.valid=0;
-    if(!ambr.dirty && fm1_ms-ambr.last_draw<(compass_motion.moving?40u:(scope || lim_meter_on || ambr.zen)?80u:(ambr.view==4 || (ambr.view==1 && ambr.page==4))?50u:((ambr.view==1 && (ambr.page==3 || ambr.page==6 || (ambr.page==5 && ambr.fx==4))) || (ambr.view==2 && ambr.page==4))?80u:250u))return;
+    int sky=amb_zen_fullscreen() && ambr.zen_scene==ZEN_COMPASS;
+    if(!map && !sky)
+        compass_motion.moving=compass_motion.valid=0;
+    if(!ambr.dirty && fm1_ms-ambr.last_draw<((compass_motion.moving || sky)?40u:(scope || lim_meter_on || ambr.zen)?80u:(ambr.view==4 || (ambr.view==1 && ambr.page==4))?50u:((ambr.view==1 && (ambr.page==3 || ambr.page==6 || (ambr.page==5 && ambr.fx==4))) || (ambr.view==2 && ambr.page==4))?80u:250u))return;
     ambr.last_draw=fm1_ms;ambr.dirty=0;
     tono_frame_inks=&tono_inks[amb_theme()];
     /* Tono supplies RGB inks independently of the upstream palette. */
@@ -5083,7 +5108,7 @@ static void amb_draw(void)
     unsigned zen_layout=amb_zen_fullscreen();
     if(zen_layout)zen_layout+=ambr.zen_scene;
     if(zen_layout || was_zen)dc_frame(zen_layout!=was_zen);
-    if(zen_layout!=was_zen)glow_fresh=1;
+    if(zen_layout!=was_zen){glow_fresh=1;compass_motion.valid=compass_motion.moving=0;}
     was_zen=(uint8_t)zen_layout;
     if(zen_layout){amb_draw_zen();return;}
     /* Only this panel frame needs the two decoded cards. */
@@ -5144,7 +5169,7 @@ static void amb_draw(void)
         amb_number(188,8,amb.global[G_BPM],ADIM);amb_text(211,8,"BPM",ADIM,3);
     }else if(proposal)cv_text(60,5,&AF_M,ambr.evolve_open?"Layer evolution":"Preview",AINK);
     else{
-    amb_text(60,8,ambr.help?"HELP":amb_reply_page()?"REPLIES":ambr.view==4?"ENSEMBLE":ambr.view==0?(ambr.zen?(ambr.zen_scene==ZEN_AFTERGLOW?"AFTERGLOW":ambr.zen_scene?"TRAIN RIDE":"CONTOUR"):"HOME"):ambr.view==1?"EDIT":ambr.view==2?"GLOBAL":"SAVE",ADIM,10);
+    amb_text(60,8,ambr.help?"HELP":amb_reply_page()?"REPLIES":ambr.view==4?"ENSEMBLE":ambr.view==0?(ambr.zen?(ambr.zen_scene==ZEN_COMPASS?"COMPASS":ambr.zen_scene==ZEN_AFTERGLOW?"AFTERGLOW":ambr.zen_scene?"TRAIN RIDE":"CONTOUR"):"HOME"):ambr.view==1?"EDIT":ambr.view==2?"GLOBAL":"SAVE",ADIM,10);
     int home_header=!ambr.view && !ambr.help;
     if(!ambr.help && (ambr.view==0 || ambr.view==1 || ambr.view==4)){
         unsigned target=ambr.view==1?ambr.edit_layer+1:ambr.target;

@@ -11,7 +11,7 @@ Off unlinks. Written parts can call. Silent means the caller is off. Blocked nee
 Echo copies up to eight attacks with their timing and accents. Answer reshapes the tune over eight bars and lands on the chord. A lone note gets a two-note answer.
 Beat enters on a beat, leaving space if it would double a written loop. Bar waits for the downbeat. Drums pass accents.
 [zen]
-HOME + ARP opens Zen. SEL cycles Train Ride, Contour and Afterglow. HOME exits. Train Ride follows tempo. In the score, stars mark sounding notes. Higher notes rise. Notes ahead can change.
+HOME + ARP opens Zen. SEL cycles Train Ride, Contour, Afterglow and Compass. HOME exits. Afterglow stars mark notes. Compass shows past in blue and possible moves in gold. The star rises with activity, moves right with brightness. Waves follow layers.
 [mode]
 Preview a role with ALGO and confirm with REC. A new role starts its own pattern at the same layer level.
 [sound]
@@ -504,7 +504,7 @@ Crossfade blends the old and new sounds. Release lets the old tail ring out.
 [journey_written]
 Keep protects written patterns. Evolve hands free pitched parts to Counterpoint at a later scene. To return to your notes press SEQ on Pattern.
 [journey_fx]
-On shapes pulse, echo, tone and space. Endless softens inherited filter, pan and volume LFOs on new sounds. Edit an LFO to keep its full depth. Off returns to your mix.
+On shapes pulse, echo, tone and space. Endless eases strong effects on new sounds. Returning parts recover their character. Your edits take priority. Off returns to your mix.
 [shortest_cycle_in_bars]
 Set the shortest cycle in bars. Raising MIN removes fast sweeps. Equal MIN and MAX give a fixed-length cycle.
 [longest_cycle_in_bars]

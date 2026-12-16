@@ -667,8 +667,10 @@ static void zen_wordmark(void)
     }
 }
 #include "amb_afterglow.h"
+static void zen_compass(void);
 static void amb_draw_zen(void)
 {
+    if(ambr.zen_scene==ZEN_COMPASS){zen_compass();return;}
     if(ambr.zen_scene==ZEN_AFTERGLOW){zen_afterglow();return;}
     zen_layer_t l[4];for(unsigned k=0;k<4;k++)l[k]=zen_read_layer(k);
     int open=clamp(travel.colour/4,-18,18);

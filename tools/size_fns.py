@@ -138,6 +138,11 @@ def main(src, dst):
     # Share compact oscillator and optional-effect helpers on the Tono target.
     # Keep the mixer, DMA callbacks, A22 DSP and delay/reverb lines on -Os.
     if os.environ.get("AMBPLUS") == "1":
+        # Share the range check and variable-rate delay tap instead of
+        # expanding them at hundreds of control and effect call sites.
+        shared = {"clamp", "dly_rd_sh"}
+        names.update(shared)
+        out.update(shared)
         compact = ("analog_", "lofi_", "animal_", "formant_", "perf_", "sy_", "ly_", "ep", "uac_", "djf_")
         names.update(name for name in body if name.startswith(compact))
         # Travel deadlines and recipe selection run on a musical boundary.

@@ -888,6 +888,11 @@ static int32_t text_run(int32_t x, int32_t y, const aafont_t *f, const char *s, 
 static void cv_txt_note(int32_t x0, int32_t y0, int32_t x1, int32_t y1)
 {
     int16_t *t;
+#if AMBPLUS
+    /* Only the legacy graph's floating toast consumes these bounds.
+     * Tono draws notices in its footer. Keep GFX_HOOK_TEXT below. */
+    return;
+#endif
     if (x1 <= x0 || y1 <= y0)
         return;
     if (cv_ntxt < CV_NTXT) {

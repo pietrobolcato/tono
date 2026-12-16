@@ -40,14 +40,17 @@ static void amb_filter_process(unsigned k,int32_t *b,unsigned n,unsigned setting
             freq=pitch[i]*256+(pitch[i+1]-pitch[i])*t;
         }
         if(svf)coef=amb_cached_coef(k,1,freq,&damping,band?0:slope);
+        /* Blend only the changing insert. Keep its cutoff, poles and
+         * state running continuously, including on a returning phrase. */
+        int blend=k<4 && !ambr.handoff[k]?expression[k].soften[EX_FILTER]>>7:0;
         int32_t dry[CTL];
         for(unsigned c=0;c<channels;c++){
             int32_t *buf=!c?b:a22?voice_bank[k].a22.side:c==1?dx_sl:c==2?dx_sr:dx_sb[c-3];
             int32_t *state=amb_filter_state[k][c];
             if(fade){
                 if(fade==1){state[0]=0;state[1]=clamp(buf[0],-524288,524287)*512;}
-                memcpy(dry,buf,sizeof *dry*(n<CTL?n:CTL));
             }
+            if(fade || blend)memcpy(dry,buf,sizeof *dry*(n<CTL?n:CTL));
             if(svf){
                 int gain=mode==3 && !band?(int8_t)(setting>>8)>>4:0;
                 if(!band && slope>=3 && ((previous^setting)&0x10f0)){state[2]=0;state[3]=clamp(buf[0],-524288,524287)*512;}
@@ -62,6 +65,8 @@ static void amb_filter_process(unsigned k,int32_t *b,unsigned n,unsigned setting
                 state[0]=0;state[1]=clamp(low,-524288,524287)*512;
             }
             /* Enter and leave the insert continuously over one control block. */
+            if(blend)for(unsigned i=0;i<n && i<CTL;i++)
+                buf[i]+=((dry[i]-buf[i])*blend)>>7;
             if(fade)for(unsigned i=0;i<n && i<CTL;i++){
                 int weight=fade==1?(int)(i+1):(int)(CTL-1-i);
                 buf[i]=dry[i]+(((buf[i]-dry[i])*weight)>>CTL_LOG2);

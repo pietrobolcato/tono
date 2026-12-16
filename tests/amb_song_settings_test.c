@@ -162,7 +162,7 @@ int main(void)
     amb.global[G_BPM]=97;amb.global[G_DFDBK]=74;amb.release_ms=15250;
     amb.key=8;amb.scale=2;amb.evolve[0]=70;
     amb.policy.active[1]=7;amb.policy.variation=62;
-    amb_bar_octave[0]=-2;amb_bar_octave[3]=1;amb_monitor_requested=1;ambr.zen_scene=ZEN_AFTERGLOW;
+    amb_bar_octave[0]=-2;amb_bar_octave[3]=1;amb_monitor_requested=1;ambr.zen_scene=ZEN_COMPASS;
     amb_theme_turn(1);
     amb_piece_t a=amb;
     amb_song_controls_t controls=amb_controls;
@@ -178,13 +178,13 @@ int main(void)
     assert(amb_recall(0) && !memcmp(&amb,&a,sizeof a));
     assert(amb_controls.thinning==50);
     assert(!memcmp(amb_controls.walk,controls.walk,6) && !memcmp(amb_controls.lanes,controls.lanes,6));
-    assert(amb_bar_octave[0]==-2 && amb_bar_octave[3]==1 && amb_monitor_requested && ambr.zen_scene==ZEN_AFTERGLOW);
+    assert(amb_bar_octave[0]==-2 && amb_bar_octave[3]==1 && amb_monitor_requested && ambr.zen_scene==ZEN_COMPASS);
     assert(amb_theme()==2 && ambr.solo==2 && amb_sound_locks()==5);
     song.playing=1;assert(amb_recall(1));assert(amb.global[G_BPM]==97);
     ambr.step=16;amb_step();check_defaults();song.playing=0;
     /* Cold recall after runtime state is reinitialised. */
     amb_init();assert(amb_recall(0) && !memcmp(&amb,&a,sizeof a));assert(amb_theme()==2);
-    assert(amb_bar_octave[0]==-2 && amb_monitor_requested && ambr.zen_scene==ZEN_AFTERGLOW);
+    assert(amb_bar_octave[0]==-2 && amb_monitor_requested && ambr.zen_scene==ZEN_COMPASS);
     /* A naked pre-upgrade v5 import never inherits the current song. */
     assert(!st_save(amb_object(2),&a,sizeof a) && amb_recall(2));
     assert(!memcmp(&amb,&a,sizeof a));check_defaults();
@@ -214,11 +214,11 @@ int main(void)
     assert(amb_recall(3) && !memcmp(amb_current_take(),&old.take,sizeof old.take));
     amb_slot_edit(0);ambr.view=0;
     /* A queued save owns the values at the SAVE gesture, including its trailer. */
-    ambr.slot=5;amb_bar_octave[0]=2;ambr.zen_scene=1;song.playing=1;
+    ambr.slot=5;amb_bar_octave[0]=2;ambr.zen_scene=ZEN_AFTERGLOW;song.playing=1;
     amb_save();assert(amb_save_slot==6);
     amb_bar_octave[0]=-2;ambr.zen_scene=0;song.playing=0;
     amb_commit_snapshot();assert(amb_recall(5));
-    assert(amb_bar_octave[0]==2 && ambr.zen_scene);
+    assert(amb_bar_octave[0]==2 && ambr.zen_scene==ZEN_AFTERGLOW);
     /* Checksum-valid objects with a malformed trailer must not install. */
     /* Extended takes carry layer density after the complete recording.
      * Non-default controls must round-trip without touching the audio data. */
@@ -235,7 +235,7 @@ int main(void)
     assert(!memcmp(amb_current_take(),&old.take,sizeof old.take));
     amb_saved_song.extended.octave[0]=7;
     assert(!st_save(amb_object(6),&amb_saved_song,sizeof amb_saved_song));
-    assert(!amb_recall(6) && amb_bar_octave[0]==2 && ambr.zen_scene);
+    assert(!amb_recall(6) && amb_bar_octave[0]==2 && ambr.zen_scene==ZEN_AFTERGLOW);
     song.playing=0;recall_factory(AMB_SCENE_ANALOG_DAYS);
     assert(amb_walk_value(0)==WALK_BARS && amb_walk_value(1)==8);
     amb_controls.walk[4]=2;ambr.slot=7;amb_save();

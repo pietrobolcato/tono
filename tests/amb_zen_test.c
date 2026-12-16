@@ -348,6 +348,22 @@ int main(void)
     press(B_SCL);assert(ambr.zen_scene==ZEN_CONTOUR && ambr.zen);
     ambr.dirty=1;amb_draw();
     press(B_SCL);assert(ambr.zen_scene==ZEN_AFTERGLOW && ambr.zen);
+    press(B_SCL);assert(ambr.zen_scene==ZEN_COMPASS && ambr.zen);
+    compass_move_t before=compass_current();
+    unsigned history=travel.past;
+    for(unsigned i=0;i<3;i++){fm1_ms+=80;ambr.dirty=1;amb_draw();}
+    compass_move_t after=compass_current();
+    assert(!memcmp(&before,&after,sizeof before) && travel.past==history);
+    assert(compass_motion.valid && compass_motion.shown[4]);
+    int star=compass_motion.shown[13]*240+compass_motion.shown[4];
+    assert(swap16(host_screen[star])==RGB(255,229,173));
+    assert(swap16(host_screen[star+8*240])==RGB(255,248,228));
+    /* Loud notes and cuts should move the wave gradually in both directions. */
+    sky_flow.value[0]=0;
+    int onset=sky_follow(0,64,40),body=sky_follow(0,64,40);
+    int rest=sky_follow(0,0,40);
+    assert(onset>0 && onset<10 && body>onset && rest<body && rest>0);
+    assert(sky_follow(0,0,0)==rest);
     press(B_SCL);assert(ambr.zen_scene==ZEN_TRAIN && ambr.zen);
     amb_prepare();trk[0].engine=trk[0].eng_req;trk[0].xf_on=0;
     trk_note_on(&trk[0],60,88);

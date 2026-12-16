@@ -72,6 +72,39 @@ static void verify_texture(void)
     travel.chapter=8;amb_change_role();assert(amb.layer[1].role!=5);
 }
 
+static void verify_live_edit(void)
+{
+    /* Assemble our own Lead over a written pad. Apply the role change
+     * through EDIT and REC while Auto has a remembered stop. */
+    song.playing=0;amb_fixture_scene(AMB_SCENE_GARDEN);
+    ambr.view=1;ambr.page=0;ambr.edit_layer=1;
+    ambr.proposal=7;amb_rec();
+    assert(amb.layer[1].role==7);
+    amb.layer[0].generated=0;amb.layer[0].notes[0]=67;amb.layer[0].velocity[0]=88;
+    amb_controls.walk[5]&=~2u;
+    ambr.view=0;amb_journey_adjust(1,3);amb_journey_adjust(3,1);
+    amb_fx_switch(1);song.playing=1;amb_landscape_start();
+    compass_remember();assert(compass_past(-1)->role[1]==7);
+    travel.pending_layers|=2;
+    ambr.view=1;ambr.page=0;ambr.edit_layer=1;
+    amb_turn_proposal(-2,0);assert(ambr.proposal==5);amb_rec();
+    assert(amb.layer[1].role==5 && travel.origin[1].role==5);
+    assert(expression[1].source==amb_expression_sound(amb.layer+1));
+    assert(!(travel.pending_layers&2) && (travel.edited&2));
+    assert(compass_past(-1)->role[1]==255);
+    ambr.view=0;amb_compass_browse(-1);amb_compass_apply();amb_landscape_bar();
+    assert(amb.layer[1].role==5 && !(travel.pending_layers&2));
+    assert(amb_walk_value(0) && amb_fx_enabled());
+    /* Keep means written notes stay under player control. */
+    for(int b=1;b<=128;b++){
+        ambr.step=b*16;fm1_ms+=240000/amb.global[G_BPM];
+        amb_auto_tick();amb_landscape_bar();amb_ensemble_downbeat();cp_tick(ambr.step);
+        for(int k=0;k<4;k++)ambr.handoff[k]=ambr.fade_slot[k]=0;
+        assert(!amb.layer[0].generated && amb.layer[0].notes[0]==67 && amb.layer[0].velocity[0]==88);
+    }
+    assert(travel.chapter>4);song.playing=0;
+}
+
 static void verify_session_clock(void)
 {
     char text[16];
@@ -197,7 +230,7 @@ int main(void)
     amb_walk_clock(WALK_BARS,0);turn(EN_ALGO,4);move=compass.ahead[3];press(B_REC);
     assert(amb.chord==move.chord && reprise.stage==move.stage && !amb_walk_value(0));
     for(int i=0;i<4;i++)assert(!amb.layer[i].generated);
-    verify_route();verify_texture();
+    verify_route();verify_texture();verify_live_edit();
     puts("Compass, bar jumps, navigation, protected written parts and timing PASS");
     return 0;
 }
