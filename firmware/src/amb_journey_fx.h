@@ -14,9 +14,6 @@ static struct {
 } journey_fx __attribute__((section(".pool")));
 static void journey_fx_reset(void){memset(&journey_fx,0,sizeof journey_fx);}
 
-/* The retired pattern clock used 00, 01 and 11 in bits 4 and 2.
- * 10 was never emitted. Keep all other preferences and the record size. */
-enum { JFX_MASK=16|4, JFX_ON=16 };
 static int amb_fx_enabled(void){return (amb_controls.walk[5]&JFX_MASK)==JFX_ON;}
 static void amb_fx_switch(int on)
 {

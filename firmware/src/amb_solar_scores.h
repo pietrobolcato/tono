@@ -291,7 +291,6 @@ static void amb_solar_score(unsigned index)
     amb_piece_t *song_data=&amb_pending;
     amb_make_scene(song_data,AMB_SCENE_UMBRA_MERIDIAN);
     song_data->policy.memory=J_DEFAULT;
-    amb_pending_song.compact=amb_factory_controls;
     song_data->global[G_TUNE]=s->tune;song_data->global[G_BPM]=s->bpm;song_data->key=s->root;song_data->scale=0;song_data->master=740;
     song_data->global[G_RTYPE]=s->room;song_data->global[G_RSIZE]=s->size;
     song_data->global[G_RDAMP]=s->damping;song_data->global[G_WIDTH]=s->wide;
@@ -299,7 +298,6 @@ static void amb_solar_score(unsigned index)
     song_data->global[G_CDEPTH]=s->chorus;song_data->global[G_CRATE]=31;
     song_data->global[G_DTIME]=6;song_data->global[G_DTYPE]=4;
     song_data->global[G_RMOD]=61;song_data->global[G_CLIP]=6;
-    amb_pending_song.compact.walk[5]|=2;
     for(unsigned k=0;k<4;k++){
         const amb_solar_part_t *p=&s->parts[k];
         amb_layer_t *l=&song_data->layer[k];

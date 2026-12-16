@@ -87,7 +87,8 @@ typedef struct {
     uint8_t reply[4]; /* caller+1, Echo, next bar; zero defaults to independent */
 } amb_song_controls_t;
 enum { WALK_REPRISE=3 }; /* Stable saved ID, independent of panel order. */
-static const amb_song_controls_t amb_factory_controls={
+/* Saves without a controls record retain their original behaviour. */
+static const amb_song_controls_t amb_legacy_controls={
     .tag='T',.schema=1,.flags=1, /* Train Ride */
     .walk={1,8,16,4,WALK_REPRISE,0}
 };
@@ -847,6 +848,7 @@ static void amb_auto_tick(void)
 #include "amb_memory_songs.h"
 #include "amb_songbook.h"
 static void amb_encore_score(amb_piece_t *p,unsigned scene);
+enum { AMB_FACTORY_TAIL_MS=9000 };
 static void amb_make_scene(amb_piece_t *p,unsigned scene)
 {
 #ifdef AMB_RETAIN_ARCHIVED_SCENES
@@ -916,6 +918,8 @@ static void amb_make_scene(amb_piece_t *p,unsigned scene)
                 while(words--){memcpy(out,out-back,2);out+=2;}
             }
         }
+        /* Only the factory copy gets the new default handoff. */
+        p->release_ms=AMB_FACTORY_TAIL_MS;
         return;
     }
     unsigned arrangement_scene=scene==AMB_SCENE_FIRST_FERRY?AMB_SCENE_TIDE_ATLAS:scene;
@@ -935,7 +939,7 @@ static void amb_make_scene(amb_piece_t *p,unsigned scene)
 #endif
     unsigned i,j;
     memset(p,0,sizeof *p);p->magic=AMB_MAGIC;p->version=AMB_VERSION;
-    amb_policy_init(&p->policy,0x414d4200u+requested);p->release_ms=6000;p->master=760;
+    amb_policy_init(&p->policy,0x414d4200u+requested);p->release_ms=AMB_FACTORY_TAIL_MS;p->master=760;
     p->key=arr?arr->key:root;p->scale=arr?arr->scale:0;p->auto_index=arr?arr->auto_index:3;
     if(arr)memcpy(p->policy.active,arr->styles,3);
     p->evolve[0]=100;p->evolve[1]=35;p->evolve[2]=20;p->evolve[3]=15;
@@ -1055,7 +1059,7 @@ static void journey_fx_reset(void);
 static void amb_release(unsigned k);
 static const amb_song_controls_t *amb_recall_controls(void)
 {
-    if(!amb_load_controls)return &amb_factory_controls;
+    if(!amb_load_controls)return &amb_legacy_controls;
     return amb_load_take?&amb_pending_song.extended:&amb_pending_song.compact;
 }
 static void amb_stage_take(void)
@@ -1111,7 +1115,7 @@ static void amb_install(const amb_piece_t *p)
     /* Older songs used bit 1 for Endless. Never take over a written
      * part just because a player had selected that distance setting. */
     if(!(amb.policy.memory&J_MEMORY)){
-        amb.policy.memory=J_DEFAULT;
+        amb.policy.memory=J_LEGACY;
         amb_controls.walk[5]&=~2u;
     }
     memcpy(amb_reset_piece.layer,p->layer,sizeof amb_reset_piece.layer);
@@ -1156,19 +1160,24 @@ static void amb_encore_score(amb_piece_t *p,unsigned scene)
 /* Factory arrangements can start with their own editable Travel choices.
  * The same staged control record is used for immediate and bar-boundary recalls. */
 #if defined(AMB_RETAIN_ARCHIVED_SCENES) || defined(AMB_FACTORY_SOURCE)
+/* Both score families use Fast (2–4 bars), Endless, Crossfade,
+ * Written Evolve and Auto FX. The songbook packer stores these per song. */
+static const amb_song_controls_t amb_factory_controls={
+    .tag='T',.schema=1,.flags=ZEN_TRAIN,
+    .walk={WALK_BARS,2,4,8,WALK_REPRISE,2|JFX_ON}
+};
 #include "amb_solar_scores.h"
 static void amb_stage_factory(unsigned scene)
 {
     memset(uta_pending,0,sizeof uta_pending);
     amb_load_take=0;amb_load_controls=1;
+    amb_pending_song.compact=amb_factory_controls;
     if(scene>=AMB_SCENE_SOLAR_BLUE_HOUR && scene<AMB_SCENE_COUNT){
         amb_solar_score(scene-AMB_SCENE_SOLAR_BLUE_HOUR);
         return;
     }
     amb_make_scene(&amb_pending,scene);
-    /* Includes the original byte-for-byte Nostalgic New Inn score. */
     amb_pending.policy.memory=J_DEFAULT;
-    amb_pending_song.compact=amb_factory_controls;
     if(scene>=AMB_SCENE_BLUE_PLATFORM){
 
         for(unsigned k=0;k<4;k++)

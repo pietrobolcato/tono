@@ -5,21 +5,25 @@
 int main(void)
 {
     memset(amb_nor,255,sizeof amb_nor);ui_power_on();amb_init();ambr.view=0;
-    assert(amb_factory_controls.walk[4]==WALK_REPRISE);
+    assert(amb_legacy_controls.walk[4]==WALK_REPRISE);
     for(unsigned i=0;i<AMB_PICKER_SONGS;i++){
         unsigned scene=i<2?AMB_SCENE_GARDEN+i:i-2+AMB_SCENE_LAST_TRAM;
         amb_stage_factory(scene);
         assert(amb_pending_song.compact.walk[4]==WALK_REPRISE);
+        amb_install(&amb_pending);
+        assert(amb_walk_value(0)==WALK_BARS && amb_pace()==3 && amb_change()==3);
+        assert(amb_memory_amount()==85 && amb.release_ms==9000);
+        assert(amb_crossfade() && (amb_controls.walk[5]&2) && amb_fx_enabled());
     }
     amb_fixture_scene(AMB_SCENE_GARDEN);
     press(B_GLO);assert(ambr.page==6);
     assert(amb_controls.walk[4]==WALK_REPRISE);
     turn(EN_SELECT,-1);assert(amb_controls.walk[4]==WALK_REPRISE);
-    amb_knob(0,1);assert(amb_pace()==2);
+    amb_knob(0,-1);assert(amb_pace()==2);
     ambr.view=3;ambr.slot=0;amb_save();assert(amb_occupied(0));
     amb_fixture_scene(AMB_SCENE_LAST_TRAM);assert(amb_controls.walk[4]==WALK_REPRISE);
-    assert(amb_pace()==1);
-    assert(amb_stage_slot(0));amb_install(&amb_pending);
+    assert(amb_pace()==3);
+    assert(amb_stage_slot(0));amb_install(&amb_pending);assert(amb_pace()==2);
     assert(amb_controls.walk[4]==WALK_REPRISE);
     for(unsigned role=0;role<8;role++){
         unsigned count=amb_playable_patch_count(role);

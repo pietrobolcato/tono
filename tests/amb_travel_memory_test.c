@@ -50,11 +50,20 @@ int main(void)
     assert(amb_fx_enabled());
     ambr.slot=1;amb_save();
     amb_fixture_scene(AMB_SCENE_GARDEN);
-    assert(!amb_fx_enabled());
+    assert(amb_fx_enabled() && amb_memory_amount()==85);
     assert(amb_recall(1) && amb_fx_enabled());
     assert(!amb_memory_amount() && (amb_controls.walk[5]&3)==3);
     amb_knob(3,-1);
     assert(!amb_fx_enabled());
+    /* A saved custom Journey and Handoffs override all eight factory values. */
+    amb_controls.walk[5]=1;
+    amb.release_ms=6000;amb_journey_adjust(0,-2);amb_journey_adjust(1,-1);
+    amb_journey_adjust(3,-1);
+    ambr.slot=2;amb_save();
+    amb_fixture_scene(AMB_SCENE_SOLAR_OCHRE);
+    assert(amb_recall(2) && !amb_fx_enabled() && !amb_crossfade());
+    assert(!amb_walk_value(0) && amb_pace()==1 && amb_change()==2 && !amb_memory_amount());
+    assert(amb.release_ms==6000 && !(amb_controls.walk[5]&2));
     for(unsigned i=0;i<4;i++){
         amb_stage_factory(AMB_SCENE_SOLAR_OCHRE);
         amb_pending.policy.memory=MEM_TAG|MEM_ROAM|4;

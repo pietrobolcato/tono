@@ -4,8 +4,9 @@
 int main(void)
 {
     memset(amb_nor,255,sizeof amb_nor);ui_power_on();amb_init();
-    assert(amb_walk_value(0)==WALK_BARS && amb_walk_value(1)==8 && amb_walk_value(2)==16 && amb_walk_value(3)==4);
-    assert(amb_crossfade() && amb.release_ms==6000);
+    assert(amb_walk_value(0)==WALK_BARS && amb_walk_value(1)==2 && amb_walk_value(2)==4 && amb_walk_value(3)==8);
+    assert(amb_crossfade() && amb.release_ms==9000 && amb_memory_amount()==85);
+    assert(amb_fx_enabled() && (amb_controls.walk[5]&2));
     assert(NELEM(timing_names)==2);
     for(int n=0;n<2;n++){
         btn_down(B_HOME);frame();press(B_GLO);btn_up(B_HOME);frame();

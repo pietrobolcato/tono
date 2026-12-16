@@ -4,7 +4,10 @@ enum { WALK_OFF, WALK_BARS, WALK_SECONDS, WALK_SECONDS_OFF, WALK_MINUTES, WALK_H
 /* All four legacy style bytes use the same engine. The stored IDs stay readable. */
 static const char *const amb_paces[]={"Slow","Steady","Moving","Fast","Custom"};
 static const char *const amb_changes[]={"Subtle","Gentle","Wide","Endless"};
-enum { J_MEMORY=64, J_DEFAULT=J_MEMORY+11 };
+/* The retired pattern clock used 00, 01 and 11 in bits 4 and 2.
+ * 10 was never emitted. Keep all other preferences and the record size. */
+enum { JFX_MASK=16|4, JFX_ON=16 };
+enum { J_MEMORY=64, J_LEGACY=J_MEMORY+11, J_DEFAULT=J_MEMORY+17 };
 static unsigned amb_memory_amount(void){return (amb.policy.memory&31)*5;}
 static const char *const amb_walk_clocks[]={"Off","Bars","Seconds","Seconds","Minutes","Hours"};
 static const char *const amb_walk_labels[]={"UNIT","MIN","MAX","CHANGE"};

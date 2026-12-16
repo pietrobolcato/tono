@@ -163,7 +163,8 @@ int main(void)
     press(B_GLO);assert(ambr.page==6 && amb_global_index(6)==0);
     assert(amb_global_index(7)==0 && amb_global_index(4)==4);
     for(unsigned i=0;i<NELEM(amb_global_order);i++)assert(amb_global_index(amb_global_order[i])==i);
-    turn(EN_K1,2);
+    assert(amb_pace()==3 && amb_change()==3 && amb_memory_amount()==85);
+    turn(EN_K1,-2);assert(amb_pace()==1);turn(EN_K1,2);
     assert(amb_walk_value(1)==2 && amb_walk_value(2)==4 && amb_pace()==3);
     press(B_EDIT);turn(EN_K2,1);press(B_EDIT);
     assert(amb_walk_value(1)==3 && amb_pace()==4);
@@ -208,11 +209,14 @@ int main(void)
             assert(!strcmp(label,expected));
             assert(amb_knob_card(&amb.layer[0],k)==(t%2?H_travel_memory+k:H_count_bars_or_seconds+k));
             if(t%2 && k==3){
-                assert(!strcmp(value,"Off"));
-                turn(EN_K4,1);amb_knob_value(k,label,value);
-                assert(!strcmp(value,"On") && amb_walk_value(0));
+                assert(!strcmp(value,"On"));
                 turn(EN_K4,-1);amb_knob_value(k,label,value);
                 assert(!strcmp(value,"Off") && amb_walk_value(0));
+                press(B_EDIT);turn(EN_K4,-1);turn(EN_K4,1);
+                assert(amb_walk_value(0) && !amb_fx_enabled());
+                press(B_EDIT);if(!timing_tab)turn(EN_SELECT,1);
+                turn(EN_K4,1);amb_knob_value(k,label,value);
+                assert(!strcmp(value,"On") && amb_walk_value(0));
             }
         }
         turn(EN_SELECT,t<2?1:-1);

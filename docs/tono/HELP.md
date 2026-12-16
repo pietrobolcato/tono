@@ -99,7 +99,9 @@ Press **REC** to jump on the next bar, or immediately when stopped. This works w
 
 Press **SEL** once after GLO for **Drift**. SELECT spaces extra chord checks from 1 to 64 bars or turns those checks off. K1 Harmony sets their chance. Garden scales a time window instead and shows its approximate duration in seconds. Auto can still change harmony when it makes a move. K2 Timbre, K3 Rhythm and K4 FX vary the tone, note density and room send between moves. Turn ALGORITHM here to compare chords. REC applies and HOME cancels.
 
-Try **Steady / Wide / 55% / On** for a long set. To hear changes sooner try **Fast / Endless**. For a first listen on **Ochre**, press **PLAY**, then **GLO** and set Fast, Endless, 55%, On. Check **EDIT → SELECT one click → Written** is **Evolve**. Press **HOME**. Let the opening play for a few minutes. The parts can start trading phrases before you hear a new instrument.
+Factory songs start with **Fast / Endless / 85% / On**. Auto makes a decision every 2–4 bars. Memory gives each eligible move a 28% chance of a return. Try **Steady** for a longer wait. On **Ochre**, listen for the parts trading phrases before a new instrument arrives.
+
+**EDIT → SELECT one click → Handoffs** starts at **9 s / Crossfade / Evolve / Auto FX On** on factory songs. Saved songs recall their own settings. Turning Auto off and back on keeps your edits.
 
 On HOME, turn **ALGORITHM** to browse the same route. SELECT also moves the diamond once the map is open. For a single layer, select it on HOME first, then **hold HOME while turning ALGORITHM**.
 
@@ -111,9 +113,9 @@ Press **EDIT** on Compass and turn **SELECT** to switch between the two Timing p
 
 - **Movement** sets a custom interval in Bars (up to 512), Seconds, Minutes or Hours (up to 120). Set Min and Max equal for a fixed wait. With different limits Auto chooses a new wait in that range each time. The bar fills towards the next decision. The countdown shows the remaining wait rounded up in the selected unit. A decision can be a change of colour alone. Change mirrors K2 on Compass.
 - **Handoffs** sets tail time, Crossfade or Release and how to treat written steps. Written **Keep** protects manual parts. **Evolve** lets eligible written parts join Counterpoint at a later scene. Manual arps and melodies already evolving stay under their own controls. Taking a part back to Manual in SEQ keeps it yours for this session.
-- **Handoffs → K4 Auto FX** starts Off. Turn it right to let effects follow the music while Travel Auto is running. The bottom row names the current effect. Turn it left or pause Auto to ease back to your own mix. The Drift settings and both of your LFOs still work with Auto FX off.
+- **Handoffs → K4 Auto FX** lets effects follow the music while Auto is running. The bottom row names the current effect. Turn it left or pause Auto to ease back to your own mix. The Drift settings and both of your LFOs still work with Auto FX off.
 
-Try **Ochre** with **Fast**, **Endless** and **Auto** on. Press **EDIT**, turn **SELECT** to **Handoffs** and turn **K4** right. Listen for a pulse in the held strings. On **Garden** try the same settings and listen for the bells to move in stereo. The order can change each time you press PLAY.
+Try **Ochre** with its factory settings. Press **EDIT** on Compass and turn **SELECT** to **Handoffs**. Turn **K4** left and right to compare. Listen for a pulse in the held strings. On **Garden** try the same settings and listen for the bells to move in stereo. The order can change each time you press PLAY.
 
 Auto FX takes its depth from the current energy, K2 Change and the FX amount on GLO → Drift. It can bring in a tremolo near the beat, send replies to delay, soften a dark passage with filter and EQ, or widen a quiet passage with pan and reverb. The extra movement recedes when a phrase returns. A separate slow LFO moves pan or filter without taking over either of your two LFO slots. Auto FX leaves bass, drums, personal samples, sung lines and locked sounds alone. SAVE keeps the switch and your own settings. The moving offsets start fresh on recall.
 

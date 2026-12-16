@@ -255,7 +255,7 @@ def audio_sections(ir, reach):
         if os.environ.get("AMBPLUS") == "1" and (
                 "constant %struct.engine_t {" in m.group(1) or m.group(2) in {
                     "TP", "ambo_presets", "amb_recordings", "amb_vocal_motif",
-                    "FM6_INIT", "amb_factory_controls", "A22_PATCH", "FMT_WDESC",
+                    "FM6_INIT", "amb_legacy_controls", "A22_PATCH", "FMT_WDESC",
                     "FM6_FACTORY", "FM6_PRESETS", "DRW_REG", "AMB_MACRO",
                     "amb_pcm_context", "amb_ambo_patches", "rain_bands",
                     "NOISE_SEQ", "FM6_ALG", "MENU_FLAGS"}):

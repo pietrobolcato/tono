@@ -62,7 +62,8 @@ int main(void)
         amb_make_scene(&next,1);next.global[G_RTYPE]=(old_fx+1)%5;next.master=400;next.eq[0]=6;
         amb_install(&next);assert(ambr.piece_transition && ambr.handoff[3]);
         amb_prepare();assert(song.g[G_RTYPE]==old_fx && ambr.piece_master==old_master);
-        for(i=0;i<FS*59u/10u/CTL;i++)mix_block(out,CTL);
+        unsigned hold_ticks=(amb.release_ms-100u)*FS/1000u/CTL;
+        for(i=0;i<hold_ticks;i++)mix_block(out,CTL);
         assert(ambr.piece_transition && song.g[G_RTYPE]==old_fx);
         for(i=0;i<FS/5u/CTL;i++)mix_block(out,CTL);
         assert(!ambr.piece_transition && song.g[G_RTYPE]==next.global[G_RTYPE] && !amb_tail_any());}

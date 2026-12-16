@@ -84,9 +84,9 @@ static void recall_factory(unsigned scene)
     ambr.view=0;ambr.piece_preview=(uint8_t)scene;
     amb_rec();
 }
-static void check_defaults(void)
+static void check_defaults(const amb_song_controls_t *expected)
 {
-    assert(!memcmp(&amb_controls,&amb_factory_controls,sizeof amb_controls));
+    assert(!memcmp(&amb_controls,expected,sizeof amb_controls));
     assert(!amb_monitor_requested && ambr.zen_scene);
     for(unsigned i=0;i<4;i++)assert(!amb_bar_octave[i] && !amb_octave_delta(i+1));
 }
@@ -130,7 +130,7 @@ int main(void)
     check_manual_density();
     const unsigned scene=AMB_SCENE_GARDEN;
     amb_factory(scene);
-    check_defaults();
+    check_defaults(&amb_factory_controls);
     /* New songs retain their own gains when a physical pot is first sampled. */
     unsigned factory_master=amb.master;
     amb_master(117,1);assert(amb.master==factory_master);
@@ -171,7 +171,7 @@ int main(void)
 
     /* The factory gesture must reload authoring defaults regardless of the
      * user's last state. Changing device theme survives song changes. */
-    recall_factory(AMB_SCENE_LAST_TRAM);check_defaults();assert(amb_theme()==1);
+    recall_factory(AMB_SCENE_LAST_TRAM);check_defaults(&amb_factory_controls);assert(amb_theme()==1);
     assert(amb.master!=a.master && amb.global[G_BPM]!=97);
     amb_theme_turn(1);
     ambr.slot=1;amb_save();
@@ -181,13 +181,13 @@ int main(void)
     assert(amb_bar_octave[0]==-2 && amb_bar_octave[3]==1 && amb_monitor_requested && ambr.zen_scene==ZEN_COMPASS);
     assert(amb_theme()==2 && ambr.solo==2 && amb_sound_locks()==5);
     song.playing=1;assert(amb_recall(1));assert(amb.global[G_BPM]==97);
-    ambr.step=16;amb_step();check_defaults();song.playing=0;
+    ambr.step=16;amb_step();check_defaults(&amb_factory_controls);song.playing=0;
     /* Cold recall after runtime state is reinitialised. */
     amb_init();assert(amb_recall(0) && !memcmp(&amb,&a,sizeof a));assert(amb_theme()==2);
     assert(amb_bar_octave[0]==-2 && amb_monitor_requested && ambr.zen_scene==ZEN_COMPASS);
     /* A naked pre-upgrade v5 import never inherits the current song. */
     assert(!st_save(amb_object(2),&a,sizeof a) && amb_recall(2));
-    assert(!memcmp(&amb,&a,sizeof a));check_defaults();
+    assert(!memcmp(&amb,&a,sizeof a));check_defaults(&amb_legacy_controls);
     /* Both old and new full-capacity takes must fit unchanged. */
     amb_patch(0,6,0);amb.layer[0].base[P_E0]=AMB_MIC_SOURCE;
     amb_take_t *t=amb_current_take();
@@ -201,7 +201,7 @@ int main(void)
     assert(!st_head(amb_object(4),0,&hdr) && hdr.len==3668);
     memset(amb_current_take(),0,sizeof *t);assert(amb_recall(4));
     assert(amb_controls.walk[4]==0 && !memcmp(amb_current_take(),&old.take,sizeof old.take));
-    assert(amb_recall(3));check_defaults();assert(!memcmp(amb_current_take(),&old.take,sizeof old.take));
+    assert(amb_recall(3));check_defaults(&amb_legacy_controls);assert(!memcmp(amb_current_take(),&old.take,sizeof old.take));
     /* Renaming a pre-label, full-size take must not encode it again from
      * the current song or lose bytes after the normal piece payload. */
     amb_scan_slots();ambr.view=3;amb_slot_edit(3);
@@ -237,9 +237,9 @@ int main(void)
     assert(!st_save(amb_object(6),&amb_saved_song,sizeof amb_saved_song));
     assert(!amb_recall(6) && amb_bar_octave[0]==2 && ambr.zen_scene==ZEN_AFTERGLOW);
     song.playing=0;recall_factory(AMB_SCENE_ANALOG_DAYS);
-    assert(amb_walk_value(0)==WALK_BARS && amb_walk_value(1)==8);
+    assert(amb_walk_value(0)==WALK_BARS && amb_walk_value(1)==2);
     amb_controls.walk[4]=2;ambr.slot=7;amb_save();
-    recall_factory(AMB_SCENE_GARDEN);check_defaults();
+    recall_factory(AMB_SCENE_GARDEN);check_defaults(&amb_factory_controls);
     amb_controls.walk[4]=0;
     song.playing=1;recall_factory(AMB_SCENE_ANALOG_DAYS);
     assert(amb_pending_ready && amb_controls.walk[4]==0);
