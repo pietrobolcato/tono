@@ -25,7 +25,7 @@ void tono_a22_init(void)
  * scaling by a22_SIN_N is exact and the mask drops the whole turns, with one float-to-int conversion where there were
  * two. For t >= 0 that is the same to the bit as taking it off; for t < 0 it is a little more exact (t + 1 rounded
  * away some of a small negative t's bits). */
-static inline a22_f32 a22_sine_interp(a22_f32 x, int32_t i)
+static inline __attribute__((always_inline)) a22_f32 a22_sine_interp(a22_f32 x, int32_t i)
 {
     x -= (a22_f32)i;
     i &= a22_SIN_N - 1;

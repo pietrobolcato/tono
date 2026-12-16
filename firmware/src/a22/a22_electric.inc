@@ -74,6 +74,48 @@ static void elec_note(a22_Voice *v, const a22_Blk *b)
     v->s[2] = 0.0f;   /* feedback reed */
 }
 
+/* The three unmodulated Vibes oscillators only advance forward. Keep
+ * the lookup in this hot loop. The tremolo control is also nonnegative. */
+static inline __attribute__((always_inline)) a22_f32 elec_sine(a22_f32 phase)
+{
+    a22_f32 x = phase * (a22_f32)a22_SIN_N;
+    return a22_sine_interp(x, (int32_t)x);
+}
+
+/* Keep the Vibes partials, stereo motor and filter in one tight loop
+ * during overlapping releases. Preserve the operation order, and continue
+ * the two unused phases in case the next block changes model. */
+__attribute__((noinline))
+static void elec_vibes(const A22Track *track, a22_Voice *v, int *out_l, int *out_r,
+                       int n, float e, float de, float d0, float d1, float d2, float tine)
+{
+    float p0 = v->ph[0], p1 = v->ph[1], p2 = v->ph[2];
+    float lpl = v->s[4], lpr = v->s[5], lpk = track->electric.lpk;
+    float body = v->s[0], hit = v->s[1];
+    float a = 0.34f * tine * hit, b = 0.14f * tine * hit * hit;
+    float motor = 0.015f * track->electric.trem;
+    for (int i = 0; i < n; i++) {
+        float ov = a * elec_sine(p1) + b * elec_sine(p2);
+        float xl = (elec_sine(p0) + ov) * 0.65f * body * track->electric.trem_l;
+        float xr = (elec_sine(p0 + motor) + ov * 0.92f) * 0.65f * body * track->electric.trem_r;
+        lpl += (xl - lpl) * lpk;
+        lpr += (xr - lpr) * lpk;
+        out_l[i] = (int)(lpl * e * v->gain_l * 32768.f);
+        out_r[i] = (int)(lpr * e * v->gain_r * 32768.f);
+        e += de;
+        p0 += d0; if (p0 >= 1.0f) p0 -= 1.0f;
+        p1 += d1; if (p1 >= 1.0f) p1 -= 1.0f;
+        p2 += d2; if (p2 >= 1.0f) p2 -= 1.0f;
+    }
+    for (int j = 3; j < 5; j++) {
+        float p = v->ph[j];
+        for (int i = 0; i < n; i++) { p += d0; if (p >= 1.0f) p -= 1.0f; }
+        v->ph[j] = p;
+    }
+    v->ph[0] = p0; v->ph[1] = p1; v->ph[2] = p2;
+    v->s[4] = lpl; v->s[5] = lpr;
+}
+
 static void elec_render(A22Track *track, a22_Voice *v, const a22_Blk *b, int *out_l, int *out_r, int n, float e, float de)
 {
     const a22_EAlgo *a = &a22_EA[track->electric.algo];
@@ -127,10 +169,11 @@ static void elec_render(A22Track *track, a22_Voice *v, const a22_Blk *b, int *ou
         d3 = a22_minf(d0 * 4.022f, 0.44f);
         d4 = a22_minf(d0 * 1.0014f, 0.44f);
         break;
-    case 6: /* VIBES: bar + 4x + 10x mallet chime */
+    case 6:
         d1 = a22_minf(d0 * 4.0f, 0.44f);
         d2 = a22_minf(d0 * 9.92f, 0.44f);
-        break;
+        elec_vibes(track, v, out_l, out_r, n, e, de, d0, d1, d2, tine);
+        goto decay;
     }
 
     for (i = 0; i < n; i++) {
@@ -190,12 +233,6 @@ static void elec_render(A22Track *track, a22_Voice *v, const a22_Blk *b, int *ou
             xr = 0.76f * a22_phase_sin(p4) + hi * 0.94f + thump;
             break;
         }
-        default: /* 6 VIBES: resonant aluminum bar + 4x/10x overtone + stereo motor shimmer */ {
-            a22_f32 ov = 0.34f * tine * hit * a22_phase_sin(p1) + 0.14f * tine * hit * hit * a22_phase_sin(p2);
-            xl = a22_phase_sin(p0) + ov;
-            xr = a22_tsin(p0 + 0.015f * track->electric.trem) + ov * 0.92f;
-            break;
-        }
         }
         xl = xl * 0.65f * amp * (a->dec > 0.0f ? body : 1.0f) * track->electric.trem_l;
         xr = xr * 0.65f * amp * (a->dec > 0.0f ? body : 1.0f) * track->electric.trem_r;
@@ -213,11 +250,12 @@ static void elec_render(A22Track *track, a22_Voice *v, const a22_Blk *b, int *ou
     }
 
     v->ph[0] = p0; v->ph[1] = p1; v->ph[2] = p2; v->ph[3] = p3; v->ph[4] = p4;
+    v->s[4] = lpl; v->s[5] = lpr;
+decay:
     v->s[0] = body * (key < 1.0f ? track->electric.kd * (1.0f - (1.0f - track->electric.kd) * (1.0f - key) * 2.5f) : track->electric.kd);
     {
         a22_f32 h_tau = algo == 4 ? 0.015f : (algo == 5 ? 0.06f : (0.09f + 0.07f * key));
         v->s[1] = hit * (1.0f - a22_onepole_k(h_tau, b->sr / (a22_f32)n));
     }
     v->s[2] = fb;
-    v->s[4] = lpl; v->s[5] = lpr;
 }
