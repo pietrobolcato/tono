@@ -9,13 +9,11 @@ static struct {
     uint8_t ready, paused;
     int16_t origin_macro[4][4], origin_clip, origin_echo_colour;
     amb_layer_t origin[4];
-    uint32_t turned_ms;
-    uint8_t indicator, guarded_layers, turn_layer, turn_chord;
+    uint8_t guarded_layers, head, past, edited;
+    int8_t jump;
     uint8_t pending_layers, previous_sound[4];
     int8_t direction;
     uint32_t chapter, focused_chapter[4], focused_role[4], focused_moves[4];
-    /* Last committed handoff survives the short HOME notification. */
-    uint8_t list_layer,list_role,list_patch,prior_stage,prior_chord,has_prior;
     amb_walk_t walk;
 } travel __attribute__((section(".pool")));
 
@@ -57,7 +55,7 @@ static void amb_stop_automatic_changes(void)
     journey.scene_pending=journey.role_due=0;
     amb_paused_rhythm_bar=ambr.step/16;
     travel.paused=1;
-    travel.pending_layers=travel.indicator=0;
+    travel.pending_layers=travel.jump=0;
     amb_notices.tail=amb_notices.head;
     amb_notices.showing=0;
 }
@@ -143,9 +141,11 @@ static void amb_landscape_colour(int stopped)
 static void amb_travel_rebase(unsigned k)
 {
     if(!travel.ready)return;
-    if(travel.list_layer==k+1)travel.list_layer=0;
+    /* A deliberate edit takes precedence over older instrumentation. */
+    for(unsigned i=0;i<NELEM(compass_stops);i++)compass_stops[i].role[k]=255;
+    travel.edited|=1u<<k;journey.last[k]=travel.chapter;
     travel.origin[k]=amb.layer[k];
-    if(travel.turn_layer==k+1)travel.turn_layer=0;
+
     {
         reprise.away&=~(1u<<k);travel.pending_layers&=~(1u<<k);
         through_seats[k]=(through_seat_t){0};
@@ -195,11 +195,19 @@ static void amb_replace_role(unsigned k,unsigned role,unsigned patch)
 /* One role-lane event, targeted at a particular seat in the ensemble. */
 static unsigned amb_role_options(unsigned k)
 {
-    unsigned used=1u<<amb.layer[k].role,foundation=0;
+    unsigned used=1u<<amb.layer[k].role,foundation=0,lines=0;
     for(unsigned j=0;j<4;j++)if(j!=k){
         used|=1u<<amb.layer[j].role;
-        if(!amb.layer[j].base[P_MUTE] && amb.layer[j].role<2)foundation=1;
+        /* An explicit Echo or Answer still needs a pitched caller. */
+        if((amb_controls.reply[j]&7)==k+1)used|=1u<<5;
+        if(!amb.layer[j].base[P_MUTE] && amb.layer[j].level && !(ensemble_stop_mask&(1u<<j))){
+            if(amb.layer[j].role<2)foundation=1;
+            if(amb.layer[j].role<3 || amb.layer[j].role==7)lines++;
+        }
     }
+    /* Keep a bed and at least two pitched lines under a new Texture.
+     * Let an existing Texture come back into the pitched ensemble. */
+    if(lines<2 || (!ambr.evolve_open && journey.energy>1))used|=1u<<5;
     return (foundation?255u:3u)&~used;
 }
 static int amb_role_proposal(unsigned k,unsigned dice,uint8_t *role,uint8_t *patch)
@@ -208,8 +216,8 @@ static int amb_role_proposal(unsigned k,unsigned dice,uint8_t *role,uint8_t *pat
     unsigned options=amb_role_options(k);
     {
         /* A different chair still has to be able to play the line. */
-        options&=(1u<<0)|(1u<<1)|(1u<<2)|(1u<<7);
-        if(amb.layer[k].role==1 || amb.layer[k].mode==3)options&=3;
+        options&=(1u<<0)|(1u<<1)|(1u<<2)|(1u<<5)|(1u<<7);
+        if(amb.layer[k].role==1 || (amb.layer[k].role!=5 && amb.layer[k].mode==3))options&=3;
         else options&=~(1u<<1);
     }
     for(unsigned n=0;n<8;n++){
@@ -220,6 +228,9 @@ static int amb_role_proposal(unsigned k,unsigned dice,uint8_t *role,uint8_t *pat
         *role=r;*patch=r==6?amb_sample_source((dice>>16)%13):amb_playable_patch(r,(dice>>8)%amb_playable_patch_count(r));
         if(r!=6){
             if(r<2)*patch=(dice>>8)%amb_bank[r].count;
+            /* Start with an airy texture. Two pieces that share a rhythm
+             * seed can have very different voicings and palette targets. */
+            if(r==5)*patch=amb_hash((travel.ready?journey.seed:dice)+travel.chapter*37u+k)%12;
             amb_layer_t voice=amb.layer[k];
             through_seat_t fresh={0};
             amb_fill_patch(&voice,amb.key,k,r,*patch);
@@ -237,9 +248,9 @@ static void amb_change_role(void)
     for(unsigned i=0;i<4;i++){
         unsigned k=(serial+i)&3;
         amb_layer_t *l=&amb.layer[k];
-        if(!reprise_available(k) || (journey.last[k] && travel.chapter-journey.last[k]<4) ||
-             (l->role>=3 && l->role!=7) || amb_play_mode(k)==AMB_ARP ||
-             amb_controls.reply[k] || !l->generated || amb_uta(l) || amb_opera(l))continue;
+        if(!reprise_available(k) || compass_protected(l) ||
+             ((journey.last[k] || (travel.edited&(1u<<k))) && travel.chapter-journey.last[k]<8) ||
+             l->role==3 || l->role==4 || amb_play_mode(k)==AMB_ARP || amb_controls.reply[k])continue;
         if((amb_travel_guard()&(1u<<k)) || l->base[P_MUTE] || ambr.handoff[k] || ambr.fade_slot[k] ||
            (l->role==6 && l->base[P_E0]==AMB_MIC_SOURCE))continue;
         uint8_t role,patch;
@@ -326,9 +337,21 @@ static int amb_landscape_bar(void)
     travel.guarded_layers|=amb_travel_guard();
     travel.pending_layers&=~travel.guarded_layers;
     reprise_commit(song.playing);
+    if(travel.jump){
+        if(travel.jump<0){
+            const compass_stop_t *s=compass_return();
+            for(unsigned f=0;f<3;f++)if(amb.policy.pending[f]==255)
+                amb_policy_choose(&amb.policy,f,s->style[f],0);
+            if(s->motif.count)reprise.cell=s->motif;
+        }
+        travel.walk=compass_target.walk;
+        amb.chord=compass_target.chord;travel.harmony=travel.wanted;
+        travel.jump=0;amb_revoice();ambr.dirty=1;
+        return 1;
+    }
     if(travel.wanted==travel.harmony)return 0;
     amb.chord=amb_travel_chord(&travel.walk);
-    if(travel.indicator)travel.turned_ms=fm1_ms;
+
     amb_revoice();travel.harmony=travel.wanted;
     return 1;
 }
@@ -339,13 +362,8 @@ static void amb_landscape_turn(int delta)
     if(!travel.ready)amb_landscape_start();
     if(!amb_notices.travel)journey.scene_pending=0;
     travel.guarded_layers=(uint8_t)amb_travel_guard();
-    if(delta)reprise_plan(!amb_notices.travel && delta<0);
+    if(delta){compass_remember();reprise_plan(!amb_notices.travel && delta<0);}
     travel.pending_layers&=~travel.guarded_layers;
-    travel.turn_layer=0;
-    if(!amb_notices.travel){
-        travel.turn_chord=amb.chord;
-        for(unsigned k=0;k<4;k++)if(travel.pending_layers&(1u<<k))travel.turn_layer=k+1;
-    }else travel.indicator=0;
     if(!song.playing){amb_landscape_colour(1);amb_landscape_bar();}
     ambr.dirty=1;
     ambr.loading=0;

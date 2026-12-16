@@ -186,8 +186,8 @@ static const uint16_t AMB_SCALE[4] = {0x5adu,0xab5u,0x6adu,0xad5u}; /* minor/maj
 static const uint8_t AMB_AUTO[8] = {0,1,2,4,8,16,32,64};
 static const char *const AMB_ROLE[] = {"PAD","DRONE","BELLS","BASS","DRUMS","TEXTURE","SAMPLE","LEAD"};
 static const char *const AMB_EDIT[7] = {"MODE","SOUND","ENVELOPE","LFO","PATTERN","FX","LAYER EQ"};
-static const char *const AMB_GLO[] = {"DRIFT","HARMONY","GENERATE","MASTER FX","EQ","THEME","SET LIST","TIMING"};
-/* Timing is a detail of Set List. Both share one position in the SCL cycle. */
+static const char *const AMB_GLO[] = {"DRIFT","HARMONY","GENERATE","MASTER FX","EQ","THEME","COMPASS","TIMING"};
+/* Timing is a detail of Compass. Both share one position in the SCL cycle. */
 static const uint8_t amb_global_order[]={6,0,1,2,3,5};
 static unsigned amb_global_index(unsigned page)
 {
@@ -794,6 +794,9 @@ static void amb_auto_tick(void)
 {
     unsigned clock=amb_walk_value(0);
     if(!clock || !song.playing || ambr.loading || recall_bar){amb_auto_reset();return;}
+    /* Hold the next decision while the player inspects a route. The
+     * sequencer, effects, Drift and transport keep running. */
+    if(travel.jump || amb_compass_pick())return;
     if(!travel.ready){
         ambr.loading=1;amb_landscape_start();ambr.loading=0;
     }
@@ -2166,7 +2169,7 @@ static void amb_step(void)
      * the old Travel clock gets a chance to swap an instrument. */
     if(!(ambr.step%64) && !amb_pending_ready && !recall_bar && ambr.generate_queued==AMB_CP_TAKE)
         amb_commit_generate();
-    if(!amb_pending_ready && travel.ready && !travel.paused)amb_landscape_colour(0);
+    if(!amb_pending_ready && travel.ready && !travel.paused && !travel.jump)amb_landscape_colour(0);
     if(ambr.step%16==0) {
         amb_octave_boundary();
         if(amb_pending_ready)amb_recall_downbeat();
@@ -3214,7 +3217,7 @@ static void amb_knob(unsigned knob,int delta)
         if(knob==1 && recall_layers)recall_length=(uint8_t)clamp((int)recall_length+delta,0,3);
         ambr.dirty=1;return;
     }
-    if(ambr.local_preset || ambr.reset_pending || ambr.help || (ambr.view==2 && ambr.proposal!=255))return;
+    if(ambr.local_preset || ambr.reset_pending || ambr.help || ((ambr.view==2 || !ambr.view) && ambr.proposal!=255))return;
     if(ambr.view==3){
         if(amb_save_slot==ambr.slot+1)return;
         if(!knob)amb_letter=amb_wrap((int)amb_letter+delta,7);
@@ -3518,10 +3521,10 @@ static void amb_end_capture(void)
     int ok=amb_take_finish();amb_capture_page=amb_replace_take=0;
     amb_say(ok?(amb_current_take()->period_q8?"TAKE READY - PITCH MATCHED":"TAKE READY - ROOT C4"):"NO INPUT - TAKE KEPT");
 }
-#include "amb_set_list.h"
+#include "amb_compass_controls.h"
 static void amb_rec(void)
 {
-    if(ambr.view==2 && ambr.page==6 && ambr.proposal!=255){amb_list_apply();return;}
+    if(amb_compass_pick()){amb_compass_apply();return;}
     if(ambr.local_preset){amb_apply_page_preset();return;}
     if(ambr.reset_pending){
         unsigned k=ambr.edit_layer;
@@ -3692,7 +3695,7 @@ static void amb_input(void)
             }else amb_say("MASTER HAS NO LAYER LOCK");
         }
     }
-    if(algo && !home && !ambr.evolve_open && ambr.view==0)amb_auto_reset();else amb_auto_tick();
+    if(algo && !home && ambr.zen)amb_auto_reset();else amb_auto_tick();
     if(play && !ambr.play_used && fm1_ms-ambr.play_t>=800u) {
         ambr.panic=1;transport_req=2;ambr.play_used=1;amb_say("PANIC - OUTPUT FADING");
     }
@@ -3920,7 +3923,8 @@ static void amb_input(void)
         ambr.reset_pending=0;
         if(ambr.piece_preview!=255) ambr.piece_preview=(uint8_t)amb_turn_piece(ambr.piece_preview,sel,1);
         else if(can_jump_sound && amb_sound_picker())amb_turn_proposal(sel,1);
-        else if(ambr.proposal!=255){ /* ALGORITHM owns this proposal until REC or navigation. */ }
+        else if(amb_compass_page() || amb_compass_pick())amb_compass_browse(sel);
+        else if(ambr.proposal!=255){ /* The proposal owns this page. */ }
         else if(ambr.view==0) amb_target(amb_wrap(ambr.target+sel,5));
         else if(ambr.view==4 || amb_reply_page())ensemble_row=(uint8_t)amb_wrap(ensemble_row+sel,4);
         else if(ambr.view==3) amb_slot_edit(amb_wrap(ambr.slot+sel,AMB_SLOTS));
@@ -3947,7 +3951,6 @@ static void amb_input(void)
                 ambr.page=index==5?4:3;ambr.fx=index==5?0:index;
             }
             else if(ambr.page==5) amb_theme_turn(sel);
-            else if(ambr.page==6){} /* No separate style selector. */
             else if(ambr.page==7)timing_tab=amb_wrap(timing_tab+sel,NELEM(timing_names));
             /* SELECT deliberately inert on GENERATE. */
         }
@@ -3955,8 +3958,8 @@ static void amb_input(void)
     }
     if(algo && ambr.piece_preview==255){
         ambr.reset_pending=0;
-        if(ambr.view==0){amb_notices.travel=0;amb_landscape_turn(algo);travel.turned_ms=fm1_ms;travel.indicator=1;}
-        else if(ambr.view==2 && ambr.page==6)amb_list_browse(algo);
+        if(!ambr.view && ambr.zen){amb_notices.travel=0;amb_landscape_turn(algo);}
+        else if(!ambr.view || amb_compass_page())amb_compass_browse(algo);
         else amb_browse_proposal(algo);
         ambr.dirty=1;
     }
@@ -4369,59 +4372,6 @@ static __attribute__((noinline)) const char *amb_current_sound(const amb_layer_t
 static __attribute__((noinline)) const char *amb_proposed_sound(unsigned role,unsigned patch)
 {return role==6?N_AS_SOURCE[patch]:amb_recipe(role,patch)->name;}
 
-static int amb_turn_pending(void)
-{
-    return song.playing && !travel.paused && (travel.pending_layers ||
-        travel.wanted!=travel.harmony || reprise.next!=reprise.stage);
-}
-
-/* Show the actual handoff. Reading the chord forecast must never advance
- * the live walk, even when the display refreshes many times per beat. */
-static void amb_turn_footer(void)
-{
-    int pending=amb_turn_pending(), x=10;
-    const char *when=pending?(travel.pending_layers && amb_tail_any()?"After fade":"Next bar"):"Now";
-    uint16_t ink=amb_accent_text(1);
-    const char *title,*from,*to;
-    char before[16],after[16];
-    unsigned k=travel.turn_layer-1u;
-    if(k<4 && (travel.pending_layers || journey.last[k]==travel.chapter)){
-        const through_seat_t *s=&through_seats[k];
-        char layer[]="L1";layer[1]+=k;
-        ink=amb_accent_text(k);
-        cv_bg=amb_accent(k);
-        tono_round(8,61,22,13,2,cv_bg);
-        amb_text(12,62,layer,ABG,2);cv_bg=ABG;
-        x=36;
-        title=reprise.back?"Restore sound":"New sound";
-        from=amb_proposed_sound(s->from_role,s->from_patch);
-        to=!travel.pending_layers?amb_current_sound(&amb.layer[k]):
-            reprise.back?amb_current_sound(&travel.origin[k]):amb_proposed_sound(s->from_role,s->next);
-    }else{
-        amb_walk_t preview=travel.walk;
-        unsigned chord=amb_travel_chord(&preview);
-        title="Chord change";
-        amb_chord_label(travel.turn_chord,before);amb_chord_label(chord,after);
-        from=before;to=after;
-        if(chord==travel.turn_chord){
-            title="Tone change";from=0;to=amb_landscape_name(travel.wanted);
-        }
-    }
-    cv_rect(8,57,224,1,ALINE);
-    amb_text(x,62,title,AINK,18);
-    amb_text(230-text_w(&AF_TONO_LABEL,when),62,when,pending?AQUEUE:AINK,12);
-    x=10;
-    if(from && text_w(&AF_TONO_LABEL,from)+text_w(&AF_TONO_LABEL,to)<=198){
-        amb_text(x,78,from,ADIM,30);
-        x+=text_w(&AF_TONO_LABEL,from)+6;
-        cv_line(x,83,x+9,83,ADIM);
-        cv_line(x+6,80,x+9,83,ADIM);
-        cv_line(x+6,86,x+9,83,ADIM);
-        x+=16;
-    }
-    amb_text(x,78,to,ink,32);
-}
-
 static void amb_sound_preview(const amb_layer_t *current,unsigned next,char *cue)
 {
     amb_text(12,55,"CURRENT",ADIM,9);amb_text(83,55,amb_current_sound(current),AINK,22);
@@ -4543,7 +4493,7 @@ static unsigned amb_screen_card(const amb_layer_t *l)
     if(ambr.overwrite && (ambr.view==3 || ambr.local_preset))return H_modal+2;
     if(amb_take_preview())return H_counterpoint_preview;
     if(ambr.local_preset)return H_modal+5+(amb_generate_page() && ambr.local_preset>AMB_ALL_GENERATE);
-    if(ambr.proposal!=255 && ambr.view==2 && ambr.page==6)return H_set_list_pick;
+    if(amb_compass_pick())return H_compass_pick;
     if(ambr.proposal!=255)return H_modal+7+(ambr.view==1?(ambr.page==0?1:2):0);
     if(ambr.view==3)return amb_save_slot?H_slot_label+4:H_modal+1;
     if(amb_reply_page())return H_reply_links;
@@ -5077,8 +5027,6 @@ static void amb_draw(void)
     tono_frame_inks=&tono_inks[amb_theme()];
     /* Tono supplies RGB inks independently of the upstream palette. */
     if(ux.mono || ux.light!=!TE_DARK){ux.mono=0;ux.light=!TE_DARK;ux.gen++;}
-    if(fm1_ms-travel.turned_ms>=1800u && !amb_turn_pending())
-        travel.indicator=0;
     static uint8_t was_zen;
     unsigned zen_layout=amb_zen_fullscreen();
     if(zen_layout)zen_layout+=ambr.zen_scene;
@@ -5137,7 +5085,11 @@ static void amb_draw(void)
 
     tono_logo(8,6,3,ABG,AINK);
     int proposal=amb_proposing() && !ambr.help;
-    if(proposal)cv_text(60,5,&AF_M,ambr.evolve_open?"Layer evolution":"Preview",AINK);
+    int map=!ambr.help && ((!proposal && amb_compass_page()) || amb_compass_pick());
+    if(map){
+        amb_text(60,8,"JOURNEY",ADIM,9);
+        amb_number(188,8,amb.global[G_BPM],ADIM);amb_text(211,8,"BPM",ADIM,3);
+    }else if(proposal)cv_text(60,5,&AF_M,ambr.evolve_open?"Layer evolution":"Preview",AINK);
     else{
     amb_text(60,8,ambr.help?"HELP":amb_reply_page()?"REPLIES":ambr.view==4?"ENSEMBLE":ambr.view==0?(ambr.zen?(ambr.zen_scene==ZEN_AFTERGLOW?"AFTERGLOW":ambr.zen_scene?"TRAIN RIDE":"CONTOUR"):"HOME"):ambr.view==1?"EDIT":ambr.view==2?"GLOBAL":"SAVE",ADIM,10);
     int home_header=!ambr.view && !ambr.help;
@@ -5186,7 +5138,8 @@ static void amb_draw(void)
             y=amb_help_paragraph(y,hint,138,&continued);
             continued_y=y>147?y-147:1;
         }
-    }else if(proposal && (!ambr.view || ambr.proposal==255)){
+    }else if(map)amb_compass_draw();
+    else if(proposal && (!ambr.view || ambr.proposal==255)){
         /* Standalone preview content is drawn below. */
     }else if(amb_reply_page()){
         amb_text(12,34,"RECEIVER",ADIM,10);amb_text(120,34,"FROM",ADIM,5);amb_text(165,34,"STATE",ADIM,6);
@@ -5491,8 +5444,6 @@ static void amb_draw(void)
             }
             cv_bg=SCOPE_BG;amb_text(17,112,"NOTE POOL",SCOPE_INK,10);
             cv_bg=ABG;
-        } else if(ambr.view==2 && ambr.page==6){
-            amb_list_display();
         } else if(ambr.view==2 && ambr.page==7){
             amb_timing_display();
         } else if(ambr.view==2 && ambr.page==4) {
@@ -5577,20 +5528,16 @@ static void amb_draw(void)
             amb_number(113,69,preview-AMB_SCENE_COUNT+1,AINK);
             amb_slot_title(&amb_tags[preview-AMB_SCENE_COUNT],94);
         }
-    } else if(!ambr.help && ambr.view==0 && ambr.proposal!=255) {
-        amb_text(18,58,"NEXT HARMONY",ADIM,24);
-        amb_chord_label(ambr.proposal,b);amb_text(18,86,b,AINK,16);amb_text(115,86,AMB_MOOD[ambr.proposal],ADIM,16);
     }
     cv_blit_cells(0,0);
     cv_begin(240,93,ABG);
     if(!ambr.help)
         cv_rect(8,0,224,1,ALINE);
-    int travel_footer=ambr.view==0 && travel.indicator && !recall_bar && !ambr.help && !proposal;
     const char *notice=0;
     char gain[40]="LAYER GAIN ";
     if(uta_edit && !ambr.help){
         if(ambr.notice[0] && fm1_ms-ambr.notice_ms<2500u)notice=ambr.notice;
-    }else if(!ambr.help && !travel_footer){
+    }else if(!ambr.help){
         if(ambr.view==1 && ambr.level_feedback_active &&
            ambr.level_feedback_target==ambr.edit_layer+1 && fm1_ms-ambr.level_feedback_ms<1200u){
             fmt_int(gain+11,l->level*100/127);
@@ -5615,7 +5562,7 @@ static void amb_draw(void)
         if(continued)amb_help_paragraph(continued_y,continued,61,0);
         else if(ambr.help==1)amb_help_actions(1);
     }
-    if(!travel_footer)amb_footer(l);
+    amb_footer(l);
     if(proposal && amb_generate_page() && ambr.local_preset && ambr.local_preset<=AMB_ALL_GENERATE){
         const uint8_t *values=amb_generate_selection(ambr.local_preset-1);
         if(values)amb_generate_values(values);
@@ -5631,8 +5578,7 @@ static void amb_draw(void)
             cv_text(132,22,&AF_M,b,AINK);
         }
     }
-    if(proposal && ambr.view==2 && ambr.page==6)
-        amb_text(12,9,song.playing?"On the next free bar":"Apply immediately",ADIM,29);
+    if(map && proposal)amb_compass_detail();
     if(proposal && ambr.evolve_open){
         if(ambr.evolve_queued)amb_text(15,10,"Queued for next bar",AQUEUE,24);
         else if(ambr.evolve_role==255)amb_text(15,10,"No eligible role",ADIM,24);
@@ -5658,7 +5604,6 @@ static void amb_draw(void)
         }
     }
     cv_bg=ABG;
-    if(travel_footer)amb_turn_footer();
 finish_footer:
     if(notice){
         GFX_HOOK_COVER(4,76,236,89);
@@ -5667,7 +5612,7 @@ finish_footer:
         cv_text_in(4,76+CAP_IN(TONO_LABEL,13),232,&AF_TONO_LABEL,notice,ABG,AINK);
     }
 
-    if(!ambr.help && !proposal && !travel_footer && (!notice || (notice!=gain && notice!=ambr.notice)))amb_auto_toast();
+    if(!ambr.help && !proposal && (!notice || (notice!=gain && notice!=ambr.notice)))amb_auto_toast();
     cv_blit_cells(0,147);
     (void)b;
 }

@@ -128,75 +128,123 @@ static void amb_drift_display(void)
     }
 }
 
-/* A sound handoff takes precedence over the stage and chord which
- * accompanied it. If the next move has not been chosen, show its real
- * deadline instead of guessing another instrument. */
-static void amb_list_row(int y,const char *tag,unsigned k,const char *name,const char *right,int selected)
+/* The same route appears in GLO and over HOME. Only the position of
+ * overlapping marks is nudged. Moving the cursor never reflows the map. */
+/* The harmonic third and fifth shade the long-term timbre axis. A
+ * major answer can brighten a passage even as the mix gets darker. */
+static int compass_light(const compass_move_t *m)
 {
-    int x=65;
-    if(selected){
-        cv_bg=ASEL;cv_rect(8,y-6,224,21,cv_bg);
-        cv_rect(8,y-6,3,21,amb_primary_accent());
-    }
-    amb_text(14,y,tag,selected?AINK:ADIM,9);
-    if(k<4){
-        char layer[]="L1";layer[1]+=k;
-        amb_text(x,y,layer,amb_theme()?amb_accent_text(k):AINK,2);
-        x+=19;
-    }
-    int end=226-text_w(&AF_TONO_LABEL,right);
-    amb_text(end,y,right,selected && amb_theme()?amb_accent_text(1):ADIM,15);
-    int w=end-x-4;
-    if(text_w(&AF_TONO_LABEL,name)>w)
-        cv_text_in(x,y+1-AF_TONO_LABEL_CAP_Y,w,&AF_TONO_LABEL,name,AINK,cv_bg);
-    else amb_text(x,y,name,AINK,31);
-    cv_bg=ABG;
+    int pcs[4];amb_chord_tones(amb_pool(),amb.key,m->chord,pcs);
+    int third=(pcs[1]-pcs[0]+12)%12,fifth=(pcs[2]-pcs[0]+12)%12;
+    return 6*m->tone+(fifth==6?-28:third==3?-19:third==4?23:0);
 }
-static void amb_list_display(void)
+static const char *compass_name(const compass_move_t *m)
 {
-    char chord[16],text[32]="BAR ";
-    int draft=ambr.proposal!=255,queued=amb_turn_pending();
-    unsigned stage=travel.ready?reprise.stage:RP_HOME;
-    unsigned mask=travel.pending_layers,k=travel.list_layer-1u;
-    if(draft)k=ambr.proposal&3;
-    else if(queued && mask)for(k=0;k<4 && !(mask&(1u<<k));k++){}
-    fmt_int(text+4,ambr.step?1+(ambr.step-1)/16:1);
-    amb_chord_label(amb.chord,chord);
-    amb_text(14,55,text,ADIM,14);
-    amb_text(84,55,reprise_names[stage],ADIM,14);
-    amb_text(226-text_w(&AF_TONO_LABEL,chord),55,chord,AINK,12);
-    if(draft){
-        amb_list_row(83,"Current",k,amb_current_sound(amb.layer+k),"",0);
-        amb_list_row(109,"Proposed",k,amb_proposed_sound(list_pick.role,list_pick.patch),
-                     ambr.proposal>=4?"Earlier":"New",1);
-        return;
-    }
-    if(travel.list_layer && k==travel.list_layer-1u)
-        amb_list_row(76,"Before",k,amb_proposed_sound(travel.list_role,travel.list_patch),"",0);
-    else if(travel.has_prior){
-        amb_chord_label(travel.prior_chord,chord);
-        amb_list_row(76,"Before",4,reprise_names[travel.prior_stage],chord,0);
-    }else amb_list_row(76,"Rhythm",4,AMB_RHYTHMS[amb.policy.active[0]],"",0);
-    unsigned generated=0;
-    for(unsigned i=0;i<4;i++)generated+=!!amb.layer[i].generated;
-    amb_list_row(98,song.playing?"NOW":"Ready",k,k<4?amb_current_sound(amb.layer+k):
-        generated?AMB_PHRASES[amb.policy.active[1]]:"Written parts",
-        k<4?AMB_ROLE[amb.layer[k].role]:generated?AMB_INTERPLAY[amb.policy.active[2]]:"SEQ",1);
-    unsigned progress=0;
-    if(queued){
-        const char *what=reprise_names[reprise.next];
-        if(mask && k<4)what=reprise.back?amb_current_sound(&travel.origin[k]):
-            amb_proposed_sound(through_seats[k].from_role,through_seats[k].next);
-        amb_list_row(121,"Queued",mask?k:4,what,mask && amb_tail_any()?"After fade":"Next bar",0);
+    int light=compass_light(m);
+    if(m->stage==RP_RETURN)return "Familiar";
+    if(m->stage==RP_SPACE)return "Hushed";
+    if(m->stage==RP_LIFT)return light>0?"Radiant":"Restless";
+    if(m->stage==RP_ANSWER)return light>0?"Glowing":"Suspended";
+    if(m->stage==RP_CALL)return light<0?"Velvet":"Soft pulse";
+    return "Opening";
+}
+static const compass_move_t *compass_node(const compass_move_t *live,int pos)
+{
+    if(pos<4)return &compass_past(pos-4)->move;
+    return pos==4?live:&compass.ahead[pos-5];
+}
+static void compass_chord(const compass_move_t *m,int y)
+{
+    char b[16];amb_chord_label(m->chord,b);
+    amb_text(229-text_w(&AF_TONO_LABEL,b),y,b,ADIM,14);
+}
+static void compass_dot(int x,int y,int offset,int chosen)
+{
+    int dark=0x10c3;
+    if(chosen && offset){
+        for(int i=-6;i<=6;i++){
+            int w=6-(i<0?-i:i);
+            cv_rect(x-w,y+i,2*w+1,1,0xfc8a);
+        }
+        tono_disc(x,y,3,dark);tono_disc(x,y,1,0xffff);
+    }else if(!offset){
+        tono_disc(x,y,5,dark);tono_disc(x,y,4,0xffff);tono_disc(x,y,2,0xf56d);
+        cv_rect(x,y-2,1,5,0xffff);cv_rect(x-2,y,5,1,0xffff);
     }else{
-        const char *wait=amb_countdown(text,&progress);
-        char range[20];
-        unsigned lo=amb_walk_value(1),hi=amb_walk_value(2);
-        fmt_int(range,lo);
-        if(lo!=hi){char *end=range+str_len(range);*end='-';fmt_int(end+1,hi);}
-        str_cpy(range+str_len(range),amb_wait_unit(amb_walk_unit(),hi),9);
-        amb_list_row(121,"Pace",4,wait,range,0);
+        tono_disc(x,y,3,dark);tono_disc(x,y,2,offset>0?0xfef5:0xae7a);
+        if(offset>0)tono_disc(x,y,1,dark);
     }
-    cv_rect(13,138,214,3,ALINE);
-    if(progress)cv_rect(13,138,progress,3,amb_primary_accent());
+}
+static void amb_compass_draw(void)
+{
+    static const uint16_t sky[3][32]={
+        {0x1168,0x1968,0x1967,0x2167,0x2187,0x2187,0x2987,0x2987,0x3187,0x31a7,0x39a7,0x39a7,0x39a7,0x41a7,0x41c7,0x49c7,0x49c7,0x49c7,0x51e7,0x51e7,0x59e7,0x59e7,0x59e7,0x6207,0x6207,0x6a07,0x6a07,0x6a07,0x7227,0x7227,0x7a26,0x7a26},
+        {0x1926,0x1926,0x1926,0x1946,0x1946,0x2146,0x2146,0x2146,0x2146,0x2146,0x2946,0x2966,0x2966,0x2966,0x2966,0x3166,0x3166,0x3166,0x3186,0x3986,0x3986,0x3986,0x3986,0x3986,0x4186,0x41a6,0x41a6,0x41a6,0x41a6,0x49a6,0x49a6,0x49a6},
+        {0x10e5,0x10e5,0x10e5,0x10e5,0x1105,0x1905,0x1905,0x1905,0x1905,0x1905,0x1905,0x1905,0x2125,0x2125,0x2125,0x2125,0x2125,0x2125,0x2925,0x2925,0x2945,0x2945,0x2945,0x2945,0x2945,0x3145,0x3145,0x3145,0x3165,0x3165,0x3165,0x3965}
+    };
+    int sel=amb_compass_pick()?clamp(ambr.proposal,4-travel.past,8):4;
+    if(sel==4)compass_project();
+    compass_move_t live=compass_current();
+    const compass_move_t *m=compass_node(&live,sel);
+    char step[]={sel<4?'-':'+','0'+(sel<4?4-sel:sel-4),0};
+    const char *tag=sel==4?"NOW":step;
+    cv_bg=sel==4?0x9635:TONO_ORANGE;
+    tono_round(8,31,36,15,2,cv_bg);
+    amb_text(26-text_w(&AF_TONO_LABEL,tag)/2,34,tag,0x10c3,3);cv_bg=ABG;
+    cv_text(51,30,&AF_M,compass_name(m),AINK);compass_chord(m,35);
+    for(int i=0;i<32;i++){
+        cv_rect(8+i*7,51,7,40,sky[0][i]);cv_rect(8+i*7,91,7,18,sky[1][i]);
+        cv_rect(8+i*7,109,7,18,sky[2][i]);
+    }
+    for(int x=10;x<231;x+=5)cv_rect(x,88,1,1,0x9c4f);
+    for(int y=52;y<125;y+=4)cv_rect(120,y,1,1,0xac90);
+    for(int i=0;i<4;i++){
+        const char *label=((const char *const[]){"Dark & busy","Bright & busy","Dark & still","Bright & still"})[i];
+        cv_bg=sky[i&2][i&1?31:0];
+        amb_text(i&1?228-text_w(&AF_TONO_LABEL,label):12,i<2?54:114,label,0xffff,15);
+    }
+    cv_bg=ABG;
+    int lo=4-travel.past;
+    uint8_t px[9]={0},py[9]={0};
+    /* Anchor Now first. Give near neighbours precedence over remote ones. */
+    for(int t=0;t<9;t++){
+        int i=(t&1)?4+(t+1)/2:4-t/2;
+        if(i<lo)continue;
+        static const int8_t activity[]={0,9,-7,15,-15,-5};
+        m=compass_node(&live,i);
+        int x=120+compass_light(m),y=clamp(88-activity[m->stage]-2*m->energy,71,106);
+        /* Try nearby lanes on either side before moving farther away. */
+        px[i]=x;py[i]=y;
+        for(int n=0;n<60;n++){
+            int u=x+(n&2?1:-1)*((n+2)/4)*13;
+            if(u<16 || u>224 || (u<120)!=(x<120))continue;
+            int v=y;
+            if(n&1)v=y<88?(y<79?86:71):(y<97?106:90);
+            int j=lo;
+            while(j<9 && (j==i || through_abs(u-px[j])>11 || through_abs(v-py[j])>10))j++;
+            if(j==9){px[i]=u;py[i]=v;break;}
+        }
+    }
+    for(int i=lo+1;i<9;i++){
+        int a=px[i-1],b=py[i-1],dx=px[i]-a,dy=py[i]-b;
+        if(i<=4)cv_line(a,b,px[i],py[i],0x9dd9);
+        else{
+            int d=dx<0?-dx:dx,h=dy<0?-dy:dy;if(h>d)d=h;
+            for(int j=0;j<d;j+=4)cv_rect(a+dx*j/d,b+dy*j/d,2,1,0xfe72);
+        }
+    }
+    for(int i=lo;i<9;i++)compass_dot(px[i],py[i],i-4,i==sel);
+    amb_text(9,131,"Darker",ADIM,7);
+    amb_text(230-text_w(&AF_TONO_LABEL,"Brighter"),131,"Brighter",ADIM,9);
+    amb_text(90,131,"Now",AINK,3);tono_disc(84,135,2,AINK);
+    int c=TE_DARK?0xfe73:RGB(147,82,0);
+    amb_text(128,131,"Next",c,4);tono_disc(122,135,2,c);tono_disc(122,135,1,ABG);
+}
+static void amb_compass_detail(void)
+{
+    static const char *const action[]={"Opening mix","A voice leads","An answering phrase","More voices join","Let the notes breathe","A phrase returns"};
+    compass_move_t live=compass_current();
+    const compass_move_t *m=compass_node(&live,clamp(ambr.proposal,4-travel.past,8));
+    amb_text(10,7,"Playing",ADIM,8);amb_text(66,7,compass_name(&live),AINK,18);compass_chord(&live,7);
+    amb_text(10,28,"Jump to",TE_DARK?amb_accent_text(0):RGB(160,58,11),8);amb_text(66,28,action[m->stage],AINK,26);
 }

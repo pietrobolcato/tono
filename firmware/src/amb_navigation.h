@@ -68,6 +68,7 @@ static __attribute__((noinline)) void amb_footer(const amb_layer_t *l)
         if(ambr.reset_pending || ambr.overwrite){control=B_REC;verb=ambr.reset_pending?"Restore":"Replace";secondary=B_HOME;action="Cancel";}
         else{control=NC_SELECT;verb="Slot";secondary=B_REC;action=ambr.view==3 && amb_name_only?"Rename":"Save";cancel=1;}
     }else if(ambr.evolve_open && ambr.evolve_queued){control=B_HOME;verb="Cancel";}
+    else if(amb_compass_pick()){control=NC_SELECT;verb="Browse";secondary=B_REC;action="Jump";cancel=1;}
     else if(ambr.local_preset || ambr.piece_preview!=255 || ambr.proposal!=255 || ambr.evolve_open){
         cancel=1;control=ambr.local_preset || ambr.piece_preview!=255?NC_PRESETS:NC_ALGO;verb=ambr.evolve_open?"Choose":ambr.local_preset?"Pick":"Browse";secondary=B_REC;action=ambr.evolve_open?"Trigger":ambr.piece_preview!=255?"Recall":"Apply";
         if(ambr.evolve_open && ambr.evolve_role==255){secondary=B_HOME;action="Cancel";cancel=0;}
@@ -110,14 +111,14 @@ static __attribute__((noinline)) void amb_footer(const amb_layer_t *l)
         case 2:control=NC_PRESETS;verb="Browse";secondary=B_SAVE;action="Store";break;
         case 3:case 4:control=NC_SELECT;verb="Effect";break;
         case 5:control=NC_SELECT;verb="Theme";break;
-        case 6:control=B_EDIT;verb="Timing";secondary=NC_ALGO;action="Browse";break;
+        case 6:control=NC_SELECT;verb="Browse";secondary=B_EDIT;action="Timing";break;
         case 7:control=B_EDIT;verb="Exit";lit=1;page=timing_tab?"2/2":"1/2";break;
         }
     }
     if(page){counter[5]=page[0];counter[7]=page[2];secondary=NC_SELECT;action=counter;}
     const char *key=amb_nav_label(control),*second=secondary==NC_NONE?0:amb_nav_label(secondary);
     int knob=control>=NB,second_knob=secondary>=NB;
-    int paging=!uta_edit && !ambr.help && !ambr.evolve_open && (ambr.view<3) && control!=B_SCL;
+    int paging=!amb_compass_pick() && !uta_edit && !ambr.help && !ambr.evolve_open && (ambr.view<3) && control!=B_SCL;
     const char *page_action=ambr.view?"Page":"Ensemble";
     int cancel_width=cancel?amb_nav_width("HOME","Cancel",0):0;
     int page_width=paging?amb_nav_width("SEL",page_action,0):0;
@@ -205,7 +206,7 @@ static void amb_help_actions(int lower)
             amb_help_shortcut(58,"FX","Bypass or restore all FX",1,0);
             amb_help_shortcut(76,"SEQ","Open Ensemble meters",1,0);
             amb_help_shortcut(94,"ARP",ambr.zen?"Leave Zen":"Open Zen",1,0);
-            amb_help_shortcut(112,ambr.zen?"SEL":"ALGO",ambr.zen?"Switch Zen view":"Change the music",0,!ambr.zen);
+            amb_help_shortcut(112,ambr.zen?"SEL":"ALGO",ambr.zen?"Switch Zen view":"Browse Compass",0,!ambr.zen);
             amb_help_shortcut(130,"GLO","Toggle Auto Travel",1,0);
         }else if(ambr.help==4 && ambr.target){
             amb_help_shortcut(56,"OCT-","Toggle mute",1,0);

@@ -2,6 +2,76 @@
 #define AMB_MAIN unused_tono_main
 #include "amb_native_test.c"
 
+static void verify_route(void)
+{
+    for(unsigned i=0;i<AMB_PICKER_SONGS;i++){
+        unsigned scene=i<2?AMB_SCENE_GARDEN+i:i-2+AMB_SCENE_LAST_TRAM;
+        song.playing=0;amb_fixture_scene(scene);ambr.view=0;
+        assert(!travel.ready && !travel.past);
+        amb_landscape_start();amb_notices.travel=1;
+        /* No intervening live edits or Drift on this control clock.
+         * Four forecasts must agree with four successive decisions. */
+        compass_project();
+        for(int j=0;j<4;j++){
+            compass_move_t m=compass.ahead[j];
+            amb_landscape_turn(1);
+            assert(travel.harmony==m.tone && amb.chord==m.chord && reprise.stage==m.stage);
+        }
+        song.playing=1;
+        for(int j=0;j<16;j++){
+            int delta=(j&1)?-(1+j/2%4):(1+j/2%4);
+            compass_move_t live=compass_current();
+            amb_compass_browse(delta);
+            assert(amb_compass_pick() && ambr.proposal==4+delta);
+            compass_move_t m=*compass_node(&live,4+delta);
+            amb_compass_apply();assert(travel.jump==delta);
+            assert(amb.chord==live.chord && reprise.stage==live.stage);
+            amb_landscape_bar();
+            assert(travel.past==4 && !travel.jump && amb.chord==m.chord);
+            assert(travel.harmony==m.tone && reprise.stage==m.stage);
+            assert(compass_past(-1)->move.chord==live.chord && amb_valid(&amb));
+        }
+    }
+    song.playing=0;amb_fixture_scene(AMB_SCENE_GARDEN);ambr.view=0;
+    amb_landscape_start();amb_notices.travel=1;
+    compass_remember();
+    unsigned original=amb.layer[1].patch;
+    amb_replace_role(1,7,0);
+    assert(amb.layer[1].role==7);
+    amb_compass_browse(-1);amb_compass_apply();
+    assert(amb.layer[1].role==2 && amb.layer[1].patch==original);
+    /* Manual edits and locks outrank the historic instrumentation. */
+    amb_travel_rebase(1);
+    amb_compass_browse(-1);amb_compass_apply();
+    assert(amb.layer[1].role==2 && amb.layer[1].patch==original);
+    amb_replace_role(1,7,0);compass_remember();amb_replace_role(1,2,original);
+    amb.layer[3].reserved=0xa2;
+    amb_compass_browse(-1);amb_compass_apply();
+    assert(amb.layer[1].role==2 && amb.layer[1].patch==original);
+}
+
+static void verify_texture(void)
+{
+    song.playing=0;amb_fixture_scene(AMB_SCENE_GARDEN);ambr.view=0;
+    amb_landscape_start();journey.energy=0;
+    assert(!(amb_role_options(1)&32)); /* Only one other pitched line. */
+    amb_replace_role(3,7,0);
+    assert(amb_role_options(1)&32);
+    assert(!(amb_role_options(0)&32)); /* Sole bed. */
+    journey.energy=3;assert(!(amb_role_options(1)&32));
+    journey.energy=0;amb_controls.reply[3]=2;
+    assert(!(amb_role_options(1)&32)); /* Keep caller. */
+    amb_controls.reply[3]=0;
+    uint8_t role,patch;
+    assert(amb_role_proposal(1,5,&role,&patch) && role==5 && patch<12);
+    amb_replace_role(1,role,patch);
+    assert(amb_role_proposal(1,2,&role,&patch) && role!=5);
+    amb_travel_rebase(1);
+    amb.layer[3].reserved=0xad; /* Every other layer is locked. */
+    travel.chapter=7;amb_change_role();assert(amb.layer[1].role==5);
+    travel.chapter=8;amb_change_role();assert(amb.layer[1].role!=5);
+}
+
 int main(void)
 {
     memset(amb_nor,255,sizeof amb_nor);
@@ -15,27 +85,29 @@ int main(void)
     assert(amb_walk_value(1)==3 && amb_pace()==4);
     turn(EN_K1,-1);assert(amb_walk_value(1)==16 && amb_walk_value(2)==32);
     turn(EN_K1,1);
-    /* Browsing keeps the live score and its clock. Only REC stages a handoff. */
+    /* SELECT and ALGORITHM browse the same four real moves. Playback
+     * continues, and moving the cursor never rolls the live seed. */
     song.playing=1;amb_auto_tick();
     amb_piece_t initial=amb;
     uint32_t due=auto_walk.due;
-    turn(EN_ALGO,1);assert(ambr.proposal!=255 && amb_rec_action()==REC_CONFIRM);
-    turn(EN_ALGO,1);press(B_HOME);
+    turn(EN_SELECT,-1);assert(ambr.proposal==255);
+    turn(EN_SELECT,2);assert(ambr.proposal==6 && amb_rec_action()==REC_CONFIRM);
+    turn(EN_ALGO,9);assert(ambr.proposal==8);
+    unsigned change=amb_change();turn(EN_K2,-1);assert(amb_change()==change);
+    press(B_HOME);
     assert(ambr.page==6 && ambr.view==2 && ambr.proposal==255 && amb_rec_action()!=REC_CONFIRM);
     assert(!memcmp(&initial,&amb,sizeof amb) && auto_walk.due==due && !travel.chapter);
-    turn(EN_ALGO,1);
-    unsigned seat=ambr.proposal&3,patch=list_pick.patch;
+    turn(EN_SELECT,3);assert(ambr.proposal==7);
+    compass_move_t move=compass.ahead[2];
     press(B_REC);
-    assert(ambr.proposal==255 && amb_rec_action()!=REC_CONFIRM && amb_turn_pending());
-    assert(amb.layer[seat].patch==initial.layer[seat].patch);
-    amb_landscape_bar();assert(amb.layer[seat].patch==patch);
-    memset(ambr.handoff,0,sizeof ambr.handoff);memset(ambr.fade_slot,0,sizeof ambr.fade_slot);
-    turn(EN_ALGO,-1);assert(ambr.proposal!=255 && list_pick.patch==initial.layer[seat].patch);
-    press(B_REC);amb_landscape_bar();assert(amb.layer[seat].patch==initial.layer[seat].patch);
-    turn(EN_ALGO,1);assert(ambr.proposal!=255);
-    unsigned change=amb_change();turn(EN_K2,-1);assert(amb_change()==change);
-    amb.layer[ambr.proposal&3].generated=0;press(B_REC);
-    assert(ambr.proposal==255 && !travel.pending_layers);
+    assert(ambr.proposal==255 && amb_rec_action()!=REC_CONFIRM && travel.jump);
+    assert(!memcmp(&initial,&amb,sizeof amb));
+    amb_landscape_bar();
+    assert(amb.chord==move.chord && reprise.stage==move.stage && travel.wanted==move.tone);
+    assert(travel.chapter==3 && !travel.jump && travel.past==1);
+    turn(EN_SELECT,-4);assert(ambr.proposal==3);
+    press(B_REC);amb_landscape_bar();assert(amb.chord==initial.chord && reprise.stage==RP_HOME);
+    turn(EN_SELECT,1);turn(EN_SELECT,-1);assert(ambr.proposal==255);
     press(B_SCL);assert(ambr.page==0);
     turn(EN_ALGO,1);assert(ambr.proposal!=255);press(B_HOME);assert(ambr.proposal==255 && ambr.page==0);
     turn(EN_ALGO,1);unsigned proposed=ambr.proposal;press(B_REC);assert(ambr.chord_q==proposed);
@@ -63,27 +135,18 @@ int main(void)
     }
     press(B_EDIT);assert(ambr.page==6);press(B_HOME);
     song.playing=1;turn(EN_ALGO,1);
-    assert(travel.turn_layer && travel.pending_layers==(1u<<(travel.turn_layer-1)));
-    assert(amb_turn_pending());
-    unsigned k=travel.turn_layer-1;
-    unsigned next=through_seats[k].next,old=amb.layer[k].patch;
-    assert(next!=old);
-    amb_landscape_bar();
-    assert(amb.layer[k].patch==next && !amb_turn_pending());
-    memset(ambr.handoff,0,sizeof ambr.handoff);memset(ambr.fade_slot,0,sizeof ambr.fade_slot);
-    turn(EN_ALGO,-1);
-    assert(travel.turn_layer==k+1 && reprise.back && travel.origin[k].patch==old);
-    amb_landscape_bar();assert(amb.layer[k].patch==old);
-    song.playing=0;amb_fixture_scene(AMB_SCENE_SOLAR_OCHRE);
-    song.playing=1;turn(EN_ALGO,1);
-    assert(!travel.turn_layer && !travel.pending_layers && amb_turn_pending());
-    amb_walk_t saved=travel.walk;
-    amb_walk_t copy=saved;
-    unsigned chord=amb_travel_chord(&copy);
-    assert(chord!=travel.turn_chord && travel.turn_chord==amb.chord);
-    for(int i=0;i<8;i++)amb_turn_footer();
-    assert(!memcmp(&saved,&travel.walk,sizeof saved));
-    amb_landscape_bar();assert(!amb_turn_pending() && amb.chord==chord);
-    song.playing=0;turn(EN_ALGO,1);assert(!amb_turn_pending());
-    puts("Movement and Handoffs, help bindings, manual preview and sound return PASS");
+    assert(ambr.view==0 && ambr.proposal==5 && !travel.chapter && amb_rec_action()==REC_CONFIRM);
+    turn(EN_SELECT,1);assert(ambr.proposal==6 && ambr.target==0);
+    press(B_HOME);assert(ambr.proposal==255 && !ambr.view);
+    turn(EN_ALGO,1);move=compass.ahead[0];press(B_REC);
+    assert(travel.jump && amb.chord==initial.chord);amb_landscape_bar();
+    assert(amb.chord==move.chord && reprise.stage==move.stage);
+    song.playing=0;turn(EN_ALGO,-1);press(B_REC);assert(!travel.jump && amb.chord==initial.chord);
+    amb_fixture_scene(AMB_SCENE_SOLAR_OCHRE);ambr.view=0;assert(!travel.past);
+    amb_walk_clock(WALK_BARS,0);turn(EN_ALGO,4);move=compass.ahead[3];press(B_REC);
+    assert(amb.chord==move.chord && reprise.stage==move.stage && !amb_walk_value(0));
+    for(int i=0;i<4;i++)assert(!amb.layer[i].generated);
+    verify_route();verify_texture();
+    puts("Compass, bar jumps, navigation, protected written parts and timing PASS");
+    return 0;
 }

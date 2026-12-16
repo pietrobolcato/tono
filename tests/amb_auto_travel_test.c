@@ -45,9 +45,9 @@ int main(void)
     memcpy(amb_walk_config(),pref,sizeof pref); /* clock tests use one-second intervals */
     song.playing=1;uint32_t start=fm1_ms=0xffffff00u;amb_auto_tick();
     fm1_ms=start+999;amb_auto_tick();assert(!travel.wanted);
-    fm1_ms++;amb_auto_tick();assert(travel.wanted && !travel.indicator);
+    fm1_ms++;amb_auto_tick();assert(travel.wanted);amb_landscape_bar();
     press(B_HOME);fm1_ms=auto_walk.due;unsigned before=travel.chapter;
-    turn(EN_ALGO,1);assert(travel.chapter==before+1 && !auto_walk.armed);
+    turn(EN_ALGO,1);assert(travel.chapter==before+1 && auto_walk.armed); /* Due Auto move wins. */
     amb_landscape_bar();amb_auto_tick();assert((int32_t)(auto_walk.due-fm1_ms)>0);
     song.playing=0;fm1_ms+=4000;amb_auto_tick();assert(!auto_walk.armed && travel.chapter==before+1);
     amb_walk_adjust(0,-1);song.playing=1;ambr.step=1;amb_auto_tick();assert(auto_walk.due==16);
@@ -60,13 +60,15 @@ int main(void)
     }
     assert(intervals&(intervals-1));
     song.playing=0;amb_walk_config()[4]=0;
-    memset(&travel,0,sizeof travel);
+    memset(&travel,0,sizeof travel);amb_notices.travel=0; /* Manual move below. */
     amb.policy.active[0]=8;memset(amb.policy.pending,255,3);
     amb_landscape_turn(4);assert(amb.policy.active[0]==8);
     amb_controls.lanes[0]=4; /* Old Journey clock. */
     amb_controls.lanes[3]=1; /* Old Move tick clock. */
     amb_controls.walk[5]|=4|8;
-    /* The stored lane bytes must not schedule hidden changes. */
+    /* Isolate the legacy lane clocks. Wide can legitimately change
+     * rhythm on Journey decision 2, independently of those bytes. */
+    amb_journey_adjust(1,-3);assert(amb_change()==0);
     amb_walk_clock(WALK_MINUTES,0);
     assert(amb_walk_unit()==WALK_MINUTES && !amb_walk_value(0));
     amb_walk_adjust(0,1);

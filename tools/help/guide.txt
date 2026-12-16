@@ -1,7 +1,7 @@
 # Groups occupy consecutive entries. Each line is one card.
 [home]
-SELECT picks Master or layer. MASTER reaches 0 to 100%. Hold HOME to reposition it. Turn ALGO right for a new sound or left to bring one back. With no free part, watch for a chord change.
-MASTER sets this layer. Fully down then up gives 0 to 100%. Hold HOME to reposition it or use the second knob bank. HOME + REC stops or resumes the layer.
+SELECT picks Master or layer. MASTER reaches 0 to 100%. Hold HOME to reposition it. Turn ALGO to browse Compass. REC jumps. HOME cancels.
+MASTER sets this layer. ALGO browses Compass. Hold HOME and turn ALGO to evolve this layer. HOME + REC stops or resumes it.
 [ensemble]
 SELECT picks a layer. REC stops or resumes it. EDIT opens Reply Links. Knobs set gains. GEN and FX show one core's time for voices and layer inserts. Shared FX run once for all layers.
 [reply_links]
@@ -56,9 +56,9 @@ Interplay shows layer density. Orchestra follows playback. K2 changes phrasing o
 Turn SELECT for Dial, Studio Dark or Studio Light. Dial uses dark markings on a light face. Studio themes colour-code layers.
 Set the pace, depth of change and memory. K4 turns Auto on or off. EDIT opens timing.
 [memory_journey]
-ALGO browses sounds. Left looks back, right offers a new sound. EDIT opens Movement and Handoffs. K4 starts or pauses Auto.
-[set_list_pick]
-REC changes only this layer on the next bar or now when stopped. HOME cancels. Auto keeps playing as you browse.
+Tone runs left to right. Busy is up. SELECT browses four past moves in blue and four ahead in gold. REC jumps. EDIT opens Timing.
+[compass_pick]
+SELECT or ALGO moves the diamond. Auto waits while music plays. REC jumps next bar or now if stopped. HOME cancels.
 [masterfx]
 Set the shared room for all reverb sends. Size changes its space and damping softens its tail.
 Set the shared repeats. Time spaces the echoes and feedback determines how long they continue.
@@ -376,7 +376,7 @@ Blend across the join of a repeated sample.
 [stereo_movement]
 Move the recording across the stereo field.
 [chance_of_a_chord_change]
-Chance of an extra chord change. Zero leaves changes to Set List and your own playing. Garden varies the wait around the time shown.
+Chance of an extra chord change. Zero leaves changes to Journey and your own playing. Garden varies the wait around the time shown.
 [slow_filter_variation]
 Let the filter colour drift over time.
 [vary_generated_density]
@@ -492,9 +492,9 @@ Subtle moves colour and harmony. Gentle adds sounds. Wide and Endless can weave 
 [bounded_or_endless_travel]
 Pace sets both limits on Movement. Slow 16-32 bars, Steady 8-16, Moving 4-8, Fast 2-4. EDIT sets a custom range. Turning Pace replaces it.
 [sound_replacement_time]
-Subtle moves harmony and colour. Gentle adds occasional sounds. Wide adds phrases and roles. Endless changes sounds more often.
+Subtle moves harmony and colour. Gentle adds occasional sounds. Wide adds phrases and roles like Texture. Endless changes sounds more often.
 [release_or_crossfade]
-Higher values favour earlier phrases or sounds. At zero only a left turn of ALGO can bring back a sound.
+Higher values favour earlier phrases or sounds. Zero skips automatic returns. You can still jump back in Compass.
 [move_while_playing]
 Off pauses Auto. On starts a fresh wait. Playback and manual changes continue.
 [travel_memory]

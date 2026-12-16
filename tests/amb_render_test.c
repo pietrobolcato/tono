@@ -563,7 +563,7 @@ int main(int argc,char **argv)
         reprise.next=reprise.stage;auto_walk.armed=1;
         auto_walk.started=ambr.step;auto_walk.due=ambr.step+512*16;
         ar_frame("set_list_range",dir,0);
-        amb_list_browse(1);assert(ambr.proposal!=255);
+        amb_compass_browse(1);assert(ambr.proposal!=255);
         ar_frame("set_list_proposal",dir,0);
         amb_rec();ar_frame("set_list_queued",dir,0);
         amb_landscape_bar();ar_frame("set_list_result",dir,0);
