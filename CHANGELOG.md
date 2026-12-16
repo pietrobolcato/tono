@@ -4,6 +4,7 @@ Select a version for its full notes and playing instructions. [Download a releas
 
 | Version | Highlights |
 | --- | --- |
+| [1.0-opt](docs/tono/releases/v1.0-opt.md) | One evolving Journey, Compass navigation, Counterpoint, Auto FX and the Afterglow score |
 | [0.99.9-opt](docs/tono/releases/v0.99.9-opt.md) | MASTER reaches the full range after recall and keeps live level changes through transitions |
 | [0.99.8-opt](docs/tono/releases/v0.99.8-opt.md) | Forgotten Memory, longer replies, the Solar and Dream banks, and 32 named song slots |
 | [0.99.5-opt](docs/tono/releases/v0.99.5-opt.md) | Throughline, Orchestra and Reply Links |
