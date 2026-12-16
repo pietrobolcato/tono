@@ -53,20 +53,20 @@ Find us on [Infinite Traces on YouTube](https://www.youtube.com/channel/UCEyWb6U
 
 1. Open the browser player, click **Start**, then **PLAY**. The first arrangement is *Garden*.
 2. On **HOME**, turn **SELECT** to choose a layer. Turn **MASTER** to fade that layer in or out. Try leaving the pad ringing while you bring the bass back.
-3. On the main screen, turn **ALGORITHM** to browse Compass. Press **REC** to jump or **HOME** to cancel. To evolve just the selected layer, hold **HOME** while turning **ALGORITHM**. Press **HOME + EDIT** for help with the current screen.
+3. On the main screen, turn **ALGORITHM** to browse Compass. Press **REC** to jump or **HOME** to cancel. Hold **HOME** and turn **ALGORITHM** with Master selected to aim anywhere on Compass. K1 sets colour, K2 sets activity and REC confirms. With a layer selected, the same shortcut evolves just that layer. Press **HOME + EDIT** for help with the current screen.
 
-Explore the factory arrangements, Generate presets, A22 sound bank and sampled textures. In **GLO**, choose Studio Dark, Studio Light or Dial. The Contour and Train Ride displays respond to the music. [Controls](ambplus/CONTROLS.md) · [Help screens](docs/tono/HELP.md)
+Explore the factory arrangements, Generate presets, A22 sound bank and sampled textures. In **GLO**, choose Studio Dark, Studio Light or Dial. Press **HOME + ARP** for Zen. Use **SEL** to cycle through Train Ride, Contour, Compass and Afterglow. [Controls](ambplus/CONTROLS.md) · [Help screens](docs/tono/HELP.md)
 
 ## Install on an FM-1
 
-Tono targets the **M-VAVE FM-1**. Release **v1.0-opt** recognises two flash chips for saving songs and settings. Check the flash ID reported by FM-SWITCH before writing.
+Tono targets the **M-VAVE FM-1**. Release **v1.1-opt** recognises two flash chips for saving songs and settings. Check the flash ID reported by FM-SWITCH before writing.
 
 | Flash chip | JEDEC ID |
 | --- | --- |
 | Puya P25Q80 | `0x856014` |
 | UCUN UC25HQ80 | `0xB36014` |
 
-1. Download the versioned **.fwsc** and **SHA256SUMS** from the same release. On macOS, run `shasum -a 256 tono-1.0-opt.fwsc` and compare the result with the entry for that file. [Release files and evidence](https://github.com/pietrobolcato/tono/releases/latest)
+1. Download the versioned **.fwsc** and **SHA256SUMS** from the same release. On macOS, run `shasum -a 256 tono-1.1-opt.fwsc` and compare the result with the entry for that file. [Release files and evidence](https://github.com/pietrobolcato/tono/releases/latest)
 2. In **FM-SWITCH**, make a whole-flash backup, keep a separate copy and export recordings you want to keep. Check your recovery route first. A stock M-VAVE bootloader can require a **USB_KEY** if the application fails to start. [FM-SWITCH](https://fm-1.drewr.dev/fm-switch/) · [Install and recover](docs/tono/INSTALL.md)
 3. Import the **.fwsc**. To keep songs and settings, leave **Start the new firmware fresh** unchecked. Confirm product **FM-1_967** and application writes within **0x04000–0x92FFF**. Stop if the product, flash ID or write range differs from the values above.
 4. Keep power and USB connected until verification finishes. After restart, check the version on the startup screen, play at low volume and recall a saved song.
