@@ -133,7 +133,7 @@ int main(void)
     check_defaults(&amb_factory_controls);
     /* New songs retain their own gains when a physical pot is first sampled. */
     unsigned factory_master=amb.master;
-    amb_master(117,1);assert(amb.master==factory_master);
+    amb_master(117,1);assert(amb.master==factory_master && amb_live_master()==104);
     ambr.view=0;amb_target(0);
     int echo=amb.global[G_DMIX];
     assert(!amb_controls.thinning);
@@ -149,7 +149,7 @@ int main(void)
     for(unsigned step=0;step<1024;step++)assert(!amb_keep_onset(0,step));
     amb_knob(1,25);
     set_travel(1);
-    amb_target(0);amb_master(225,0);assert(amb.master==factory_master+(108*(1023-factory_master)+445)/890);
+    amb_target(0);amb_master(225,0);assert(amb.master==104+(108*(1023-104)+445)/890);
     ambr.view=0;amb_target(1);
     unsigned layer_level=amb.layer[0].level;
     amb_master(141,0);assert(amb.layer[0].level<layer_level);

@@ -51,6 +51,8 @@ Find us on [Infinite Traces on YouTube](https://www.youtube.com/channel/UCEyWb6U
 
 ## Play your first piece
 
+**FM-1 headphone volume** — Start with **MASTER** turned fully left. On **HOME**, turn **SELECT** until **MASTER** is highlighted, then raise **MASTER** slowly. With a layer selected the knob changes that layer alone.
+
 1. Open the browser player, click **Start**, then **PLAY**. The first arrangement is *Garden*.
 2. On **HOME**, turn **SELECT** to choose a layer. Turn **MASTER** to fade that layer in or out. Try leaving the pad ringing while you bring the bass back.
 3. On the main screen, turn **ALGORITHM** to browse Compass. Press **REC** to jump or **HOME** to cancel. Hold **HOME** and turn **ALGORITHM** with Master selected to aim anywhere on Compass. K1 sets colour, K2 sets activity and REC confirms. With a layer selected, the same shortcut evolves just that layer. Press **HOME + EDIT** for help with the current screen.

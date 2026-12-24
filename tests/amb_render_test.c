@@ -125,11 +125,12 @@ static void ar_frame(const char *name,const char *dir,int save)
     if(!strcmp(name,"home_footer")){
         int target=-1,ensemble=-2,help=-3;
         for(unsigned i=0;i<ar_n;i++){
-            if(!strcmp(ar_boxes[i].s,"Target"))target=ar_boxes[i].y0;
+            if(!strcmp(ar_boxes[i].s,"Mix/layer"))target=ar_boxes[i].y0;
             if(!strcmp(ar_boxes[i].s,"Ensemble"))ensemble=ar_boxes[i].y0;
             if(!strcmp(ar_boxes[i].s,"Help"))help=ar_boxes[i].y0;
         }
-        assert(target==ensemble && help>ensemble);
+        /* The slash extends one pixel above the capital letters. */
+        assert(target>=0 && target+1==ensemble && help>ensemble);
     }
     if(ambr.evolve_open || ambr.proposal!=255 || ambr.local_preset || ambr.reset_pending || ambr.piece_preview!=255){
         for(unsigned i=0;i<ar_n;i++)assert(strcmp(ar_boxes[i].s,"WARMTH") && strcmp(ar_boxes[i].s,"DENSITY") && strcmp(ar_boxes[i].s,"SUSTAIN"));

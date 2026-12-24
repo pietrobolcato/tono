@@ -14,6 +14,9 @@ static double eq_energy(unsigned band,unsigned hz,int boost)
 static void check_eq_display(void)
 {
     acid_bloom_state=CUE_OFF;
+    /* Synthetic stereo below is already at the output of the master stage. */
+    unsigned saved_gain=song.master_q12;
+    song.master_q12=MASTER_FULL;
     memset(amb.eq,0,sizeof amb.eq);
     static const unsigned frequency[]={80,800,8000};
     int32_t stereo[2*CTL],original[2*CTL];
@@ -32,6 +35,10 @@ static void check_eq_display(void)
         bands[band]=amb_eq_gain(18,0)/16;assert(amb_eq_response_scaled((unsigned[]){0,16,31}[band],bands)<76);
     }
     amb_scope_target=0;
+    song.master_q12=0;
+    amb_output(stereo,CTL);
+    for(unsigned i=0;i<2*CTL;i++)assert(stereo[i]==0);
+    song.master_q12=saved_gain;
     puts("EQ spectrum: low/mid/high tones, opposite stereo polarity, separate targets and untouched audio PASS");
 }
 

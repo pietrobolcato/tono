@@ -32,7 +32,8 @@ int main(void)
     amb_master(0,0);amb_master(1023,0);
     assert(amb.layer[3].level==127 && amb.master==master && ambr.target==0);
     ambr.view=0;amb_master(1023,0);assert(amb.master==master);
-    amb_master(923,0);assert(amb.master==(907*master+495)/991 && amb.layer[3].level==127);
+    assert(amb_live_master()==154);
+    amb_master(923,0);assert(amb.master==(907*154+495)/991 && amb.layer[3].level==127);
     /* A captured impulse is re-emitted through the windowed grain heads. */
     memset(&amb_grain[0],0,sizeof amb_grain[0]);amb_grain_controls[0][0]=100;
     amb_grain_controls[0][1]=58;amb_grain_controls[0][2]=7;amb_grain_controls[0][3]=40;
@@ -91,7 +92,9 @@ int main(void)
     amb_render(FS*2);
     /* A playing recall with a different master level should follow the
      * fade until a real pot move, which takes immediate precedence. */
-    ambr.view=0;amb_target(0);amb.master=900;amb_master(512,1);
+    ambr.view=0;amb_target(0);amb_master(0,1);amb_master(1023,0);
+    amb_master(888,0);assert(amb.master==900);
+    btn_down(B_HOME);amb_master(512,0);btn_up(B_HOME);
     trk_note_on(&trk[0],60,90);amb_render(FS/4);
     song.playing=1;next.master=400;amb_install(&next);amb_render(FS/2);
     assert(amb.master==400 && amb_live_master()>600 && amb_live_master()<700);

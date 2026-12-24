@@ -125,12 +125,14 @@ int AMB_MAIN(int argc,char **argv)
         for(int high=0;high<2;high++){
             int start=high?1003:20; /* four counts inside the usable travel */
             int saved=high?limit/5:limit*4/5;
+            if(!target && high)saved=154;
             if(target)amb.layer[0].level=saved;else amb.master=saved;
             amb_master(start,1);
             amb_master(high?1023:0,0);
             int level=target?amb.layer[0].level:amb.master;
             int change=high?level-saved:saved-level;
-            assert(change>0 && change<=(8*limit+511)/1023);
+            if(!target && !high)assert(level==0);
+            else assert(change>0 && change<=(8*limit+511)/1023);
             for(int bounce=0;bounce<32;bounce++){
                 amb_master(start,0);amb_master(high?1023:0,0);
             }

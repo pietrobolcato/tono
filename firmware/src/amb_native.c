@@ -179,7 +179,7 @@ static struct {
     int32_t master_smooth;
     uint16_t master_raw, gain_origin, pot_origin, last_gain;
     uint8_t gain_target, master_clutch;
-    uint16_t master_steps;
+    uint16_t master_steps, master_limit; /* session only, never read from a song */
     uint32_t control_until, control_activity;
     char notice[38];
 } ambr;
@@ -1070,6 +1070,16 @@ static void amb_stage_take(void)
     take_banks[take_active^1]=amb_pending_song.legacy.take;
     RING_PUBLISH();
 }
+/* The song owns its mix. Only an explicit whole-mix turn can raise the
+ * listening limit. Apply it before smoothing, including on outgoing tails. */
+static unsigned amb_capped_master(unsigned gain)
+{
+    return gain>ambr.master_limit?ambr.master_limit:gain;
+}
+static unsigned amb_master_goal(void)
+{
+    return amb_capped_master(ambr.piece_transition?ambr.piece_master:amb.master);
+}
 static void amb_install(const amb_piece_t *p)
 {
     const amb_song_controls_t *incoming=amb_recall_controls();
@@ -1086,7 +1096,7 @@ static void amb_install(const amb_piece_t *p)
     /* Crossfade the sounding level too. The saved target stays intact,
      * and a live MASTER turn takes over at the current audible level. */
     ambr.master_steps=!arrived && song.playing && amb_tail_any() && amb_crossfade() &&
-        (ambr.master_steps || amb.master!=p->master)?amb_fade_ticks(amb.release_ms):0;
+        (ambr.master_steps || amb_master_goal()!=amb_capped_master(p->master))?amb_fade_ticks(amb.release_ms):0;
     if(!arrived && amb_tail_any() && !amb_crossfade()){
         if(!ambr.piece_transition){ambr.piece_master=amb.master;memcpy(ambr.piece_eq,amb.eq,4);amb_piece_isolator=amb_controls.eq_isolator&16;}
         ambr.piece_transition=1;
@@ -1273,7 +1283,11 @@ static void amb_init(void)
     usb_duplex_switch(1);
 #endif
     amb_sample_seek_init();tono_init_tables();rain_init();
-    memset(&ambr,0,sizeof ambr);ambr.master_raw=1024;amb_factory(AMB_SCENE_GARDEN);amb_scan_slots();
+    memset(&ambr,0,sizeof ambr);ambr.master_raw=1024;
+    /* Software-only renders have no pot. The panel sets the listening
+     * limit in master_boot before the first audio interrupt. */
+    ambr.master_limit=1023;
+    amb_factory(AMB_SCENE_GARDEN);amb_scan_slots();
     ambr.dirty=1; kb_mask=0;perf_mask=0;song.grid=2;
 }
 static void amb_release(unsigned k)
@@ -1636,7 +1650,7 @@ static __attribute__((noinline)) void amb_prepare(void)
             amb_apply_param_route(k,l,t,other->dest,&amb_last_second[k]);
         if(journey_fx.layer[k].active)journey_expression_apply(k,t);
     }
-    desired=ambr.panic?0:(ambr.piece_transition?ambr.piece_master:amb.master)*256;
+    desired=ambr.panic?0:amb_master_goal()*256;
     if(ambr.panic || !song.playing)ambr.master_steps=0;
     if(ambr.master_steps)ambr.master_smooth+=(desired-ambr.master_smooth)/ambr.master_steps--;
     else ambr.master_smooth+=(desired-ambr.master_smooth)/32;
@@ -2356,7 +2370,7 @@ static __attribute__((noinline)) void amb_control_activity(uint32_t mask)
 static unsigned amb_live_master(void)
 {
     if(ambr.master_steps)return ambr.master_smooth/256;
-    return ambr.piece_transition?ambr.piece_master:amb.master;
+    return amb_master_goal();
 }
 static void amb_master(int32_t raw,int boot)
 {
@@ -2364,11 +2378,20 @@ static void amb_master(int32_t raw,int boot)
      * Keep the rest of the travel linear and ignore chatter inside each end. */
     enum { TRIM=16, TRAVEL=1023-2*TRIM };
     unsigned target=ambr.view==1?ambr.edit_layer+1:ambr.target;
-    if(raw<0 || raw>1023)return;
-    raw=clamp(raw-TRIM,0,TRAVEL);
+    int valid=raw>=0 && raw<=1023;
+    if(!valid && !boot)return;
+    raw=valid?clamp(raw-TRIM,0,TRAVEL):0;
     if(boot || ambr.master_raw>1023){
-        ambr.master_raw=(uint16_t)raw;ambr.gain_target=255;
-        if(boot)ambr.master_smooth=(int32_t)amb.master*256;
+        ambr.master_raw=valid?(uint16_t)raw:1024;ambr.gain_target=255;
+        if(boot){
+            /* Respect a low pot, cap a high one at 15%. If the ADC failed,
+             * the first valid sample only anchors the knob at silence. */
+            ambr.master_limit=clamp((raw*1023+TRAVEL/2)/TRAVEL,0,154);
+            ambr.master_steps=0;
+            unsigned gain=amb_master_goal();
+            ambr.master_smooth=gain*256;
+            song.master_q12=master_of_pot(gain);
+        }
         return;
     }
     // Only act on physical motion. Changing target or loading a song is silent.
@@ -2398,6 +2421,9 @@ static void amb_master(int32_t raw,int boot)
     int cap=(distance*2*limit+TRAVEL/2)/TRAVEL;
     if(change>cap)change=cap;
     int level=down?from-change:from+change;
+    /* Even with just a few counts left after editing a layer, the mix
+     * must reach silence. Keep the slew cap for every upward movement. */
+    if(!target && !raw)level=0;
     /* Always start a new sweep at a stop. Keeping the old reference
      * after reaching silence made a high starting position a ceiling. */
     if(!raw || raw==TRAVEL || !room){
@@ -2411,7 +2437,7 @@ static void amb_master(int32_t raw,int boot)
         uint32_t flags=irq_save();
 #endif
         ambr.master_steps=0;
-        amb.master=(uint16_t)level;
+        ambr.master_limit=amb.master=(uint16_t)level;
         if(ambr.piece_transition)ambr.piece_master=(uint16_t)level;
         if(amb_pending_ready){
             amb_pending.master=(uint16_t)level;
@@ -2485,6 +2511,9 @@ static __attribute__((noinline)) void amb_output(int32_t *out,uint32_t n)
         else for(unsigned i=0;i<2*n;i++)out[i]=out[i]*7/10;
     }
     if(amb_monitor_active)amb_monitor_output(out,n);
+    /* The DC blocker and EQ can still ring after the gain reaches zero.
+     * USB FIXED has its own DAC mute after the independent recording tap. */
+    if(!song.master_q12 && !fx_usb_fixed)memset(out,0,2*n*sizeof *out);
     if(amb_scope_target==AMB_SCOPE_MASTER && amb_scope_fill<AMB_SCOPE_N)amb_scope_sound(out,n*2);
 }
 /* Three broad bands per layer before dry mix and shared sends. Flat EQ is

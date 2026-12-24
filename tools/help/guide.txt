@@ -1,7 +1,7 @@
 # Groups occupy consecutive entries. Each line is one card.
 [home]
-SELECT picks Master or layer. MASTER reaches 0 to 100%. Hold HOME to reposition it. Turn ALGO to browse Compass. REC jumps. HOME cancels. On Master hold HOME and turn ALGO to Explore.
-MASTER sets this layer. ALGO browses Compass. Hold HOME and turn ALGO to evolve this layer. HOME + REC stops or resumes it.
+MASTER sets mix volume. Starts at 15% or less. Recall respects your limit. Hold HOME to reposition. ALGO browses Compass. REC jumps. HOME + ALGO opens Explore.
+MASTER sets this layer only. For mix volume turn SELECT to Master. ALGO browses Compass. HOME + ALGO evolves this layer. HOME + REC stops or resumes it.
 [ensemble]
 SELECT picks a layer. REC stops or resumes it. EDIT opens Reply Links. Knobs set gains. GEN and FX show one core's time for voices and layer inserts. Shared FX run once for all layers.
 [reply_links]

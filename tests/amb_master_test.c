@@ -3,6 +3,28 @@
 #define AMB_MAIN unused_amb_main
 #include "amb_native_test.c"
 
+/* Feed the physical startup reader the discarded conversion, timeouts,
+ * an out-of-range reading and the first valid reading after a timeout. */
+enum { FM1_ADC_MASTER=4 };
+static const int32_t readings[]={1023,-1,1024,64, 1023,-1,-1,-1,1023};
+static unsigned read_index;
+static int32_t fm1_adc_read(uint32_t channel)
+{
+    assert(channel==FM1_ADC_MASTER && read_index<sizeof readings/sizeof *readings);
+    return readings[read_index++];
+}
+#include "../firmware/src/master.c"
+
+static void check_panel_boot(void)
+{
+    master_boot();
+    assert(read_index==4 && amb_live_master()==50 && song.master_q12==master_of_pot(50));
+    master_boot();
+    assert(read_index==8 && !amb_live_master() && !song.master_q12);
+    master_poll();amb_prepare();
+    assert(read_index==9 && !amb_live_master() && !song.master_q12);
+}
+
 static int level(unsigned target)
 {
     return target?amb.layer[target-1].level:amb.master;
@@ -15,11 +37,62 @@ static void sweep(unsigned target,int from,int to)
         amb_master(p,0);
         int now=level(target);
         assert((now-prev)*dir>=0);
-        /* A four-count accepted move is at most twice normal speed. */
-        assert(abs(now-prev)<=(target?2:9));
+        /* Only a deliberate mix mute at the lower stop bypasses the cap. */
+        if(!target && p<=16 && dir<0 && now!=prev)assert(!now);
+        else assert(abs(now-prev)<=(target?2:9));
         prev=now;
     }
     amb_master(to,0);
+}
+
+/* Check the first block as well as steady state. A song's saved mix is
+ * not permission to raise the listening level, including at the splash. */
+static void check_listening_volume(void)
+{
+    unsigned stored=amb.master;
+    for(int raw=0;raw<=1023;raw++){
+        song.master_q12=2048;
+        amb_master(raw,1);
+        unsigned live=amb_live_master();
+        assert(amb.master==stored && live<=154);
+        if(raw<=16)assert(live==0);
+        if(raw>=512)assert(live==154);
+        assert(song.master_q12==master_of_pot(live));
+        amb_prepare();assert(song.master_q12==master_of_pot(live));
+    }
+    amb_master(-1,1);assert(!song.master_q12);
+    amb_master(1018,0);amb_prepare();assert(!song.master_q12 && !amb_live_master());
+    amb_master(0,1);
+    for(unsigned k=0;k<AMB_SCENE_COUNT;k++){
+        amb_fixture_scene(k);amb_prepare();
+        assert(!amb_live_master() && !song.master_q12);
+    }
+    amb_fixture_scene(AMB_SCENE_GARDEN);
+    ambr.slot=0;ambr.overwrite=0;amb_save();assert(amb_occupied(0));
+    amb_master(120,0);unsigned quiet=amb_live_master();
+    assert(quiet>90 && quiet<120);
+    amb_target(1);amb_master(1023,0);amb_target(0);
+    assert(amb_live_master()==quiet && amb.layer[0].level==127);
+    assert(amb_recall(0) && amb.master==stored && amb_live_master()==quiet);
+    amb_render(FS/2);assert(song.master_q12==master_of_pot(quiet));
+    amb_master(0,0);amb_render(FS/2);
+    assert(!song.master_q12);
+    for(unsigned mode=0;mode<3;mode++){
+        song.playing=1;recall_layers=mode;recall_length=0;
+        assert(amb_recall(0));amb_recall_downbeat();
+        for(unsigned n=0;n<64;n++){
+            if(n && !(n%16) && amb_pending_ready)amb_recall_downbeat();
+            if(recall_bar)amb_recall_mix(n);
+            amb_prepare();assert(!song.master_q12 && !amb_live_master());
+        }
+        if(amb_pending_ready)amb_recall_downbeat();
+        assert(!amb_pending_ready && amb.master==stored && !amb_live_master());
+        song.playing=0;
+    }
+    amb_master(1023,0);assert(amb_live_master()==1023);
+    amb_target(1);amb_master(21,0);amb_target(0);
+    amb_master(0,0);assert(!amb_live_master());
+    puts("MASTER cold start, ADC failure, all factory songs, layer isolation and user recalls PASS");
 }
 
 static void check_travel(void)
@@ -31,8 +104,12 @@ static void check_travel(void)
         int max=target?127:1023;
         for(int start=0;start<=1023;start++)for(int high=0;high<2;high++){
             int end=high?1011:12,other=1023-end,saved=(start*37+53)%(max+1);
+            /* Exercise arbitrary saved gains after opening the listening limit.
+             * Reposition with HOME, independently of the startup cap. */
+            amb_target(0);amb_master(0,1);amb_master(1023,0);
+            btn_down(B_HOME);amb_master(start,0);btn_up(B_HOME);
+            amb_target(target);
             if(target)amb.layer[target-1].level=saved;else amb.master=saved;
-            amb_master(start,1);
             amb_master(-1,0);amb_master(1024,0);amb_master(start,0);
             assert(level(target)==saved);
             sweep(target,start,end);
@@ -56,8 +133,10 @@ static void check_travel(void)
 static void check_pickup(void)
 {
     ambr.view=0;amb_target(0);song.playing=0;
+    amb_master(0,1);amb_master(1023,0);
+    btn_down(B_HOME);amb_master(512,0);btn_up(B_HOME);
     amb_factory(AMB_SCENE_LAST_TRAM);
-    amb_master(512,1);amb_master(650,0);amb_master(512,0);
+    amb_master(650,0);amb_master(512,0);
     assert(amb.master==760 && ambr.gain_target==0);
     amb_factory(AMB_SCENE_LAST_TRAM);
     assert(amb.master==760 && ambr.gain_target==255);
@@ -106,6 +185,9 @@ static void check_during_recall(void)
 int main(void)
 {
     memset(amb_nor,255,sizeof amb_nor);ui_power_on();amb_init();
+    check_panel_boot();
+    check_listening_volume();
+    memset(amb_nor,255,sizeof amb_nor);amb_init();
     ambr.view=0;amb_target(0);amb_master(900,1);amb_master(1021,0);
     amb_factory(AMB_SCENE_LAST_TRAM);assert(amb.master==760);
     amb_master(1021,0);assert(amb.master==760);
