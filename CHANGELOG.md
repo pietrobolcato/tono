@@ -4,6 +4,7 @@ Select a version for its full notes and playing instructions. [Download a releas
 
 | Version | Highlights |
 | --- | --- |
+| [1.1.1-opt](docs/tono/releases/v1.1.1-opt.md) | Quieter startup and a MASTER setting that survives song changes, including mute |
 | [1.1-opt](docs/tono/releases/v1.1-opt.md) | Explore anywhere on Compass, longer rises and releases in Endless, a Zen star map and a performance timer |
 | [1.0-opt](docs/tono/releases/v1.0-opt.md) | One evolving Journey, Compass navigation, Counterpoint, Auto FX and the Afterglow score |
 | [0.99.9-opt](docs/tono/releases/v0.99.9-opt.md) | MASTER reaches the full range after recall and keeps live level changes through transitions |
