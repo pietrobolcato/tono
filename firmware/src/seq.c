@@ -2320,6 +2320,9 @@ static void events_block(uint32_t n)
 {
     uint32_t i, pr, fo, seq_n = n;
     uint32_t clock_mode = (uint32_t)song.g[G_CLOCK];
+#ifdef SYM_DEVICE
+    if(syncAdvance>=0||sy_r!=sy_w)sy_process();
+#endif
 #if AMBPLUS
     amb_control_tick();
 #endif
