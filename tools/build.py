@@ -216,6 +216,11 @@ if os.environ.get("AMBPLUS") == "1":
                "voice_amp", "softclip", "amb_layer_process",
                "pris_synthesize", "master_out", "amb_routed")
 
+# Keep tiny frequently shared helpers out of the flash cache during a duet.
+if os.environ.get("SYM_LINK") == "1" and os.environ.get("AMBPLUS") == "1":
+    HOT_FNS += ("dc_cell", "sym_colour", "sym_pitch",
+                "mc_split", "amb_master_eq_output")
+
 
 def hot_sections(ir):
     """HOT_FNS' definitions in the optimised IR given section ".hot_text.<name>"; (the IR, how many found)"""

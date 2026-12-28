@@ -372,3 +372,14 @@ A rest can close a phrase early. Beat comes in on a beat and leaves one extra be
 On GLO → GENERATE turn K3 to Orchestra. Until playback starts, the score shows an example under the PLAY prompt. During playback a new selection starts on the next four-bar boundary. Follow the white line across the four rows. In the first eight bars, solo calls and answers take four bars, quicker duets take three and a shared chord closes the phrase. The lead then rotates. The switch to duets can move a bar earlier or later. The players can pick up a tune from a written part, while drones sustain through the exchanges.
 
 Orchestra needs two free Auto melody parts. Drums, manual, arpeggiated, texture and sample parts keep their own music. A Reply Link takes priority on its receiver. During an exchange Tono can bring a quiet Auto soloist forward or soften a loud one. These temporary moves leave the saved gains and stereo positions intact.
+
+## Symbiosis on two FM-1s
+
+Tono 1.2-opt and Bono 0.5-opt can follow a shared pulse from the separate experimental Symbiosis Mac app. Each instrument still plays its own song. The app can guide harmony, shape the balance between parts and offer a phrase from one instrument to the other. Locked parts keep their sound. The bridge is optional and this package does not include it.
+
+1. Choose a song on each FM-1. Stop both transports and use internal clock. Connect both instruments to the Mac over USB.
+2. Monitor their stereo outputs separately at a low level. You can use two stereo tracks in a DAW. The USB link controls the players and leaves audio routing to your usual setup.
+3. In Symbiosis choose **USB • two FM-1s**. Leave **EP-136 calibrated** unchecked for a mixer-free rehearsal. Choose **Link & play** and adjust tempo on the Mac.
+4. Use **Detach** to return to local playback or **End set** to request a stop on both instruments. If the connection drops, the instruments continue locally. Check both levels and transports before reconnecting.
+
+On the FM-1, open **GLO → Harmony → HOME + EDIT**. Turn SELECT to the Tempo card for the transport reminder. Standalone playback needs no app. The firmware keeps USB MIDI and stereo USB audio at 44.1 and 48 kHz. The development serial console is disabled to leave room for the link. The supplied desktop emulator starts with host MIDI disabled.

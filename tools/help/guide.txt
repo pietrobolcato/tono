@@ -51,7 +51,7 @@ Turn SELECT through the layer FX to EQ. The fill shows what you hear and the lin
 Press FX in GLO, then turn SELECT to EQ. Shape the whole mix here. Each layer has the same controls in its FX list.
 [global]
 SELECT spaces extra chord changes. K1 sets their chance. ALGO proposes a chord. K2 to K4 add small changes in tone, density and space.
-Set the root, available notes and tempo for generated parts. Changing scale replaces the note pool.
+Set root, scale and tempo. For a duet with Bono, stop both instruments. Choose Link & play in Symbiosis on the Mac.
 Interplay shows layer density. Orchestra follows playback. K2 changes phrasing on Auto parts. PRESETS offers six setups and four user slots. Choose Counterpoint Auto for a new take. REC applies. HOME cancels.
 Turn SELECT for Dial, Studio Dark or Studio Light. Dial uses dark markings on a light face. Studio themes colour-code layers.
 Set the pace, depth of change and memory. K4 turns Auto on or off. EDIT opens timing.
@@ -388,7 +388,7 @@ Transpose the whole note pool to a new root.
 [replace_the_scale_pool]
 MINOR has a lowered third. MAJOR brightens it. DORIAN raises the sixth of minor. LYDIAN raises the fourth of major. Keys toggle individual notes.
 [transport_speed]
-40 to 140 BPM. Higher values shorten beats, bars and tempo-synced effects together.
+40 to 140 BPM. In a Symbiosis duet, set the pulse on the Mac. Detach keeps playing. End set stops both.
 [auto_chord_interval]
 Check Harmony every 1, 2, 4, 8, 16, 32 or 64 bars. Off skips these checks. Garden uses the interval to scale a time window.
 [rhythmic_event_grid]
