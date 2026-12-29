@@ -45,7 +45,7 @@ static void explore_header(void)
 static int explore_position(int left,int *now_x,int *now_y)
 {
     const explore_t *a=&travel.aim;
-    unsigned step=FS*60u/(amb.global[G_BPM]*4u);
+    unsigned step=amb_unit();
     int t=((a->length-left)*256+ambr.phase*256/step)/a->length;
     t=clamp(t,0,256);t=t*t*(768-2*t)/65536;
     *now_x=120+a->from_x+(a->x-a->from_x)*t/256;

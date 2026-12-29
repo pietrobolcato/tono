@@ -2233,7 +2233,11 @@ static uint8_t midi_route;                 /* the G_ROUTE events_block last saw 
 static track_t *midi_track(uint32_t ch) { return ch < NPART && !song.g[G_ROUTE] ? &trk[ch] : TSEL; }
 
 #include "midi_control.c"
+#if AMBPLUS
+#include "amb_midi_clock.h"
+#else
 #include "midi_clock.c"
+#endif
 
 /* the count-in: its first beat now (accented) */
 static __attribute__((noinline)) void cin_begin(void)
@@ -2319,12 +2323,17 @@ __attribute__((noinline)) /* placed in hot RAM by the Tono build */
 static void events_block(uint32_t n)
 {
     uint32_t i, pr, fo, seq_n = n;
+#if AMBPLUS
+    unsigned clock_mode=amb_clock_request;
+#ifdef SYM_DEVICE
+    if(syncAdvance>=0)clock_mode=amb_clock_request=0;
+#endif
+    song.g[G_CLOCK]=clock_mode;
+#else
     uint32_t clock_mode = (uint32_t)song.g[G_CLOCK];
+#endif
 #ifdef SYM_DEVICE
     if(syncAdvance>=0||sy_r!=sy_w)sy_process();
-#endif
-#if AMBPLUS
-    amb_control_tick();
 #endif
     if (midi_clock.mode != clock_mode) {
         seq_stop();
@@ -2332,6 +2341,9 @@ static void events_block(uint32_t n)
         midi_clock.mode = (uint8_t)clock_mode;
         midi_beat_samples = 0;
     }
+#if AMBPLUS
+    amb_control_tick();
+#endif
     mo_block(n);                                    /* (0.6.72) MIDI OUT: its setting, the clock */
     if (cin_left && !clock_mode)
         cin_block(n);
@@ -2346,6 +2358,10 @@ static void events_block(uint32_t n)
             seq_start();
         transport_req = 0;
     } else if (transport_req == 2u) {
+#if AMBPLUS
+        if(clock_mode)midi_clock_transport(0xfcu,fm1_ms);
+        else
+#endif
         seq_stop();
         transport_req = 0;
     } else if (transport_req == 3u) {                 /* GLO + PLAY: from the top without stopping (INT clock) */
@@ -2367,6 +2383,13 @@ static void events_block(uint32_t n)
     fo = pr;                                           /* (0.6.13) sound loads: what sounds fades on the old sound */
     if (midi_in_overflow) {                            /* a lost note-off must never leave a held note */
         mi_r = mi_w;
+#if AMBPLUS
+        /* A lost clock packet invalidates the count as well as held keys. */
+        if(clock_mode){
+            midi_clock_transport(0xfc,fm1_ms);
+            midi_clock.lost=1;midi_clock.seen=midi_clock.bpm=0;midi_beat_samples=0;
+        }
+#endif
         memset(midi_sel_on, 0, sizeof midi_sel_on);
         memset(midi_ch, 0, sizeof midi_ch);
         memset(midi_owners, 0, sizeof midi_owners);
@@ -2438,6 +2461,9 @@ static void events_block(uint32_t n)
             midi_event(st, ch, d1, d2);
     }
     if (clock_mode) {
+#if AMBPLUS
+        seq_n=midi_clock_advance(fm1_ms);
+#else
         seq_n = 0;
         if (song.playing) {
             uint32_t last = midi_clock.have_pulse ? midi_clock.last_ms : midi_clock.start_ms;
@@ -2447,6 +2473,7 @@ static void events_block(uint32_t n)
             } else
                 seq_n = midi_clock_advance(fm1_ms);
         }
+#endif
     }
     chain_tick(seq_n);
     live_q(seq_n);                                  /* (0.9.11) LIVE: what goes in now (seq_live.c; idle: a test) */

@@ -224,7 +224,7 @@ static struct {
 } garden_arc;
 static void garden_harmony(unsigned step)
 {
-    unsigned frames = FS * 60u / (4u * (unsigned)amb.global[G_BPM]);
+    unsigned frames = amb_unit();
     if (!step || !garden_drift.limit) {
         garden_drift.serial = 0;
         if (!step)
@@ -337,7 +337,7 @@ static void garden_plan(garden_layer_t *g,unsigned k,unsigned step,uint8_t *prev
     unsigned note = 0, vel = 0;
     if (l->role < 2) {
         static const unsigned stretch[] = {100, 121, 143, 167};
-        unsigned lookahead = FS * 60u / (4u * (unsigned)amb.global[G_BPM]);
+        unsigned lookahead = amb_unit();
         for (unsigned i = 0; i < (l->role == 1 ? 1u : 4u); i++)
             if ((int32_t)(g->now + lookahead - g->breath_due[i]) >= 0) {
                 unsigned wait = (int32_t)(g->breath_due[i] - g->now) > 0 ? g->breath_due[i] - g->now : 0;

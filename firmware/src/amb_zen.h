@@ -679,7 +679,7 @@ static void amb_draw_zen(void)
         TE_DARK?TONO_PAPER:TONO_INK,amb_theme()?amb_accent(1):ALINE,
         amb_theme()?ux_mix(amb_accent(1),TONO_INK,52):ADIM,
         amb_theme()?amb_accent(0):TONO_ORANGE,TONO_PAPER};
-    unsigned clock=ambr.step?((ambr.step-1)*16+ambr.phase*16/(FS*60u/(unsigned)(amb.global[G_BPM]*4))):0;
+    unsigned clock=ambr.step?((ambr.step-1)*16+ambr.phase*16/amb_unit()):0;
     for(int top=0;top<240;top+=120){
         cv_begin(240,120,p.sky);cv_oy=-top;
         if(ambr.zen_scene==ZEN_TRAIN)zen_train(clock,open,p);else zen_contour(clock,open,l,p);

@@ -180,7 +180,7 @@ static __attribute__((noinline)) void journey_fx_tick(unsigned k)
     /* Nearest native tremolo rate to two pulses per beat. Round down
      * to one for calmer passages and keep the phase continuous. */
     if(pulse){
-        uint32_t inc=(uint32_t)amb.global[G_BPM]*((rise<0?1u:2u)*51943u);
+        uint32_t inc=amb_tempo()*((rise<0?1u:2u)*51943u);
         unsigned r=0;
         for(unsigned i=64;i;i>>=1)if(LFO_INC[r+i]<inc)r+=i;
         if(r<127 && inc*2>LFO_INC[r]+LFO_INC[r+1])r++;

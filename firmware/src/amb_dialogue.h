@@ -254,7 +254,7 @@ static int amb_dialogue_hit(unsigned k,unsigned step,unsigned note,unsigned velo
     if(amb.layer[k].role==4)trk_note_on(&trk[k],note,velocity);
     else{
         amb_release(k);
-        amb_note(k,note,velocity,FS*60u/(4u*amb.global[G_BPM])*gate);
+        amb_note(k,note,velocity,amb_unit()*gate);
     }
     ambr.recent[k][step&15]=note;ambr.recent_vel[k][step&15]=velocity;
     ambr.playhead[k]=step&15;ambr.recent_valid[k]=ambr.playhead_valid[k]=1;

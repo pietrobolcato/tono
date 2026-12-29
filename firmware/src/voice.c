@@ -445,6 +445,7 @@ static __attribute__((noinline)) void track_post(track_t *t, const engine_t *e, 
 static uint32_t beat_samples(void);                     /* (fx.c) */
 #if AMBPLUS
 #include "amb_lfo_rate.h"
+static uint32_t amb_bar_increment(unsigned bars);
 #endif
 static uint32_t lfo_next_phase(uint32_t ph,int r,int offset,uint32_t held,unsigned layer)
 {
@@ -452,7 +453,8 @@ static uint32_t lfo_next_phase(uint32_t ph,int r,int offset,uint32_t held,unsign
     if(amb_bar_rate(r)){
         unsigned bars=1u+amb_cycle_rate(r,held,layer);
         /* Carry fractional cycle phase across both tempo changes and new draws. */
-        ph+=(uint32_t)(((uint64_t)CTL<<32)/(beat_samples()*4u*bars));
+        if(song.g[G_CLOCK] && song.playing)ph+=amb_bar_increment(bars);
+        else ph+=(uint32_t)(((uint64_t)CTL<<32)/(beat_samples()*4u*bars));
     }else
 #endif
     if (r < 0) {                                        /* (JIANT 0.6.51) in time: 4BAR .. 1/32 (params.c N_LSYNC), on

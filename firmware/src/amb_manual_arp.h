@@ -65,7 +65,7 @@ static void amb_manual_arp_onset(unsigned k,unsigned pulse,unsigned speed)
     }
     note=amb_routed(k,ROUTE_NOTE,note,1,127);
     unsigned velocity=amb_routed(k,ROUTE_VEL,l->velocity[slot],1,127);
-    unsigned duration=(FS*60u/(4u*amb.global[G_BPM]))<<speed;
+    unsigned duration=amb_grid()<<speed;
     if(!speed && (pulse&1))duration-=duration*amb_routed(k,ROUTE_SWING,l->swing,0,100)/200;
     unsigned hits=chord?amount+2:1;
     run->countdown=run->interval=duration/hits;
@@ -73,8 +73,8 @@ static void amb_manual_arp_onset(unsigned k,unsigned pulse,unsigned speed)
     int slide=amb_slide(k,slot);
     if(slide || amb_acid(l) || (amb_mono_role(l) && l->drums[3])){
         amb_acid_step(k,note,velocity,speed,slide);
-        if(chord)ambr.off[k]=run->interval;
-    }else{amb_release(k);amb_note(k,note,velocity,run->interval);}
+        if(chord)ambr.off[k]=amb_gate_frames(run->interval);
+    }else{amb_release(k);amb_note(k,note,velocity,amb_gate_frames(run->interval));}
 }
 static void amb_manual_arp_tick(unsigned k,unsigned n)
 {
@@ -85,7 +85,12 @@ static void amb_manual_arp_tick(unsigned k,unsigned n)
         run->left=0;return;
     }
     if(run->countdown>n){run->countdown-=n;return;}
+    /* Coalesced MIDI packets can pass more than one subdivision.
+     * Play the most recent one only, never a burst of overdue notes. */
+    while(run->left>1 && n>=run->countdown+run->interval){
+        run->left--;run->countdown+=run->interval;
+    }
     unsigned note=amb_chord_pitch(k,run->anchor,run->hits-run->left,run->hits,amb_manual_order(k),run->slot);
-    amb_release(k);amb_note(k,note,run->velocity,run->interval);
-    run->left--;run->countdown+=run->interval-n;
+    amb_release(k);amb_note(k,note,run->velocity,amb_gate_frames(run->interval));
+    if(--run->left)run->countdown+=run->interval-n;
 }

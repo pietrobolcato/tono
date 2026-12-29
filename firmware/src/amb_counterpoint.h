@@ -359,7 +359,7 @@ static void cp_emit(unsigned k,unsigned step,unsigned speed,unsigned mask)
     ambr.playhead[k]=ix;ambr.recent[k][ix]=n;
     if(!n){amb_release(k);return;}
     int fast=speed<2;
-    unsigned unit=FS*60u*stride/(4u*amb.global[G_BPM]);
+    unsigned unit=FS*60u*stride/(4u*amb_tempo());
     unsigned gate=fast?unit*3/4:unit+CTL*2;
     if(!fast && amb_carry_note(k,n,gate))return;
     /* Dense acoustic arrangements can still have eight active releases.

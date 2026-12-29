@@ -124,7 +124,7 @@ static void amb_score(unsigned interplay)
                     uint8_t notes[2];unsigned gate;
                     unsigned aligned=amb_align_cue(l,k,step,mask,&cue[k]);
                     hit=amb_generated_notes(k,step,aligned,notes,&gate);
-                    if(hit)last[k]=step+(gate/(FS*15/amb.global[G_BPM]));
+                    if(hit)last[k]=step+(gate/amb_unit());
                     if(last[k]>step)bits|=bit<<4;
                 }
                 if(hit && amb_keep_onset(k,step))bits|=bit;

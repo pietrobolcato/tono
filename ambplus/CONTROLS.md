@@ -187,7 +187,7 @@ HOME Master SPACE changes room size, width and layer sends. K2 DENSITY controls 
 
 When a Bass or Lead shows **Glide** on HOME, K3 edits the same slide time as SOUND → Play → Glide. Try a WALK bass line with alternating pitches. CHORD plays polyphonically, so two notes on separate voices can start directly at their own pitches. On the dedicated acid controls K3 edits Env Mod. Other roles use K3 for sustain, ringing tails, drum noise, texture or stereo movement. Layer Space sweeps its room and echo sends around the patch’s saved mix. Master sends and existing tails can still be audible.
 
-Hold HOME on Master for **Low EQ**, **Echo**, **Mid EQ** and **Tempo**. The two EQ knobs adjust the corresponding bands in GLO → Master FX → EQ by 1 dB per detent, from −24 to +18 dB. Tempo uses the song's 40–140 BPM range in 1 BPM steps. Release HOME to return to Space, Density, Motion and Warmth.
+Hold HOME on Master for **Low EQ**, **Echo**, **Mid EQ** and **Tempo**. The two EQ knobs adjust the corresponding bands in GLO → Master FX → EQ by 1 dB per detent, from −24 to +18 dB. Tempo uses the song’s 40–140 BPM range in 1 BPM steps on Internal. With a clock connected it shows the sender’s tempo. Release HOME to return to Space, Density, Motion and Warmth.
 
 On EDIT → LFO, SELECT jumps between categories and knob 4 browses destinations inside the selected category. For Open Aah choose Instrument → BREATH. For grain amount choose Grain → MIX. Both controls route immediately. Raise DEPTH to hear the movement. Continuous parameters move around the edited value. Pattern changes take effect at their next scheduled event, and note modulation preserves rests. Each layer stores a route for each LFO. Changing patch loads the new patch’s default route.
 
@@ -373,6 +373,17 @@ On GLO → GENERATE turn K3 to Orchestra. Until playback starts, the score shows
 
 Orchestra needs two free Auto melody parts. Drums, manual, arpeggiated, texture and sample parts keep their own music. A Reply Link takes priority on its receiver. During an exchange Tono can bring a quiet Auto soloist forward or soften a loud one. These temporary moves leave the saved gains and stereo positions intact.
 
+## Follow a MIDI clock
+
+1. Stop playback. Press **GLO**, then **SEL** twice for **Harmony**.
+2. Turn **K4 Clock** to **USB** for a computer or **MIDI In** for the FM-1’s TRS jack. Turn it back to **Internal** for standalone play or Symbiosis. Only the chosen input controls timing. Either input can still play notes.
+3. Send MIDI Clock and Start from the other instrument. Tono plays step one on the first timing pulse after Start. **Clock ready** means pulses are arriving while stopped. If the sender only sends clock, tap **PLAY** just before its downbeat. **ARM** waits for the next pulse. Tap again to cancel.
+4. The four marks under the note pool show the beat of the current 4/4 bar. **HOME** shows **USB** or **TRS** with the incoming tempo. Harmony K3 and Master’s HOME + K4 show that tempo while synced. To edit the song’s own tempo, stop and return K4 Clock to Internal.
+
+**Stop** releases the playing parts and lets tails fade. **Continue** resumes from the held position. **Start** and a local **PLAY** start a new pass. Hold PLAY for the usual panic fade. If pulses disappear during playback for half a second, Harmony shows **Clock lost** and HOME shows **!**. Send Start or Continue, or tap PLAY to rejoin. Pulses alone cannot restart playback.
+
+The source stays selected across song recalls and resets to Internal at power-on. Saving a song keeps its own tempo. Auto, Arp and queued changes follow the external beat. Delays set in seconds and the session timer still use elapsed time. A sender can set a faster tempo than the internal 140 BPM limit. This is clock input with Start, Stop and Continue. There is no MIDI clock output or song-position seek.
+
 ## Symbiosis on two FM-1s
 
 Tono 1.3-opt and Bono 0.6-opt can follow a shared pulse from the separate experimental Symbiosis Mac app. Each instrument still plays its own song. The app can guide harmony, shape the balance between parts and offer a phrase from one instrument to the other. Locked parts keep their sound. The bridge is optional and this package does not include it.
@@ -382,4 +393,4 @@ Tono 1.3-opt and Bono 0.6-opt can follow a shared pulse from the separate experi
 3. Choose **Link & play**. Press **G** in the rehearsal window to toggle the local outputs. For a physical mixer, choose the MIDI-only link instead. Set the pulse on the Mac.
 4. **Detach** brings the sound back to the instruments while they play. **End set** stops both. A muted instrument stops if the link times out. Its tails stay quiet until you play again. An unmuted instrument continues locally.
 
-On the FM-1, open **GLO → Harmony → HOME + EDIT**. Turn SELECT to the Tempo card for the transport reminder. Standalone playback needs no app. The firmware keeps USB MIDI and stereo USB audio at 44.1 and 48 kHz. The development serial console is disabled to leave room for the link. The supplied desktop emulator starts with host MIDI disabled.
+On the FM-1, open **GLO → Harmony → HOME + EDIT**. Turn SELECT to the Tempo and Clock cards for the transport controls. Standalone playback needs no app. The firmware keeps USB MIDI and stereo USB audio at 44.1 and 48 kHz. The development serial console is disabled to leave room for the link. The supplied desktop emulator starts with host MIDI disabled.

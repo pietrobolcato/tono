@@ -195,7 +195,7 @@ static int32_t amb_monitor_curve(int32_t x)
 }
 static int32_t amb_knee_sample(int32_t x,int gain,int makeup,int tone,int32_t *low,int blend)
 {
-    int wet=amb_monitor_curve((clamp(x,-65536,65536)*gain)>>8);
+    int wet=amb_monitor_curve((sample_bound(x,-65536,65536)*gain)>>8);
     wet=(wet*makeup)>>14;
     /* Neutral TONE leaves the two-stage monitor transfer untouched.
      * Keep the low state tracking so turning TONE starts continuously. */
@@ -1154,7 +1154,7 @@ static __attribute__((noinline)) void rev_cloud(const int32_t *rev_in, int32_t *
     for (i = 0; i < n; i++) {
         int32_t l = 0, r = 0, m;
         if (!freeze) {                                   /* the line: the input and the tail, two samples into one */
-            int32_t x = (rev_in[i] >> 1) + mulq15(shim_fb[i], fb) + mulq15(fx.cl_lp, fg);
+            int32_t x = (rev_in[i] >> 1) + sample_mulq15(shim_fb[i], fb) + sample_mulq15(fx.cl_lp, fg);
             fx.cl_dc += ((x << 8) - fx.cl_dc) >> 9;            /* (0.9.14) a low cut (~14 Hz, Q8) in the loop: ROOM's floors */
             x -= (fx.cl_dc + 128) >> 8;                     /* gave it a DC that went round for ever (RMS ~1700 at SIZE 126) */
             if (fx.cl_w & 1u)
@@ -1221,7 +1221,7 @@ static __attribute__((noinline)) void rev_cloud(const int32_t *rev_in, int32_t *
             r = fx.cl_gr;
         }
         m = (l + r) >> 1;
-        fx.cl_lp = m + mulq15(fx.cl_lp - m, 32767 - dk);
+        fx.cl_lp = m + sample_mulq15(fx.cl_lp - m, 32767 - dk);
         g[i] = fx.cl_lp;                                 /* (into the network; 0.9.14: at half the level it was, x2 at
                                                          * its output: 6 dB more room before ROOM's int16 lines bend) */
         if (air > 0)                                     /* (AIR up: the grains' highs lifted) */
@@ -1395,7 +1395,7 @@ static void fx_gate(int32_t *wet, uint32_t n)
         return;
     d = (fxg_g - g0) / (int32_t)n;
     for (i = 0; i < n; i++, g0 += d)
-        wet[i] = mulq15(wet[i], g0);
+        wet[i] = sample_mulq15(wet[i], g0);
 }
 /* (0.8.4) the long delay, lighter: past what the line holds at the full rate, it runs at half the rate (up to twice
  * as long), past that at a quarter (four times), as CLOUD's line and the reverb's pre-delay do at half rate. The input
@@ -2837,8 +2837,9 @@ static __attribute__((noinline)) void mix_block(int32_t *out, uint32_t n)   /* (
     pfx_rec_held = perf_kill ? 0u : perf_held & PF_LANE;   /* (0.9.14: the audio ones too) */
     pfx_block(n, (perf_kill ? 0u : (perf_held | perf_latched) & PF_MIDI) | scene_pfx);
     events_block(n);
-    if (song.playing)                                   /* (JIANT) the modulation sequences' clock (mod.c): the block's end on
-                                                         * the transport's grid (through tempo changes, an external clock) */
+    /* Tono's external cursor already placed ms_clock on this pulse.
+     * Otherwise the modulation clock follows the metronome's grid. */
+    if (song.playing && (!AMBPLUS || !song.g[G_CLOCK]))
         ms_clock = clk_pos == CLK_START ? ms_clock + n : clk_n * div_samples(2) + clk_pos + n;
     macro_master();                                     /* CLIP / PNCH with the matrix (mod.c) */
     dx_mot_block(n);                                    /* (0.5.1) DRUM-X X-MOD's LFO */

@@ -54,6 +54,19 @@ typedef struct {
 } amb_memory_t;
 static amb_memory_t amb_memory[4];
 static amb_piece_t amb;
+static unsigned amb_tempo(void)
+{
+    unsigned bpm=midi_clock.bpm;
+    return bpm?bpm:(unsigned)amb.global[G_BPM];
+}
+static unsigned amb_unit(void){return FS*15u/amb_tempo();}
+/* In external mode queue rhythmic events in fractions of a sixteenth.
+ * Audio gates, handoff tails and envelopes always use real frames. */
+static unsigned amb_grid(void){return midi_clock.mode?MC_STEP:amb_unit();}
+static unsigned amb_gate_frames(unsigned units)
+{
+    return midi_clock.mode?units*amb_unit()/MC_STEP:units;
+}
 typedef struct {
     uint8_t order,spread,source,layer_time,gate,latched[8];
 } amb_arp_t;
@@ -1418,6 +1431,8 @@ static __attribute__((noinline)) void amb_prepare_master(void)
 {
     unsigned i;
     for(i=0;i<G_COUNT;i++)song.g[i]=amb.global[i];
+    song.g[G_CLOCK]=midi_clock.mode;
+    song.g[G_BPM]=amb_tempo();
     for(i=0;i<4;i++){
         unsigned id=amb_master_macros[i];
         int target=(amb.global[id]-GP[id].min-amb.master_anchor[i])*256;
@@ -1789,7 +1804,7 @@ static unsigned amb_generated_notes(unsigned k,unsigned step,unsigned mask,uint8
     if(mode==4 && (step%16 || bar%4==3))return 0;
     if(l->role==0 && mode==AMB_CHANT){
         notes[0]=(uint8_t)amb_chant_note(k,step);
-        *gate=(FS*60u/(unsigned)amb.global[G_BPM])*(1u+l->macro[2]/32u);
+        *gate=(FS*60u/amb_tempo())*(1u+l->macro[2]/32u);
         return 1;
     }
     if(l->role==0){
@@ -1898,7 +1913,7 @@ static int amb_keep_onset(unsigned layer,uint32_t position)
 #include "amb_garden.h"
 static void amb_acid_step(unsigned k,unsigned note,unsigned velocity,unsigned speed,int slide)
 {
-    unsigned gate=FS*60u*(1u<<speed)/(4u*amb.global[G_BPM])+CTL;
+    unsigned gate=FS*60u*(1u<<speed)/(4u*amb_tempo())+CTL;
     track_t *t=&trk[k];
     ambr.accent[k]=velocity>=96?18:0;
     if(slide && ambr.held_n[k] && ambr.held[k][0]!=note){
@@ -2002,7 +2017,7 @@ static void amb_layer_step(unsigned k,unsigned step,unsigned mask)
                 unsigned period=amb_arp_period(order,count);
                 note=pitches[amb_arp_index(order,pos,count,score->policy.seed+step*13u+k)];
                 melody_pass[k].arp.position=(uint8_t)((pos+1)%period);
-                unsigned interval=(FS*60u/(4u*amb.global[G_BPM]))*stride;
+                unsigned interval=amb_unit()*stride;
                 unsigned percent=amb_routed(k,ROUTE_ARP_GATE,amb_arp_gate(a),10,100);
                 amb_release(k);amb_note(k,note,76,interval*percent/100);
             }
@@ -2287,11 +2302,12 @@ static void amb_step(void)
         mask=(mask&~recall_score_mask)|(incoming&recall_score_mask);
     }
     for(k=0;k<4;k++) {
-        unsigned delay=(ambr.step&1u)?(FS*60u/(unsigned)(amb.global[G_BPM]*4))*amb_routed(k,ROUTE_SWING,amb.layer[k].swing,0,100)/200u:0;
+        unsigned delay=(ambr.step&1u)?amb_grid()*amb_routed(k,ROUTE_SWING,amb.layer[k].swing,0,100)/200u:0;
         const amb_piece_t *score=amb_layer_score(k);
         if(amb.layer[k].generated && amb_play_mode(k)!=AMB_ARP && ((score->layer[2].reserved==AMB_PIANO_PHRASING && amb.layer[k].role==2) || score->policy.active[1]==AMB_MARKOV)){
             unsigned touch=amb_hash(score->policy.seed+ambr.step*151u+k*983u);
-            delay+=(FS/1000u)*(3u+touch%22u);
+            unsigned late=(FS/1000u)*(3u+touch%22u);
+            delay+=midi_clock.mode?late*MC_STEP/amb_unit():late;
         }
         if(delay) {ambr.due[k]=delay;ambr.due_step[k]=ambr.step;ambr.due_mask[k]=mask;}
         else amb_layer_step(k,ambr.step,mask);
@@ -2320,13 +2336,31 @@ static __attribute__((noinline)) void amb_clock(uint32_t n)
     for(k=0;k<4;k++) if(ambr.off[k]) {
         if(ambr.off[k]<=n) amb_release(k); else ambr.off[k]-=n;
     }
+    if(midi_clock.halt){
+        for(k=0;k<4;k++){
+            garden_cancel(k);amb_release(k);
+            ambr.due[k]=manual_run[k].left=ambr.foundation_pending[k]=0;
+        }
+        midi_clock.halt=0;ambr.last_play=0;
+    }
     for(k=0;k<4;k++)garden_advance(k,n);
     if(!song.playing) {
+        /* Stop can share a USB packet with a downbeat. If it prevented
+         * an attack, Continue must give that beat its next pulse. */
+        if(midi_clock.restart)midi_clock.started=0;
+        else if(midi_clock.boundaries){
+            midi_clock.tick=5;midi_clock.fraction=MC_STEP-1;
+        }
+        midi_clock.boundaries=midi_clock.restart=0;
         if(recall_bar){amb_install(&amb_pending);amb_pending_ready=0;}
         amb_commit_generate();
         for(k=0;k<4;k++){ambr.due[k]=0;manual_run[k].left=0;}
         if(ambr.last_play){for(k=0;k<4;k++)amb_release(k);}
         ambr.last_play=0;return;
+    }
+    if(midi_clock.mode){
+        ambr.last_play=ambr.step && !midi_clock.restart;
+        midi_clock.restart=0;
     }
     if(!ambr.last_play){
         memset(amb_memory,0,sizeof amb_memory);
@@ -2343,10 +2377,19 @@ static __attribute__((noinline)) void amb_clock(uint32_t n)
         ambr.foundation_pending[k]=0;
         if((amb_layer_score(k)->policy.active[0]!=8 || amb.layer[k].role==5) && amb.layer[k].generated && amb_play_mode(k)!=AMB_ARP && !ambr.held_n[k])amb_layer_step(k,ambr.step-(ambr.step%((amb.layer[k].role==1?8u:2u)<<amb.layer[k].speed)),1u<<k);
     }
+    if(midi_clock.mode)n=midi_clock.delta;
     for(k=0;k<4;k++)if(manual_run[k].left)amb_manual_arp_tick(k,n);
     for(k=0;k<4;k++)if(ambr.due[k]) {
         if(ambr.due[k]<=n) {ambr.due[k]=0;amb_layer_step(k,ambr.due_step[k],ambr.due_mask[k]);}
         else ambr.due[k]-=n;
+    }
+    if(midi_clock.mode){
+        ambr.phase=amb_gate_frames(midi_clock.fraction);
+        while(midi_clock.boundaries){midi_clock.boundaries--;amb_step();}
+        /* Twelve bars cover the straight and triplet modulation cycles.
+         * Reconstruct from pulse position so rounded frames never add up. */
+        ms_clock=((ambr.step-1)%192u)*beat_samples()/4u+ambr.phase;
+        return;
     }
 #if defined(SYM_HOST) || defined(SYM_DEVICE)
     if(syncAdvance>=0){
@@ -2364,8 +2407,8 @@ static __attribute__((noinline)) void amb_clock(uint32_t n)
     }
 #endif
     ambr.phase+=n;
-    while(ambr.phase>=FS*60u/(unsigned)(amb.global[G_BPM]*4)) {
-        ambr.phase-=FS*60u/(unsigned)(amb.global[G_BPM]*4);amb_step();
+    while(ambr.phase>=amb_unit()) {
+        ambr.phase-=amb_unit();amb_step();
     }
 }
 static unsigned amb_level_feedback(void)
@@ -3205,6 +3248,25 @@ static int amb_home_low_eq(const amb_layer_t *l)
 {
     return l->role==4 || (l->role==6 && l->base[P_E1]==3);
 }
+static const char *amb_clock_tag(void)
+{
+#ifdef SYM_DEVICE
+    if(syncAdvance>=0)return "MAC";
+#endif
+    return !amb_clock_request?"BPM":amb_clock_request==1?"USB":"TRS";
+}
+static int amb_tempo_locked(void)
+{
+#ifdef SYM_DEVICE
+    if(syncAdvance>=0)return 1;
+#endif
+    return amb_clock_request!=0;
+}
+static const char *amb_clock_wait(void)
+{
+    if(amb_clock_request && !midi_clock.bpm)return midi_clock.lost?"Lost":"Waiting";
+    return 0;
+}
 static int amb_home_alt(unsigned knob,int delta,const char **name,int *percent)
 {
     int master=!ambr.target;
@@ -3224,8 +3286,12 @@ static int amb_home_alt(unsigned knob,int delta,const char **name,int *percent)
         }
     }else if(master){
         lo=40;hi=140;label="TEMPO";
-        value=clamp(amb.global[G_BPM]+delta,lo,hi);
-        if(delta)amb.global[G_BPM]=(int16_t)value;
+        if(amb_tempo_locked()){
+            label=amb_clock_tag();value=amb_tempo();hi=240;
+        }else{
+            value=clamp(amb.global[G_BPM]+delta,lo,hi);
+            if(delta)amb.global[G_BPM]=(int16_t)value;
+        }
     }else{
         unsigned id=knob?P_DIST:P_ATK;
         lo=0;hi=amb_param_desc(l,id)->max;label=knob?"DRIVE":"ATTACK";
@@ -3594,8 +3660,17 @@ static void amb_knob(unsigned knob,int delta)
             unsigned old_key=amb.key,old_pool=amb_pool();
             if(knob==0) amb.key=(uint8_t)amb_wrap(amb.key+delta,12);
             else if(knob==1){amb.scale=(uint8_t)amb_wrap(amb.scale+delta,4);amb.layer[0].reserved=amb.layer[1].reserved=0;}
-            else if(knob==2) amb.global[G_BPM]=(int16_t)clamp(amb.global[G_BPM]+delta,40,140);
-            else return;
+            else if(knob==2){
+                if(amb_tempo_locked())amb_say("Tempo follows clock");
+                else amb.global[G_BPM]=(int16_t)clamp(amb.global[G_BPM]+delta,40,140);
+            }else{
+#ifdef SYM_DEVICE
+                if(syncAdvance>=0)amb_say("Detach in Symbiosis");
+                else
+#endif
+                if(song.playing || midi_clock.armed)amb_say("Stop to change clock");
+                else amb_clock_request=clamp(amb_clock_request+delta,0,2);
+            }
             if(knob<2 && (amb.key!=old_key || amb_pool()!=old_pool))amb_revoice();
         } else if(ambr.page==2) {
             ambr.generate_queued=0;
@@ -3846,7 +3921,7 @@ static void amb_input(void)
     if(!play && play0 && !ambr.play_used) {
         if(!song.playing && !ambr.train_session_seed)
             ambr.train_session_seed=fm1_ticks()|1u;
-        ambr.panic=0;transport_req=song.playing?2:1;ambr.dirty=1;
+        ambr.panic=0;transport_req=(song.playing || midi_clock.armed)?2:1;ambr.dirty=1;
     }
     /* Help remembers its underlying page. Consume encoder events while
      * reading it, including the frame that closes the overlay. */
@@ -4351,6 +4426,10 @@ static const param_desc_t *amb_knob_value(unsigned knob,char *label,char *value)
     if(amb_home_alt_active(knob)){
         const char *name;
         v=amb_home_alt(knob,0,&name,&amb_home_meter);str_cpy(label,name,16);
+        if(!ambr.target && knob==3){
+            const char *wait=amb_clock_wait();
+            if(wait){str_cpy(value,wait,24);amb_home_meter=0;return 0;}
+        }
         if(!ambr.target)unit=knob==3?" BPM":"dB";
         else if(knob==2 || (!knob && amb_home_low_eq(&amb.layer[ambr.target-1])))unit="dB";
         else {v=amb_home_meter;unit="%";}
@@ -4488,12 +4567,17 @@ static const param_desc_t *amb_knob_value(unsigned knob,char *label,char *value)
     } else if(ambr.view==2) {
         if(ambr.page==0) {static const char *const labels[4]={"HARMONY","TIMBRE","RHYTHM","FX"};str_cpy(label,labels[knob],16);v=amb.evolve[knob];}
         else if(ambr.page==1) {
-            if(knob==3){label[0]=value[0]=0;return 0;}
-            static const char *const labels[]={"KEY","SCALE","TEMPO"};
+            static const char *const labels[]={"KEY","SCALE","TEMPO","CLOCK"};
             static const char *const scales[4]={"MINOR","MAJOR","DORIAN","LYDIAN"};str_cpy(label,labels[knob],16);
             if(knob==0) {str_cpy(value,N_NOTE[amb.key],24);return 0;}
             if(knob==1) {str_cpy(value,scales[amb.scale],24);return 0;}
-            v=amb.global[G_BPM];
+            if(knob==3){
+                const char *src=amb_clock_request==1?"USB":amb_clock_request?"MIDI In":amb_tempo_locked()?"Mac":"Internal";
+                str_cpy(value,src,24);return 0;
+            }
+            const char *wait=amb_clock_wait();
+            if(wait){str_cpy(value,wait,24);return 0;}
+            v=amb_tempo();
         } else if(ambr.page==7){
             if(timing_tab==TIMING_HANDOFFS){
                 if(knob==1){str_cpy(label,"HANDOFF",16);str_cpy(value,amb_crossfade()?"Crossfade":"Release",24);}
@@ -4922,13 +5006,19 @@ static void amb_draw_ensemble(void)
 }
 
 #include "amb_zen.h"
+static void amb_draw_tempo(int x,uint16_t ink)
+{
+    if(midi_clock.armed)amb_text(x,8,"ARM",AQUEUE,3);
+    else if(amb_clock_wait())amb_text(x,8,midi_clock.lost?"!":"--",AQUEUE,2);
+    else amb_number(x,8,amb_tempo(),ink);
+}
 static void amb_draw_home_status(void)
 {
     char cpu[16];
     fmt_int(cpu, (int32_t)((song.cpu_q8 * 100u) >> 8));
     str_cpy(cpu + str_len(cpu), "%", 2);
-    amb_text(114, 8, "BPM", ADIM, 3);
-    amb_number(136, 8, amb.global[G_BPM], song.playing ? AQUEUE : AINK);
+    amb_text(114,8,amb_clock_tag(),ADIM,3);
+    amb_draw_tempo(136,song.playing?AQUEUE:AINK);
     cv_rect(156, 12, 2, 2, ADIM);
     amb_text(163, 8, "CPU", ADIM, 3);
     amb_text(185, 8, cpu, AINK, 8);
@@ -5285,7 +5375,7 @@ static void amb_draw(void)
         amb_text(60,8,explore_open()?"EXPLORE":"JOURNEY",ADIM,9);
         amb_elapsed_text(b,session_time.elapsed/1000u);
         amb_text(146-text_w(&AF_TONO_LABEL,b)/2,8,b,song.playing?AINK:ADIM,11);
-        amb_number(188,8,amb.global[G_BPM],ADIM);amb_text(211,8,"BPM",ADIM,3);
+        amb_draw_tempo(188,ADIM);amb_text(211,8,amb_clock_tag(),ADIM,3);
     }else if(proposal)cv_text(60,5,&AF_M,ambr.evolve_open?"Layer evolution":"Preview",AINK);
     else{
     amb_text(60,8,ambr.help?"HELP":amb_reply_page()?"REPLIES":ambr.view==4?"ENSEMBLE":ambr.view==0?(ambr.zen?(ambr.zen_scene==ZEN_COMPASS?"COMPASS":ambr.zen_scene==ZEN_AFTERGLOW?"AFTERGLOW":ambr.zen_scene?"TRAIN RIDE":"CONTOUR"):"HOME"):ambr.view==1?"EDIT":ambr.view==2?"GLOBAL":"SAVE",ADIM,10);
@@ -5307,7 +5397,7 @@ static void amb_draw(void)
             amb_number(ambr.view==3?(ambr.slot<9?140:132):146,8,ambr.view==0?ambr.target+1:ambr.view==3?ambr.slot+1:ambr.view==2?amb_global_index(ambr.page)+1:ambr.page+1,AINK);
             amb_text(ambr.view==3?149:155,8,ambr.view==0?"/5":ambr.view==3?"/32":ambr.view==2?"/6":"/7",AINK,3);
         }
-        amb_text(177,8,song.playing?">":"-",song.playing?TONO_ORANGE:ADIM,1);amb_number(188,8,amb.global[G_BPM],AINK);amb_text(211,8,"BPM",ADIM,3);
+        amb_text(177,8,song.playing?">":"-",song.playing?TONO_ORANGE:ADIM,1);amb_draw_tempo(188,AINK);amb_text(211,8,amb_clock_tag(),ADIM,3);
     }
     }
     cv_rect(8,25,224,1,ALINE);cv_bg=ABG;
@@ -5640,6 +5730,15 @@ static void amb_draw(void)
                 amb_text(x+1,85,N_NOTE[(amb.key+i)%12],in?(TE_LIGHT?TONO_INK:SCOPE_BG):SCOPE_INK,2);
             }
             cv_bg=SCOPE_BG;amb_text(17,112,"NOTE POOL",SCOPE_INK,10);
+            if(amb_clock_request){
+                if(song.playing){
+                    unsigned beat=((ambr.step-1)>>2)&3;
+                    for(i=0;i<4;i++)cv_rect(155+17*i,114,15,4,i==beat?TONO_ORANGE:DISPLAY_GRID);
+                }else{
+                    const char *cue=midi_clock.armed?"Armed for pulse":midi_clock.lost?"Clock lost":midi_clock.bpm?"Clock ready":"Waiting for clock";
+                    amb_text(219-text_w(&AF_TONO_LABEL,cue),112,cue,SCOPE_INK,20);
+                }
+            }
             cv_bg=ABG;
         } else if(ambr.view==2 && ambr.page==7){
             amb_timing_display();

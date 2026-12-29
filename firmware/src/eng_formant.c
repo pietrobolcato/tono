@@ -315,8 +315,8 @@ static void __attribute__((noinline)) formant_word_render(track_t *t, voice_t *v
         y5 = a;
         a = (int32_t)(((int64_t)resonances[3].a * (a + (fz << 6)) + (int64_t)resonances[3].b * y7 + (int64_t)resonances[3].c * y8 + (1 << 29)) >> 30);
         y8 = y7;
-        y7 = clamp(a, -(1 << 28), 1 << 28);
-        s = soft_knee(clamp((int32_t)(((int64_t)y7 * og + (int64_t)(y7 - y8) * ogk) >> 21), -200000, 200000), 24000);
+        y7 = sample_bound(a, -(1 << 28), 1 << 28);
+        s = soft_knee(sample_bound((int32_t)(((int64_t)y7 * og + (int64_t)(y7 - y8) * ogk) >> 21), -200000, 200000), 24000);
         ph += incj;
         if (ph < incj) {                                /* a glottal period begins (the glottis shut: no step) */
             jr = (nz * jd) >> 15;
@@ -472,8 +472,8 @@ static void formant_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, con
         y5 = a;
         a = (int32_t)(((int64_t)r4.a * a + (int64_t)r4.b * y7 + (int64_t)r4.c * y8 + (1 << 29)) >> 30);
         y8 = y7;
-        y7 = clamp(a, -(1 << 28), 1 << 28);             /* int32 state stays far from overflow */
-        s = soft_knee(clamp((int32_t)(((int64_t)y7 * og + (int64_t)(y7 - y8) * ogk) >> 21), -200000, 200000), 24000);
+        y7 = sample_bound(a, -(1 << 28), 1 << 28);             /* int32 state stays far from overflow */
+        s = soft_knee(sample_bound((int32_t)(((int64_t)y7 * og + (int64_t)(y7 - y8) * ogk) >> 21), -200000, 200000), 24000);
         ph += inc;
         out[i] += voice_amp(s, m, i) << 1;
     }

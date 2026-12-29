@@ -243,7 +243,7 @@ static void glow_draw_lane(const glow_lane_t *r,int k,unsigned tick,unsigned pha
         if(!v->pitch)continue;
         int x=glow_x((int32_t)(v->start-tick)),b=63,y=glow_y(r,v->pitch);
         if(!drum){
-            b=glow_gate_end(r,v->pitch,phase,ambr.off[k]*16/(FS*15u/amb.global[G_BPM]));
+            b=glow_gate_end(r,v->pitch,phase,ambr.off[k]*16/amb_unit());
             glow_ribbon(x-3,b+3,y,half+3,ux_mix(bg,ink,10));
             glow_ribbon(x-1,b+1,y,half+1,ux_mix(bg,ink,28));
             glow_ribbon(x,b,y,half,ink);
@@ -255,7 +255,7 @@ static void glow_draw_lane(const glow_lane_t *r,int k,unsigned tick,unsigned pha
 static void zen_afterglow(void)
 {
     uint16_t bg=RGB(16,20,23);
-    unsigned unit=FS*15u/amb.global[G_BPM],step=ambr.step?ambr.step-1:0;
+    unsigned unit=amb_unit(),step=ambr.step?ambr.step-1:0;
     unsigned phase=ambr.step?ambr.phase*16/unit:0,tick=step*16+phase;
     glow_state_t *s=(glow_state_t *)(void *)(cv_px+240*120);
     for(int top=0;top<240;top+=120){

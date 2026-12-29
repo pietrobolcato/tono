@@ -47,7 +47,7 @@ The first page explains the screen. Other pages explain the assigned controls, t
 | GLO / Compass | Opens first. K1 Pace, K2 Change, K3 Memory and K4 Auto. SELECT or ALGORITHM browses Compass. REC jumps. HOME cancels. EDIT opens Timing. |
 | GLO / Timing | Turn SELECT to switch between Movement and Handoffs. EDIT returns. |
 | GLO / Drift | Slow changes to harmony, timbre, rhythm and effects. ALGORITHM proposes a chord. |
-| GLO / Harmony | Key, scale and tempo |
+| GLO / Harmony | Key, scale, tempo and K4 Clock. Stop to choose Internal, USB or MIDI In |
 | GLO / Generate | K2 changes the phrase for Auto parts. PRESETS offers six setups and four user slots. Choose Counterpoint Auto and press REC for a fresh arrangement. HOME cancels the preview |
 | GLO / Master FX | Shared reverb, delay and tape, motion and warmth |
 | GLO / EQ | Low, middle and high bands and output trim for the master mix |
@@ -216,6 +216,17 @@ On GLO → GENERATE turn K3 to Orchestra. Until playback starts, the score shows
 
 Orchestra needs two free Auto melody parts. Drums, manual, arpeggiated, texture and sample parts keep their own music. A Reply Link takes priority on its receiver. During an exchange Tono can bring a quiet Auto soloist forward or soften a loud one. These temporary moves leave the saved gains and stereo positions intact.
 
+## Follow a MIDI clock
+
+1. Stop playback. Press **GLO**, then **SEL** twice for **Harmony**.
+2. Turn **K4 Clock** to **USB** for a computer or **MIDI In** for the FM-1’s TRS jack. Turn it back to **Internal** for standalone play or Symbiosis. Only the chosen input controls timing. Either input can still play notes.
+3. Send MIDI Clock and Start from the other instrument. Tono plays step one on the first timing pulse after Start. **Clock ready** means pulses are arriving while stopped. If the sender only sends clock, tap **PLAY** just before its downbeat. **ARM** waits for the next pulse. Tap again to cancel.
+4. The four marks under the note pool show the beat of the current 4/4 bar. **HOME** shows **USB** or **TRS** with the incoming tempo. Harmony K3 and Master’s HOME + K4 show that tempo while synced. To edit the song’s own tempo, stop and return K4 Clock to Internal.
+
+**Stop** releases the playing parts and lets tails fade. **Continue** resumes from the held position. **Start** and a local **PLAY** start a new pass. Hold PLAY for the usual panic fade. If pulses disappear during playback for half a second, Harmony shows **Clock lost** and HOME shows **!**. Send Start or Continue, or tap PLAY to rejoin. Pulses alone cannot restart playback.
+
+The source stays selected across song recalls and resets to Internal at power-on. Saving a song keeps its own tempo. Auto, Arp and queued changes follow the external beat. Delays set in seconds and the session timer still use elapsed time. A sender can set a faster tempo than the internal 140 BPM limit. This is clock input with Start, Stop and Continue. There is no MIDI clock output or song-position seek.
+
 ## Symbiosis on two FM-1s
 
 Tono 1.3-opt and Bono 0.6-opt can follow a shared pulse from the separate experimental Symbiosis Mac app. Each instrument still plays its own song. The app can guide harmony, shape the balance between parts and offer a phrase from one instrument to the other. Locked parts keep their sound. The bridge is optional and this package does not include it.
@@ -225,4 +236,4 @@ Tono 1.3-opt and Bono 0.6-opt can follow a shared pulse from the separate experi
 3. Choose **Link & play**. Press **G** in the rehearsal window to toggle the local outputs. For a physical mixer, choose the MIDI-only link instead. Set the pulse on the Mac.
 4. **Detach** brings the sound back to the instruments while they play. **End set** stops both. A muted instrument stops if the link times out. Its tails stay quiet until you play again. An unmuted instrument continues locally.
 
-On the FM-1, open **GLO → Harmony → HOME + EDIT**. Turn SELECT to the Tempo card for the transport reminder. Standalone playback needs no app. The firmware keeps USB MIDI and stereo USB audio at 44.1 and 48 kHz. The development serial console is disabled to leave room for the link. The supplied desktop emulator starts with host MIDI disabled.
+On the FM-1, open **GLO → Harmony → HOME + EDIT**. Turn SELECT to the Tempo and Clock cards for the transport controls. Standalone playback needs no app. The firmware keeps USB MIDI and stereo USB audio at 44.1 and 48 kHz. The development serial console is disabled to leave room for the link. The supplied desktop emulator starts with host MIDI disabled.
