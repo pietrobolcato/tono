@@ -830,6 +830,8 @@ static __attribute__((noinline)) void rev_room(const int32_t *rev_in, int32_t *o
 {
     uint32_t i;
     int32_t size = rev_size(), dk = GFX(GF_RDAMP) * 200;   /* (32767 - damp) */
+    /* SHIMMER also passes through this loop. Keep the same Q15 products
+     * and bounds inline to avoid 15 out-of-line calls per sample. */
     /* (0.7.9) the combs' and allpasses' indices and low-passes in registers through the block (they were loaded and
      * stored every sample); the same arithmetic, the same sound */
     uint32_t i0 = fx.comb_i[0], i1 = fx.comb_i[1], i2 = fx.comb_i[2], i3 = fx.comb_i[3], a0 = fx.ap_i[0], a1 = fx.ap_i[1];
@@ -839,8 +841,8 @@ static __attribute__((noinline)) void rev_room(const int32_t *rev_in, int32_t *o
 #define RV_COMB(C, I, L, K)                                                                                        \
     {                                                                                                              \
         int32_t o = C[I];                                                                                          \
-        L = o + mulq15(L - o, dk);                                                                                 \
-        C[I] = (int16_t)clamp(in + mulq15(L, size), -32768, 32767);                                                \
+        L = o + sample_mulq15(L - o, dk);                                                                          \
+        C[I] = (int16_t)sample_bound(in + sample_mulq15(L, size), -32768, 32767);                                  \
         if (++I >= REV_COMB[K])                                                                                    \
             I = 0;                                                                                                 \
         a += o;                                                                                                    \
@@ -848,13 +850,13 @@ static __attribute__((noinline)) void rev_room(const int32_t *rev_in, int32_t *o
 #define RV_AP(P, I, K)                                                                                             \
     {                                                                                                              \
         int32_t o = P[I], v = a + (o >> 1);                                                                        \
-        P[I] = (int16_t)clamp(v, -32768, 32767);                                                                   \
+        P[I] = (int16_t)sample_bound(v, -32768, 32767);                                                            \
         a = o - a;                                      /* Freeverb: out = buf - in (o - v is a notch comb) */     \
         if (++I >= REV_AP[K])                                                                                      \
             I = 0;                                                                                                 \
     }
     for (i = 0; i < n; i++) {
-        int32_t a = 0, in = mulq15(rev_in[i], 2580);    /* 1/8 at -4 dB: level as before the allpass fix */
+        int32_t a = 0, in = sample_mulq15(rev_in[i], 2580);    /* 1/8 at -4 dB: level as before the allpass fix */
         RV_COMB(c0, i0, l0, 0)
         RV_COMB(c1, i1, l1, 1)
         RV_COMB(c2, i2, l2, 2)
@@ -890,7 +892,7 @@ static __attribute__((noinline)) void rev_room_mod(const int32_t *rev_in, int32_
     for (i = 0; i < n; i++) {
         int32_t a = 0, sd = 0;
         int16_t *c = rev_comb;
-        int32_t in = mulq15(rev_in[i], 2580);
+        int32_t in = sample_mulq15(rev_in[i], 2580);
         for (k = 0; k < 4u; k++) {
             int32_t m = fx.rm_m[k] += dm[k];
             uint32_t L = REV_COMB[k], j0 = fx.comb_i[k] + ((uint32_t)m >> 8), j1;
@@ -901,8 +903,8 @@ static __attribute__((noinline)) void rev_room_mod(const int32_t *rev_in, int32_
             o0 = c[j0];
             o1 = c[j1];
             o = o0 + (((o1 - o0) * (m & 255)) >> 8);    /* (a shorter delay: nearer the write) */
-            fx.comb_lp[k] = o + mulq15(fx.comb_lp[k] - o, 32767 - damp);
-            c[fx.comb_i[k]] = (int16_t)clamp(in + mulq15(fx.comb_lp[k], size), -32768, 32767);
+            fx.comb_lp[k] = o + sample_mulq15(fx.comb_lp[k] - o, 32767 - damp);
+            c[fx.comb_i[k]] = (int16_t)sample_bound(in + sample_mulq15(fx.comb_lp[k], size), -32768, 32767);
             if (++fx.comb_i[k] >= L)
                 fx.comb_i[k] = 0;
             a += o;
@@ -918,7 +920,7 @@ static __attribute__((noinline)) void rev_room_mod(const int32_t *rev_in, int32_
         for (k = 0; k < 2u; k++) {
             int32_t o = c[fx.ap_i[k]];
             int32_t v = a + (o >> 1);
-            c[fx.ap_i[k]] = (int16_t)clamp(v, -32768, 32767);
+            c[fx.ap_i[k]] = (int16_t)sample_bound(v, -32768, 32767);
             a = o - a;
             if (++fx.ap_i[k] >= REV_AP[k])
                 fx.ap_i[k] = 0;
@@ -1033,18 +1035,18 @@ static __attribute__((noinline)) void rev_shimmer(const int32_t *rev_in, int32_t
     int32_t step = (int32_t)semi_q16(st) - 65536;       /* (the delay changes by 1 - speed a sample, Q16) */
     uint32_t i, j;
     for (i = 0; i < n; i++) {
-        in[i] = rev_in[i] + mulq15(shim_fb[i], amt);
+        in[i] = rev_in[i] + sample_mulq15(shim_fb[i], amt);
         t[i] = 0;
     }
     rev_room(in, t, n);
     for (i = 0; i < n; i++) {
         int32_t x = 0, y = t[i];
         if (air) {                                      /* AIR: down a low-pass (dark), up a high shelf (air) */
-            sh_tlp += mulq15(y - sh_tlp, tk);
+            sh_tlp += sample_mulq15(y - sh_tlp, tk);
             y = air < 0 ? sh_tlp : y + (((y - sh_tlp) >> 3) * air) / 3;
         }
         out[i] += y;
-        shim_buf[fx.sh_w & (SH_LEN - 1u)] = (int16_t)clamp(y >> 1, -32768, 32767);
+        shim_buf[fx.sh_w & (SH_LEN - 1u)] = (int16_t)sample_bound(y >> 1, -32768, 32767);
         for (j = 0; j < 2u; j++) {                      /* two grains, the delay sliding: read at octave + AIR's speed */
             uint32_t q = fx.sh_ph + j * ((SH_LEN / 2u) << 16), ph = (q >> 16) & (SH_LEN - 1u), d = SH_LEN - 1u - ph;
             int32_t w = (int32_t)(ph < SH_LEN / 2u ? ph : SH_LEN - 1u - ph);   /* the triangles: their sum flat */
