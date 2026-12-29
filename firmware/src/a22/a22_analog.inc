@@ -23,6 +23,14 @@ static const a22_f32 a22_CHORD_SEMI[6][3] = {
 
 
 
+/* Most samples in a bass cycle lie between the two edges.
+ * Use exactly the original correction at either edge and keep its
+ * divisions out of the common case. */
+static inline __attribute__((always_inline)) a22_f32 pulse_edge(a22_f32 phase, a22_f32 step)
+{
+    return (phase < step || phase > 1.0f - step) ? a22_blep(phase, step) : 0.0f;
+}
+
 static void pulse_block(A22Track *track, const a22_Blk *b, int controls_changed)
 {
     if (controls_changed) {
@@ -111,15 +119,15 @@ static void pulse_render(A22Track *track, a22_Voice *v, const a22_Blk *b, int *o
         a22_f32 duty = algo == 3 ? pw : 0.5f;
         a22_f32 delta = algo == 3 ? d0 * 0.5f : d3;
         for (i = 0; i < n; i++) {
-            a22_f32 edge = a22_blep(p0, d0);
+            a22_f32 edge = pulse_edge(p0, d0);
             a22_f32 saw = 2.0f * p0 - 1.0f - edge;
             a22_f32 offset = p0 + 1.0f - duty;
             if (offset >= 1.0f) offset -= 1.0f;
             a22_f32 pulse = (p0 < duty ? 1.0f : -1.0f) + edge
-                          - a22_blep(offset, d0) - (2.0f * duty - 1.0f);
+                          - pulse_edge(offset, d0) - (2.0f * duty - 1.0f);
             a22_f32 x = a22_lerpf(saw, pulse, track->analog.shape);
             if (algo == 3) {
-                x = x * 0.62f + a22_saw_bl(p1, d1) * 0.38f;
+                x = x * 0.62f + (2.0f * p1 - 1.0f - pulse_edge(p1, d1)) * 0.38f;
                 x = x * 0.7f + a22_phase_sin(p3) * (0.35f + 0.4f * track->analog.tzfm);
             } else x *= 0.92f;
             x = a22_ladder_tick(&fl, v->s, x * track->analog.drive) * comp * vel;

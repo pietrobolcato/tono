@@ -127,7 +127,9 @@ static A22_COEFFICIENT void a22_ladder_set(a22_Ladder *f, a22_f32 fc, a22_f32 re
     f->k = a22_clampf(reso, 0.0f, 3.85f);
     f->comp = 0.48f * f->k;
 }
-static inline a22_f32 a22_ladder_tick(const a22_Ladder *f, a22_f32 *s, a22_f32 x)
+/* With the filter in the render loop the compiler can keep the
+ * coefficients, their powers and the feedback divisor across samples. */
+static inline __attribute__((always_inline)) a22_f32 a22_ladder_tick(const a22_Ladder *f, a22_f32 *s, a22_f32 x)
 {
     a22_f32 G = f->g, G2 = G * G, G3 = G2 * G, G4 = G2 * G2;
     a22_f32 S = G3 * s[0] + G2 * s[1] + G * s[2] + s[3];

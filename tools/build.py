@@ -214,7 +214,7 @@ if os.environ.get("AMBPLUS") == "1":
                "amb_output", "amb_prepare", "pris_carrier",
                "formant_word_render", "sf_render", "amb_eq_channel", "hb_sum",
                "voice_amp", "softclip", "amb_layer_process",
-               "pris_synthesize", "master_out", "amb_routed")
+               "pris_synthesize", "master_out")
 
 # Keep tiny frequently shared helpers out of the flash cache during a duet.
 if os.environ.get("SYM_LINK") == "1" and os.environ.get("AMBPLUS") == "1":
