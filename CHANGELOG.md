@@ -4,6 +4,7 @@ Select a version for its full notes and playing instructions. [Download a releas
 
 | Version | Highlights |
 | --- | --- |
+| [1.3-opt](docs/tono/releases/v1.3-opt.md) | Mute the FM-1 speaker and headphone jack during a Symbiosis set while keeping USB audio live |
 | [1.2-opt](docs/tono/releases/v1.2-opt.md) | Optional Symbiosis USB duet with Bono, shared tempo and musical answers |
 | [1.1.1-opt](docs/tono/releases/v1.1.1-opt.md) | Quieter startup and a MASTER setting that survives song changes, including mute |
 | [1.1-opt](docs/tono/releases/v1.1-opt.md) | Explore anywhere on Compass, longer rises and releases in Endless, a Zen star map and a performance timer |
