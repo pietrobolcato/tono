@@ -5015,6 +5015,14 @@ static void amb_auto_toast(void)
     if(amb_notices.tail==amb_notices.head)return;
     if(!amb_notices.showing){amb_notices.started=fm1_ms;amb_notices.showing=1;}
     amb_auto_event_t e=amb_notices.events[amb_notices.tail];
+    /* Discard stale display events before looking up names. The audio
+     * thread can reset the queue when a new piece takes over. */
+    if(e.kind>AUTO_TRAVEL || e.layer>=4 || e.role>=NELEM(AMB_ROLE))return;
+    unsigned limit=e.kind==AUTO_ROLE?NELEM(AMB_ROLE):
+        e.kind==AUTO_SOUND?(e.role==6?NELEM(N_AS_SOURCE):amb_patch_count(e.role)):
+        e.kind==AUTO_RHYTHM?NELEM(AMB_RHYTHMS):e.kind==AUTO_PHRASE?NELEM(AMB_PHRASES):
+        e.kind==AUTO_INTERPLAY?NELEM(AMB_INTERPLAY):e.kind==AUTO_PRESET?NELEM(amb_generate_recipes):256;
+    if(e.before>=limit || e.after>=limit)return;
     char title[42]="Auto: Layer 1";
     const char *from=0,*to=0;
     if(e.kind<=AUTO_SOUND){

@@ -103,6 +103,20 @@ static int cpu_update_retry(uint32_t cfg, const void *log)
     return cfg == (CPU_1CORE | CPU_AUTO | CPU_GOOD | CPU_TRIED) &&
            !memcmp(log, "BU01 2C 0.9.18 020570D2 020570D2", CRASH_LOG_N);
 }
+
+/* A separate one-shot trial for the 1.2-opt Auto notification bus fault.
+ * Only the exact previous automatic lock qualifies. WAIT=2 with GOOD
+ * persists before the trial. A failed trial cannot qualify for either fix. */
+enum { CPU_NOTICE_USED = 16u };
+static int cpu_notice_retry(uint32_t cfg, const void *log)
+{
+    return cfg == (CPU_1CORE | CPU_AUTO | CPU_GOOD | CPU_TRIED | CPU_UPDATE_USED) &&
+           !memcmp(log, "BU01 2C 1.2-op 0206F9B6 0206F9B6", CRASH_LOG_N);
+}
+static uint8_t cpu_trial_mark(unsigned cfg, unsigned marker)
+{
+    return (uint8_t)((cfg & ~CPU_WAIT) | marker);
+}
 #endif
 
 /* the boot's CPU setting after the last run: a crash or a hang while both cores ran turns 2 CORES off; (0.9.13) for
@@ -113,7 +127,8 @@ static uint32_t cpu_after(uint32_t cfg, uint32_t crash_flags)
     if (cfg & CPU_1CORE || !(crash_flags & CR_2C))
         return cfg;
 #if AMBPLUS
-    if ((cfg & (CPU_TRIED | CPU_WAIT)) == (CPU_TRIED | CPU_UPDATE_USED))
+    if ((cfg & (CPU_TRIED | CPU_WAIT)) == (CPU_TRIED | CPU_UPDATE_USED) ||
+        cfg == (CPU_TRIED | CPU_NOTICE_USED))
         return cfg | CPU_1CORE | CPU_AUTO | CPU_GOOD;
 #endif
     return (cfg & ~(uint32_t)CPU_WAIT) | CPU_1CORE | CPU_AUTO | (cfg & CPU_TRIED ? CPU_GOOD : 0u);

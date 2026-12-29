@@ -25,6 +25,24 @@ int main(void)
     assert(cpu_retry(restored) == restored && !(restored & CPU_1CORE));
     unsigned failed = cpu_after(restored, CR_2C);
     assert(failed == trying && !cpu_update_retry(failed, CRASH_LOG) && cpu_retry(failed) == failed);
+    const char notice[]="BU01 2C 1.2-op 0206F9B6 0206F9B6";
+    assert(sizeof notice==CRASH_LOG_N+1);
+    memcpy(CRASH_LOG,notice,CRASH_LOG_N);
+    for(unsigned i=0;i<256;i++)
+        assert(cpu_notice_retry(i,CRASH_LOG)==(i==failed));
+    for(unsigned i=0;i<CRASH_LOG_N;i++){
+        CRASH_LOG[i]^=1;
+        assert(!cpu_notice_retry(failed,CRASH_LOG));
+        CRASH_LOG[i]^=1;
+    }
+    unsigned saved=cpu_trial_mark(failed,CPU_NOTICE_USED);
+    assert((saved & CPU_1CORE) && cpu_retry(saved)==saved && !cpu_notice_retry(saved,notice));
+    assert(!cpu_update_retry(saved,signature));
+    unsigned recovered=CPU_TRIED|CPU_NOTICE_USED;
+    assert(cpu_retry(recovered)==recovered && !(recovered&CPU_1CORE));
+    assert(cpu_after(recovered,CR_2C)==saved && cpu_after(saved,CR_2C)==saved);
+    assert(cpu_trial_mark(locked,CPU_UPDATE_USED)==trying);
+    puts("PASS notification retry only for exact saved fault, spent even if interrupted");
     puts("Tono update retry: exact match, interrupted startup, restored and failed retry OK");
     return 0;
 }

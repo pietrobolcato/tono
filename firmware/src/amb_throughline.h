@@ -309,8 +309,8 @@ static void reprise_commit(int playing)
             /* A stop, mute or solo may be temporary. Leave it alone. */
             continue;
         }
-        unsigned before=l->patch;
-        if(l->role!=s->from_role || before!=s->from_patch || !l->generated)continue;
+        if(l->role!=s->from_role || l->patch!=s->from_patch || !l->generated)continue;
+        unsigned old_role=l->role,before=amb_sound_index(k);
         journey.last[k]=journey.swap=travel.chapter;travel.edited&=~(1u<<k);
         reprise.borrowed=1;
         if(home){
@@ -331,7 +331,12 @@ static void reprise_commit(int playing)
             s->entrance=ambr.step;
             s->distance_q6=82*64;
         }
-        if(amb_notices.travel)amb_auto_event(AUTO_SOUND,k,before,amb_sound_index(k));
+        /* A remembered part can return to a different instrument bank.
+         * Patch numbers are local to a bank, including equal numeric IDs. */
+        if(amb_notices.travel){
+            if(old_role!=l->role)amb_auto_event(AUTO_ROLE,k,old_role,l->role);
+            else amb_auto_event(AUTO_SOUND,k,before,amb_sound_index(k));
+        }
         if(playing)break;
     }
 }

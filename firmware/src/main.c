@@ -228,7 +228,8 @@ static uint8_t update_retry;
  * CRC-checked PER4 record proves the USB fault and nothing else changed. */
 static int update_retry_eligible(uint32_t cfg)
 {
-    if (cpu_update_retry(cfg, CRASH_LOG)) return 1;
+    if (cpu_update_retry(cfg, CRASH_LOG)) return CPU_UPDATE_USED;
+    if (cpu_notice_retry(cfg, CRASH_LOG)) return CPU_NOTICE_USED;
     if (memcmp(CRASH_LOG, "WDFF 1C 0.9.18 00000002 00000000", CRASH_LOG_N)) return 0;
     st_hdr_t now, before;
     int copy = st_current(OBJ_SETTINGS, &now);
@@ -239,8 +240,10 @@ static int update_retry_eligible(uint32_t cfg)
         memcmp(st_buf, saved, sizeof persist_saved) ||
         st_head(OBJ_SETTINGS, copy ^ 1, &before) || before.seq + 1u != now.seq ||
         before.len != now.len || st_body(OBJ_SETTINGS, copy ^ 1, &before)) return 0;
-    return cpu_update_retry(cfg, st_buf + off) && !memcmp(st_buf, saved, off) &&
-           !memcmp(st_buf + tail, saved + tail, sizeof persist_saved - tail);
+    if (memcmp(st_buf, saved, off) ||
+        memcmp(st_buf + tail, saved + tail, sizeof persist_saved - tail)) return 0;
+    if (cpu_update_retry(cfg, st_buf + off)) return CPU_UPDATE_USED;
+    return cpu_notice_retry(cfg, st_buf + off) ? CPU_NOTICE_USED : 0;
 }
 #endif
 
@@ -264,7 +267,7 @@ static __attribute__((noinline)) uint32_t cpu_boot(void)
         crash_log_put(fl, 0xFFu, felucca_dbg.prev_stage, felucca_dbg.prev_page, 0, 0);
     } else {
 #if AMBPLUS && FELUCCA_FLASH
-        update_retry = flash_ok && !bootguard.failed && !fm1_mc_bar.barred && update_retry_eligible(cfg);
+        update_retry = flash_ok && !bootguard.failed && !fm1_mc_bar.barred ? update_retry_eligible(cfg) : 0;
 #endif
         cpu_cfg = (uint8_t)cpu_retry(cfg);              /* (0.9.13) a clean power-on: after a crash, both cores again
                                                          * on the third */
@@ -362,10 +365,11 @@ static void fm1_main(void)
     if (update_retry && !mc_off && !bootguard.failed && !fm1_mc_barred()) {
         /* Commit and read back the one-core fallback BEFORE attempting the
          * worker. Failed writes, power loss and unsuccessful boots fail closed. */
-        cpu_cfg |= CPU_UPDATE_USED;
+        uint8_t previous = cpu_cfg;
+        cpu_cfg = cpu_trial_mark(previous, update_retry);
         settings_save();
         start_worker = !persist_pending && persist_saved.favorites.factory[15][17] == cpu_cfg;
-        if (!start_worker) cpu_cfg &= ~CPU_UPDATE_USED;
+        if (!start_worker) cpu_cfg = previous;
     }
 #endif
     if (!mc_off && !bootguard.failed && !fm1_mc_barred() && start_worker) {   /* (0.9.12: MENU > CPU) */
@@ -426,7 +430,7 @@ static void fm1_main(void)
             /* Only retain a successful trial after the normal boot probation
              * and completed audio work. settings_poll defers writes until STOP. */
             if (update_retry && fm1_mc_on && !fm1_mc_lost && fm1_mc_box.done) {
-                cpu_cfg = CPU_TRIED | CPU_UPDATE_USED;
+                cpu_cfg = CPU_TRIED | update_retry;
                 settings_save();
             }
 #endif
