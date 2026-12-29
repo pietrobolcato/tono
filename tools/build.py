@@ -218,7 +218,7 @@ if os.environ.get("AMBPLUS") == "1":
 
 # Keep tiny frequently shared helpers out of the flash cache during a duet.
 if os.environ.get("SYM_LINK") == "1" and os.environ.get("AMBPLUS") == "1":
-    HOT_FNS += ("mc_return_mix", "sym_colour", "sym_pitch",
+    HOT_FNS += ("mc_return_mix", "sym_pitch",
                 "mc_split", "amb_master_eq_output")
 
 

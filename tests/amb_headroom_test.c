@@ -8,6 +8,18 @@
 
 int main(int argc,char **argv)
 {
+    /* Firmware libc must preserve the guard bytes and match a byte fill
+     * for every start alignment, including partial stereo buffers. */
+    uint32_t scratch[68];
+    unsigned char *p=(unsigned char *)scratch;
+    for(unsigned start=0;start<8;start++)
+        for(unsigned n=0;n<=256;n++){
+            int value=(int)(n*17+start)-128;
+            memset(p,0x5a,sizeof scratch);
+            assert(felucca_memset(p+start,value,n)==p+start);
+            for(unsigned i=0;i<sizeof scratch;i++)
+                assert(p[i]==(i>=start && i<start+n?(unsigned char)value:0x5a));
+        }
     uint32_t seed=1;
     memset(amb_nor,255,sizeof amb_nor);
     ui_power_on(); amb_init(); amb_fixture_scene(0);
@@ -21,7 +33,18 @@ int main(int argc,char **argv)
         }
         fclose(fp);
     }
+    /* Unplugging the final modulation source releases the global FX
+     * offsets immediately. Reinserting a source takes effect at once. */
+    for(unsigned i=0;i<NTRK;i++)
+        for(unsigned j=0;j<NMSLOT;j++)trk[i].p[P_M1SRC+j*3]=0;
     track_t *t=&trk[0];
+    t->p[P_M1SRC]=MS_M1;t->p[P_M1DST]=MD_DFDBK;t->p[P_M1AMT]=64;
+    macro_v[0]=127;macro_master();assert(gfx_off[MD_DFDBK-MD_DTIME]>0);
+    t->p[P_M1SRC]=0;macro_master();
+    for(unsigned i=0;i<8;i++)assert(!gfx_off[i]);
+    assert(clip_eff==song.g[G_CLIP] && pnch_eff==song.g[G_PUNCH]);
+    t->p[P_M1SRC]=MS_M1;macro_master();assert(gfx_off[MD_DFDBK-MD_DTIME]>0);
+    t->p[P_M1SRC]=0;macro_master();
     t->engine=0;t->p[P_LD_FLT]=t->p[P_ED_FLT]=amb_second_cut[0]=0;
     tf_on[0]=1;
     int32_t a=tf_ic1[0]=0,b=tf_ic2[0]=0;

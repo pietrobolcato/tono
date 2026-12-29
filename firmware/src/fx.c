@@ -2217,7 +2217,11 @@ static inline __attribute__((always_inline)) void mix_part(track_t *t, uint32_t 
             return;
         }
     }
-    mod_begin(t);                                       /* the matrix's per-block values into t->p (mod.c) */
+#if AMBPLUS
+    if (mod_no_sources(t->p)) mod_c[c1].on = 0;
+    else
+#endif
+        mod_begin(t);                                   /* the matrix's per-block values into t->p (mod.c) */
     int uin = uin_on && (uint32_t)(t - trk) + 1u == trk_live;   /* (0.7.5) USB IN+OUT: the host's audio comes in here */
 #if AMBPLUS
     uint32_t gen_start = ensemble_metering ? PRF_T() : 0;
@@ -2544,8 +2548,14 @@ static uint32_t mc_cost(const track_t *t)               /* a part's share of the
 {
     const engine_t *e = ENGINES[t->engine];
     uint32_t k, v = 0, w = e == &ENG_FM6 ? 4u : e == &ENG_LOFI || e == &ENG_NOISE ? 2u : 3u;
+#if AMBPLUS && NVOICE == 8
+    v = t->v[0].active + t->v[1].active + t->v[2].active + t->v[3].active +
+        t->v[4].active + t->v[5].active + t->v[6].active + t->v[7].active;
+    (void)k;
+#else
     for (k = 0; k < NVOICE; k++)
         v += t->v[k].active;
+#endif
     return v ? 1u + v * w : 0u;
 }
 /* (0.6.73) what each part really took, measured as it renders (on either core: TIMER4, 24 MHz), smoothed over a few

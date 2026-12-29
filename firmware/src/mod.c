@@ -195,9 +195,6 @@ static __attribute__((noinline)) int mod_begin(track_t *t)
     int32_t lfo, off[NMSLOT];
     uint32_t k, j;
     mp->on = 0;
-#if AMBPLUS
-    if (mod_no_sources(p)) return 0;
-#endif
     for (k = 0; k < NMSLOT; k++)
         if (p[P_M1SRC + 3u * k] && p[P_M1DST + 3u * k] && p[P_M1AMT + 3u * k])
             break;
@@ -264,6 +261,17 @@ static __attribute__((noinline)) void macro_master(void)
     int32_t off[MD_N - MD_CLIP] = {0};
     uint32_t i, k;
     mns_clk++;
+#if AMBPLUS
+    /* The native LFOs bypass this matrix. Still reset every master
+     * destination on the very block its last source is removed. */
+    for (i = 0; i < NTRK && mod_no_sources(trk[i].p); i++) {}
+    if (i == NTRK) {
+        clip_eff = (int16_t)clamp(song.g[G_CLIP], 0, 100);
+        pnch_eff = (int16_t)clamp(song.g[G_PUNCH], 0, 100);
+        for (k = 0; k < 8u; k++) gfx_off[k] = 0;
+        return;
+    }
+#endif
     for (i = 0; i < NTRK; i++) {
         const track_t *t = &trk[i];
 #if AMBPLUS
