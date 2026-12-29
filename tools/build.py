@@ -211,15 +211,20 @@ HOT_FNS = ("mix_block", "mix_part_m0", "fx_run0", "perf_begin", "perf_pre", "per
 if os.environ.get("AMBPLUS") == "1":
     # Keep the sung formant loop, voice gain and soft clipping beside the mixer in instruction RAM.
     HOT_FNS = ("mix_block", "mix_part_m0", "events_block",
-               "amb_output", "pl_render", "amb_prepare", "pris_carrier",
+               "amb_output", "amb_prepare", "pris_carrier",
                "formant_word_render", "sf_render", "amb_eq_channel", "hb_sum",
                "voice_amp", "softclip", "amb_layer_process",
                "pris_synthesize", "master_out", "amb_routed")
 
 # Keep tiny frequently shared helpers out of the flash cache during a duet.
 if os.environ.get("SYM_LINK") == "1" and os.environ.get("AMBPLUS") == "1":
-    HOT_FNS += ("dc_cell", "sym_colour", "sym_pitch",
+    HOT_FNS += ("mc_return_mix", "sym_colour", "sym_pitch",
                 "mc_split", "amb_master_eq_output")
+
+
+# The common track filter runs on both cores. Keep its inner loop local.
+if os.environ.get("AMBPLUS") == "1":
+    HOT_FNS += ("tf_run",)
 
 
 def hot_sections(ir):

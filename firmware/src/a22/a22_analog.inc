@@ -104,7 +104,35 @@ static void pulse_render(A22Track *track, a22_Voice *v, const a22_Blk *b, int *o
      * keep filtering the two channels independently. */
     int shared_ladder = (algo == 3 || algo == 5) &&
         __builtin_memcmp(&v->s[0], &v->s[4], 4 * sizeof(v->s[0])) == 0;
-    for (i = 0; i < n; i++) {
+    /* The two mono bass models share both the oscillator edge and the
+     * ladder. Keep the phase of the inaudible oscillators for live model
+     * changes. Unequal histories must stay on the stereo path below. */
+    if (shared_ladder) {
+        a22_f32 duty = algo == 3 ? pw : 0.5f;
+        a22_f32 delta = algo == 3 ? d0 * 0.5f : d3;
+        for (i = 0; i < n; i++) {
+            a22_f32 edge = a22_blep(p0, d0);
+            a22_f32 saw = 2.0f * p0 - 1.0f - edge;
+            a22_f32 offset = p0 + 1.0f - duty;
+            if (offset >= 1.0f) offset -= 1.0f;
+            a22_f32 pulse = (p0 < duty ? 1.0f : -1.0f) + edge
+                          - a22_blep(offset, d0) - (2.0f * duty - 1.0f);
+            a22_f32 x = a22_lerpf(saw, pulse, track->analog.shape);
+            if (algo == 3) {
+                x = x * 0.62f + a22_saw_bl(p1, d1) * 0.38f;
+                x = x * 0.7f + a22_phase_sin(p3) * (0.35f + 0.4f * track->analog.tzfm);
+            } else x *= 0.92f;
+            x = a22_ladder_tick(&fl, v->s, x * track->analog.drive) * comp * vel;
+            out_l[i] = (int)(x * e * v->gain_l * 32768.f);
+            out_r[i] = (int)(x * e * v->gain_r * 32768.f);
+            e += de;
+            p0 += d0; if (p0 >= 1.0f) p0 -= 1.0f;
+            p1 += d1; if (p1 >= 1.0f) p1 -= 1.0f;
+            p2 += d2; if (p2 >= 1.0f) p2 -= 1.0f;
+            p3 += delta; if (p3 >= 1.0f) p3 -= 1.0f;
+            p4 += d4; if (p4 >= 1.0f) p4 -= 1.0f;
+        }
+    } else for (i = 0; i < n; i++) {
         a22_f32 xl = 0.0f, xr = 0.0f;
         switch (algo) {
         case 0: /* DUAL: stereo detuned PolyBLEP Saw + PWM Pulse */
@@ -174,7 +202,7 @@ static void pulse_render(A22Track *track, a22_Voice *v, const a22_Blk *b, int *o
         {
             a22_f32 rl = xl, rr = xr;
             xl = a22_ladder_tick(&fl, &v->s[0], xl * track->analog.drive) * comp * vel;
-            xr = shared_ladder ? xl : a22_ladder_tick(&fl, &v->s[4], xr * track->analog.drive) * comp * vel;
+            xr = a22_ladder_tick(&fl, &v->s[4], xr * track->analog.drive) * comp * vel;
             if (algo == 2) {
                 a22_f32 air = 0.11f * track->analog.tzfm * vel;
                 xl += (rl - xl) * air;
