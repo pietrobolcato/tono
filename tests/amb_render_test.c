@@ -43,7 +43,7 @@ static void ar_text(int a,int b,int c,int d,const char *s,unsigned f)
 static void ar_blit(int x,int y,unsigned row)
 {
     unsigned i,j;(void)row;
-    if(!y && ar_name && !strncmp(ar_name,"cp_preview_",11)){
+    if(y==27 && ar_name && !strncmp(ar_name,"cp_preview_",11)){
         const char *cue=song.playing?"On next 4-bar mark":"Apply now";
         for(i=0;i<ar_n;i++)ar_cue+=!strcmp(ar_boxes[i].s,cue);
     }
