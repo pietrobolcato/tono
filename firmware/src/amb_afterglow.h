@@ -17,9 +17,9 @@ typedef struct __attribute__((may_alias)){
     uint32_t step,seed;
     glow_lane_t lane[4];
     garden_layer_t shadow;
-    uint8_t running;
+    uint8_t running,level;
 } glow_state_t;
-_Static_assert(sizeof(glow_state_t)<=sizeof(cv_px)-240*120*sizeof(*cv_px),"Zen strip scratch");
+_Static_assert(sizeof(glow_state_t)<=sizeof(cv_px)-240*60*sizeof(*cv_px),"Zen strip scratch");
 static uint8_t glow_fresh=1;
 
 static void glow_add(glow_lane_t *r,int start,int end,unsigned note)
@@ -205,7 +205,7 @@ static void glow_star(int y,uint16_t ink,unsigned age)
     uint16_t white=RGB(255,249,221);
     for(int j=-radius;j<=radius;j++){
         int row=y+cv_oy+j;
-        if(row<0 || row>=120)continue;
+        if(row<0 || row>=60)continue;
         uint16_t *pixel=cv_px+row*240+60;
         for(int i=-radius;i<=radius;i++){
             int d=i*i+j*j;
@@ -257,15 +257,13 @@ static void zen_afterglow(void)
     uint16_t bg=RGB(16,20,23);
     unsigned unit=amb_unit(),step=ambr.step?ambr.step-1:0;
     unsigned phase=ambr.step?ambr.phase*16/unit:0,tick=step*16+phase;
-    glow_state_t *s=(glow_state_t *)(void *)(cv_px+240*120);
-    for(int top=0;top<240;top+=120){
-        cv_begin(240,120,bg);
-        if(!top)glow_update(s,step,unit,tick);
-        for(int j=0;j<2;j++){
-            int k=top/60+j;
-            cv_oy=j*60;
-            if(s->lane[k].enabled)glow_draw_lane(s->lane+k,k,tick,phase,bg);
-        }
-        cv_oy=0;cv_blit_cells(0,top);
+    glow_state_t *s=(glow_state_t *)(void *)(cv_px+240*60);
+    /* One lane per strip, so the display state still has 60 rows of
+     * private scratch, even on builds with just a half-screen canvas. */
+    for(int k=0;k<4;k++){
+        cv_begin(240,60,bg);
+        if(!k)glow_update(s,step,unit,tick);
+        if(s->lane[k].enabled)glow_draw_lane(s->lane+k,k,tick,phase,bg);
+        cv_blit_cells(0,k*60);
     }
 }

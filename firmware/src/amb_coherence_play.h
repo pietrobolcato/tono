@@ -74,6 +74,20 @@ static void coh_remember(void)
     for(unsigned i=c->count-3;i<c->count;i++)
         reprise_capture(coh.lead,c->notes[i],c->accent[i]&127,c->offset[i]);
 }
+/* Shared with the panel forecast. A negative result skips a pickup. */
+static int coh_pitch(const amb_motif_t *c,unsigned k,unsigned i,unsigned first,int together)
+{
+    int pitch=c->notes[i];
+    if(together){
+        if(i>first && i+1<c->count && c->offset[i]-c->offset[i-1]<2 && (c->accent[i]&127)<96 && (i&1))return -1;
+        int centre=amb_chair_register(k);
+        int anchor=c->notes[first];
+        pitch+=nearest(centre,anchor%12,centre-7,centre+7)-anchor;
+        while(pitch>centre+10)pitch-=12;
+        while(pitch<centre-10)pitch+=12;
+    }
+    return amb_pool_nearest(pitch);
+}
 static int coh_step(unsigned k,unsigned step)
 {
     if(!coh.play || !amb.layer[k].generated || !coh_on() || !coh_source(k) || !coh_source(coh.lead))return 0;
@@ -87,17 +101,9 @@ static int coh_step(unsigned k,unsigned step)
     /* A full cell leaves space after the last note for a new pickup. */
     if(c->count==AMB_REPLY_NOTES && tick>c->offset[c->count-1])return 0;
     for(unsigned i=first;i<c->count;i++)if(tick==c->offset[i]){
-        int pitch=c->notes[i];
+        int pitch=coh_pitch(c,k,i,first,together);
+        if(pitch<0)break;
         int v=c->accent[i]&127;
-        if(together){
-            if(i>first && i+1<c->count && tick-c->offset[i-1]<2 && v<96 && (i&1))break;
-            int centre=amb_chair_register(k);
-            int anchor=c->notes[first];
-            pitch+=nearest(centre,anchor%12,centre-7,centre+7)-anchor;
-            while(pitch>centre+10)pitch-=12;
-            while(pitch<centre-10)pitch+=12;
-        }
-        pitch=amb_pool_nearest(pitch);
         int note=clamp(pitch-trk_trans(&trk[k]),20,100);
         unsigned gate=i+1<c->count?c->offset[i+1]-tick:4;
         if(i==first)garden_cancel(k);

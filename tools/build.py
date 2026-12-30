@@ -268,6 +268,16 @@ def audio_sections(ir, reach):
         # the decoder, slot, memory boundaries and audio code unchanged.
         if os.environ.get("AMBPLUS") == "1" and (
                 "constant %struct.engine_t {" in m.group(1) or m.group(2) in {
+                    "rain_scales", "SINE_BENDS", "N_DTIME", "EXP2_DIFFERENCES",
+                    "N_FM6_PATCH", "CFG_DESC_STIN", "AMB_SCENE", "CFG_DESC_DUP",
+                    "N_BYTE", "amb_texture_voicings", "N_FLOAT", "amb_rice_headers",
+                    "AF_TONO_NAV", "LOFI_PRESETS", "amb_rice_upper", "CFG_DESC_PLAIN",
+                    "CFG_DESC_PLAIN8", "amb_old_sound_menus", "AF_M_CLASSES", "N_DCY",
+                    "wet_level", "FM4_ALG", "WHEEL_PRESETS", "amb_slot_marks",
+                    "N_AS_SOURCE", "ambo_models", "TONO_CURVE_DELTAS", "DRUM_GM",
+                    "FORMANT_PRESETS", "PITCH_DIFF", "MI_NAME", "amb_bass_voicings",
+                    "AF_M_KP", "FM6_STATICS", "AF_TONO_LABEL_GP", "amb_sample_voicings",
+                    "wet_full_mask", "AMB_PHRASES", "N_THEME", "ANALOG_PRESETS", "N_LSYNC",
                     "TP", "ambo_presets", "amb_recordings", "amb_vocal_motif",
                     "FM6_INIT", "amb_legacy_controls", "A22_PATCH", "FMT_WDESC",
                     "FM6_FACTORY", "FM6_PRESETS", "DRW_REG", "AMB_MACRO",
@@ -285,6 +295,11 @@ def audio_sections(ir, reach):
         return f'{m.group(1)}, section ".rodata.a.{m.group(2)}"{m.group(3)}'
     ir = re.sub(r'^(define [^\n]*?@"?([\w.]+)"?\([^\n]*?)\s*\{$', fn, ir, flags=re.M)
     ir = re.sub(r'^(@"?([\w.]+)"? = [^\n]*? constant [^\n]*?)(, align \d+)$', const, ir, flags=re.M)
+    if os.environ.get("AMBPLUS") == "1":
+        # A half-screen LCD canvas frees 11868 bytes of pool. Move these
+        # zero-initialised arrays there so more tables fit the boot packer.
+        ir = re.sub(r'^(@(?:drum_kit|drw_v|ambo_even|favorites) = .*? zeroinitializer)(, align \d+)$',
+                    r'\1, section ".pool"\2', ir, flags=re.M)
     return ir, nf, nc
 
 

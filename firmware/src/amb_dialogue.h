@@ -181,8 +181,21 @@ static void reprise_listen(unsigned k,unsigned note,unsigned velocity)
         !amb_chair_on(k) || recall_bar || inside_reply || !song.playing)return;
     reprise_capture(k,note,velocity,dialogue_tick);
 }
+/* One writer (note-ons), one reader (panel). A single aligned halfword
+ * publishes one complete hit. Keep chords, flams and off-grid notes.
+ * Bits 0..6 sounding pitch, 7..8 lane, 9..10 phrase role, 12..15 phase. */
+static volatile uint16_t movement_hits[32][12] __attribute__((section(".pool")));
+static uint8_t movement_memory;
 static void amb_listen(unsigned k,unsigned note,unsigned velocity)
 {
+    if(k<4 && song.playing){
+        volatile uint16_t *p=movement_hits[dialogue_tick&31];
+        unsigned tag=movement_memory?3:coh.emitting;
+        for(unsigned i=0;i<NELEM(movement_hits[0]);i++)if(!p[i]){
+            p[i]=clamp((int)note+trk_trans(trk+k),1,127)|(k<<7)|(tag<<9)|(ambr.phase*16/amb_unit()<<12);
+            break;
+        }
+    }
     coh_hear(k,note,velocity);
     if(travel.ready && !reprise.cell.count && !travel.paused && !coh.emitting)
         reprise_listen(k,note,velocity);
@@ -297,7 +310,9 @@ static int reprise_answer(unsigned k,unsigned step)
             note=amb_chord_landing(note);
         int velocity=amb.layer[k].engine==ENGI_AMB_SAMPLE?94:clamp(reprise.cell.accent[i],42,72);
         if(turn==3 && i)velocity=velocity*3/4;
+        movement_memory=1;
         int played=amb_dialogue_hit(k,step,clamp(note,32,94),velocity,i==2?6:4);
+        movement_memory=0;
 #ifdef REPRISE_PREVIEW
         reprise.answers+=played;
 #else

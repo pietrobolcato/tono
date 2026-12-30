@@ -66,7 +66,7 @@ Set chorus movement and stereo width across the mix. Reverb modulation moves the
 Colour the full mix with filter and saturation. Delay colour and modulation shape its echoes.
 IN and OUT show peaks before and after limiting. GR shows gain reduction on both channels. Deeper dips mean more reduction.
 [timing]
-The bar fills until Auto moves. K4 Coherence repeats a tune and lets parts join in. Change is on Compass K2.
+K4 Coherence repeats a phrase. Look right for likely notes. Stars flash as notes play. Gold lines link parts sharing a phrase. The bar fills until Auto moves.
 K1 and K2 set how sounds change. K3 lets written notes join Auto. K4 lets effects follow the music. Save the song to keep this choice.
 [modal]
 PRESETS picks a song. SELECT jumps groups. SOLAR and DREAM have four written parts. SAVED shows names and icons. Set HANDOFF and LENGTH. REC recalls. HOME cancels.

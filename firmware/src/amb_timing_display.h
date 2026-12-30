@@ -26,65 +26,44 @@ static const char *amb_countdown(char *text,unsigned *percent)
     *percent=progress;
     return next;
 }
-static void amb_timing_display(void)
+
+static void amb_handoffs(void)
 {
     unsigned clock=amb_walk_value(0);
-    if(timing_tab==TIMING_HANDOFFS){
-        static const char *const gest[]={"Original mix","Rhythmic pulse","Moving echoes",
-            "Darker tone","More reverb","Wider stereo"};
-        int cross=amb_crossfade(),written=amb_controls.walk[5]&2;
-        const char *fx=!amb_fx_enabled()?"Keep my mix":!clock?"Waiting for Auto":
-            !song.playing?"Follow the music":!journey_fx.active?"Original mix":gest[journey_fx.gesture];
-        char label[16],time[24];
-        amb_knob_value(0,label,time);
-        for(int i=0;i<3;i++){
-            int y=55+30*i;
-            unsigned ink=amb_theme()?amb_accent_text(i+1):ADIM;
-            if(i)cv_rect(12,y-6,216,1,ALINE);
-            amb_text(57,y,i==0?"SOUNDS":i==1?"WRITTEN NOTES":"AUTO FX",ink,18);
-            amb_text(57,y+12,i==0?cross?"Blend over":"Ring out for":
-                i==1?written?"Can join Counterpoint":"Keep my pattern":fx,AINK,26);
-            if(!i){
-                int w=text_w(&AF_TONO_LABEL,cross?"Blend over":"Ring out for");
-                amb_text(61+w,y+12,time,amb_theme()?amb_accent_text(0):AINK,12);
-                cv_line(14,y+2,46,y+17,amb_primary_accent());
-                cv_line(14,y+3,46,y+18,amb_primary_accent());
-                cv_line(14,y+(cross?17:2),46,y+2,ink);
-                cv_line(14,y+(cross?18:3),46,y+3,ink);
-            }else if(i==1){
-                for(int j=0;j<4;j++){
-                    int h=j==1?1:j==3?2:0;
-                    cv_rect(14+9*j,y+5-2*h,6,3,ADIM);
-                    cv_rect(14+9*j,y+16-2*(written && j>1?3-h:h),6,3,ink);
-                }
-            }else{
-                for(int j=0;j<11;j++){
-                    int h=amb_fx_enabled()?1+(int[]){1,3,6,4,2,0,2,5,7,4,1}[j]:1;
-                    cv_rect(14+3*j,y+10-h,2,h*2,ink);
-                }
+    static const char *const gest[]={"Original mix","Rhythmic pulse","Moving echoes",
+        "Darker tone","More reverb","Wider stereo"};
+    int cross=amb_crossfade(),written=amb_controls.walk[5]&2;
+    const char *fx=!amb_fx_enabled()?"Keep my mix":!clock?"Waiting for Auto":
+        !song.playing?"Follow the music":!journey_fx.active?"Original mix":gest[journey_fx.gesture];
+    char label[16],time[24];
+    amb_knob_value(0,label,time);
+    for(int i=0;i<3;i++){
+        int y=55+30*i;
+        unsigned ink=amb_theme()?amb_accent_text(i+1):ADIM;
+        if(i)cv_rect(12,y-6,216,1,ALINE);
+        amb_text(57,y,i==0?"SOUNDS":i==1?"WRITTEN NOTES":"AUTO FX",ink,18);
+        amb_text(57,y+12,i==0?cross?"Blend over":"Ring out for":
+            i==1?written?"Can join Counterpoint":"Keep my pattern":fx,AINK,26);
+        if(!i){
+            int w=text_w(&AF_TONO_LABEL,cross?"Blend over":"Ring out for");
+            amb_text(61+w,y+12,time,amb_theme()?amb_accent_text(0):AINK,12);
+            cv_line(14,y+2,46,y+17,amb_primary_accent());
+            cv_line(14,y+3,46,y+18,amb_primary_accent());
+            cv_line(14,y+(cross?17:2),46,y+2,ink);
+            cv_line(14,y+(cross?18:3),46,y+3,ink);
+        }else if(i==1){
+            for(int j=0;j<4;j++){
+                int h=j==1?1:j==3?2:0;
+                cv_rect(14+9*j,y+5-2*h,6,3,ADIM);
+                cv_rect(14+9*j,y+16-2*(written && j>1?3-h:h),6,3,ink);
+            }
+        }else{
+            for(int j=0;j<11;j++){
+                int h=amb_fx_enabled()?1+(int[]){1,3,6,4,2,0,2,5,7,4,1}[j]:1;
+                cv_rect(14+3*j,y+10-h,2,h*2,ink);
             }
         }
-        return;
     }
-    unsigned unit=amb_walk_unit(),lo=amb_walk_value(1),hi=amb_walk_value(2);
-    char text[32]="Every ";
-    fmt_int(text+6,lo);
-    if(lo!=hi){
-        str_cpy(text+str_len(text)," to ",6);fmt_int(text+str_len(text),hi);
-    }
-    str_cpy(text+str_len(text),amb_wait_unit(unit,hi),10);
-    cv_text(13,54,&AF_M,text,AINK);
-    unsigned progress;
-    const char *next=amb_countdown(text,&progress);
-    cv_rect(13,80,214,4,ALINE);
-    if(progress)cv_rect(13,80,progress,4,amb_primary_accent());
-    amb_text(13,92,next,AINK,30);
-    const char *cycle=lo==hi?"FIXED":"RANDOM";
-    amb_text(227-text_w(&AF_TONO_LABEL,cycle),92,cycle,ADIM,7);
-    cv_rect(13,111,214,1,ALINE);
-    static const char *const depth[]={"Independent lines","Share the ending","Share a full phrase","Stay together longer"};
-    amb_text(13,122,"THEME",amb_theme()?amb_accent_text(3):ADIM,6);
-    amb_text(73,122,depth[coh_level()],AINK,25);
 }
 
 static void amb_drift_display(void)
@@ -216,6 +195,7 @@ static void compass_smooth(uint8_t *xy,int lo,uint32_t now)
 /* One coordinate system for the forecast, timeline and free cursor. */
 static int compass_y(int value){return 89-value*18/100;}
 #include "amb_explore_display.h"
+#include "amb_movement.h"
 
 static void compass_field(void)
 {
@@ -231,7 +211,7 @@ static void compass_field(void)
     for(int i=0;i<4;i++){
         const char *label=((const char *const[]){"Dark & busy","Bright & busy","Dark & still","Bright & still"})[i];
         int x=i&1?228-text_w(&AF_TONO_LABEL,label):12,y=i<2?54:114;
-        cv_bg=swap16(cv_px[y*240+x]);
+        cv_bg=swap16(cv_px[(y+cv_oy)*240+x]);
         amb_text(x,y,label,0xffff,15);
     }
     cv_bg=ABG;

@@ -426,7 +426,7 @@ int main(void)
     amb_piece_t piece=amb;
     assert(garden_layer[0].ready);
     glow_fresh=1;zen_afterglow();
-    glow_state_t *s=(glow_state_t *)(void *)(cv_px+240*120);
+    glow_state_t *s=(glow_state_t *)(void *)(cv_px+240*60);
     assert(s->lane[0].count && s->lane[3].count);
     assert(!memcmp(live,garden_layer,sizeof live) && !memcmp(&amb,&piece,sizeof amb));
     unsigned lit=0;

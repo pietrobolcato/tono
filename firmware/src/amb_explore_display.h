@@ -4,11 +4,11 @@ static void explore_glow(int x,int y,int radius,uint16_t ink)
 {
     int r2=radius*radius;
     for(int j=-radius;j<=radius;j++){
-        if(y+j>=147)break;
+        if((unsigned)(y+j+cv_oy)>=cv_h)continue;
         for(int i=-radius;i<=radius;i++){
             int d=r2-i*i-j*j;
             if(d<=0 || x+i<8 || x+i>=232)continue;
-            uint16_t *p=cv_px+240*(y+j)+x+i;
+            uint16_t *p=cv_px+240*(y+j+cv_oy)+x+i;
             int v=d*100/r2;
             *p=swap16(ux_mix(swap16(*p),ink,v*v/220));
         }
