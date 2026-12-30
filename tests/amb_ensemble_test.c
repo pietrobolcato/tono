@@ -15,12 +15,12 @@ static void check_knobs(void)
     amb_piece_t piece=amb;
     __typeof__(ambr) runtime=ambr;
     amb_song_controls_t controls=amb_controls;
+    unsigned clock_source=amb_clock_request;
     for(unsigned knob=0;knob<4;knob++){
         char label[16]={0},before[24]={0},after[24]={0};
         if((ambr.view==1 && ambr.page==4 && !amb.layer[0].generated && amb.layer[0].role!=4 && !amb_mono_role(&amb.layer[0]) && knob==0) ||
            (ambr.view==1 && ambr.page==3 && ambr.bank &&
             (knob==3 || (knob==2 && amb_edit_rate(&amb.layer[0])<AMB_RANDOM_BARS))) ||
-           (ambr.view==2 && ambr.page==1 && knob==3) ||
            (knob==3 && ambr.view==1 && ambr.page==1 && amb_filter_editor(&amb.layer[0]) && amb.layer[0].base[P_FTYPE]>FT_HP && amb.layer[0].base[P_FTYPE]!=FT_BELL) ||
            (knob>1 && ((ambr.view==2 && ambr.page==3 && ambr.fx==4) ||
                        (ambr.view==1 && ambr.page==5 && ambr.fx==6 && !(amb_controls.filter[0]&48))))){
@@ -39,6 +39,11 @@ static void check_knobs(void)
         }
         if(!strcmp(before,after))fprintf(stderr,"inert display view %u page %u bank %u detail %u role %u knob %u %s %s\n",
             ambr.view,ambr.page,ambr.bank,ambr.detail,amb.layer[0].role,knob,label,after);
+        if(ambr.view==2 && ambr.page==1 && knob==3){
+            assert(!strcmp(label,"CLOCK") && !strcmp(before,"Internal") && !strcmp(after,"USB"));
+            assert(amb_clock_request==1 && !memcmp(&amb,&piece,sizeof amb));
+            amb_clock_request=clock_source;
+        }
         assert(strcmp(before,after));amb=piece;ambr=runtime;amb_controls=controls;checks++;
     }
 }
