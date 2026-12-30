@@ -141,7 +141,7 @@ static void sy_cmd(Wire w)
 {
     sy_receive((uint8_t *)&w,sizeof w);events_block(CTL);
 }
-static void duet(void)
+static void symbiosis_clock(void)
 {
     Wire ask=wire(1,SW_QUERY,1,0,0,0,0,0,0,0),run=wire(1,SW_RUN,65,0,1,0,0,0,0,0);
     harmony_clock(1);sy_cmd(ask);sy_cmd(run);
@@ -274,6 +274,6 @@ int main(int argc,char **argv)
     }
     harmony_clock(-2);
     assert(!song.g[G_CLOCK] && song.g[G_BPM]==72);
-    duet();composition();
+    symbiosis_clock();composition();
     return 0;
 }

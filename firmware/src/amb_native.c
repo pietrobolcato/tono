@@ -1,6 +1,9 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* AMB+ native instrument. Saved parameter baselines are separate from runtime
  * modulation and scheduling. No extra playable browser implementation. */
+#ifdef SYM_DEVICE
+#include "sym_dialogue.h"
+#endif
 #include "amb_controls.h"
 #include "amb_prefix.h"
 #include "amb_policy.h"
@@ -1979,8 +1982,14 @@ static void amb_melody_advance(unsigned k)
     }
 }
 #include "amb_counterpoint.h"
+#ifdef SYM_DEVICE
+#include "sym_phrase.h"
+#endif
 static void amb_layer_step(unsigned k,unsigned step,unsigned mask)
 {
+#ifdef SYM_DEVICE
+    if(duet.seat==k+1 && duet_voice(k,step))return;
+#endif
     const amb_piece_t *score=amb_layer_score(k);
     amb_layer_t *l=&amb.layer[k];unsigned i,tick=step%16,bar=step/16,gate=FS/2,n;uint8_t notes[2];
     unsigned speed=amb_routed(k,ROUTE_SPEED,l->speed,0,3);
@@ -2295,6 +2304,9 @@ static void amb_step(void)
     amb_orchestra_seats(ambr.step);
     if(amb.policy.active[0]==8){if(amb_walk_value(0) && !recall_bar)garden_harmony(ambr.step); }
     else garden_drift.limit=0;
+#ifdef SYM_DEVICE
+    if(!(ambr.step&15))duet_bar();
+#endif
     amb_participation(part,ambr.step);
     mask=amb_policy_events(&amb.policy,ambr.step,part);
     if(recall_score_mask){

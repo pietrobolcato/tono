@@ -224,6 +224,20 @@ static void reprise_plan(int back)
         m=compass_target;d=amb_hash(journey.seed+n*1153u);
         journey.depart=journey.scene_pending=0;
     }else d=compass_advance(&m,n,auto_turn);
+#ifdef SYM_DEVICE
+    sy_guide_t guide={.word=sy_direction};
+    if(auto_turn && !travel.jump && !back && guide.weight && m.stage!=RP_RETURN){
+        int a=guide.weight,goal=guide.x*3/2;
+        int before=m.tone;
+        m.tone=clamp(m.tone+clamp((goal-m.tone)*a/8,-4,4),-12,12);
+        m.direction=m.tone>before?1:m.tone<before?-1:m.direction;
+        m.energy=clamp(m.energy+clamp((guide.y/2-m.energy)*a/8,-3,3),-4,4);
+        if(guide.y<=-3)m.stage=RP_SPACE;
+        else if(guide.y>=4)m.stage=RP_LIFT;
+        else if(guide.shape)m.stage=RP_ANSWER;
+        duet.changed++;
+    }
+#endif
     journey.movement=m.movement;journey.light=m.light;journey.energy=m.energy;
     journey.palette=m.palette;travel.direction=m.direction;travel.wanted=m.tone;
     unsigned phase=m.stage,echo=phase==RP_RETURN;

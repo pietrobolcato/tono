@@ -51,7 +51,7 @@ Turn SELECT through the layer FX to EQ. The fill shows what you hear and the lin
 Press FX in GLO, then turn SELECT to EQ. Shape the whole mix here. Each layer has the same controls in its FX list.
 [global]
 SELECT spaces extra chord changes. K1 sets their chance. ALGO proposes a chord. K2 to K4 add small changes in tone, density and space.
-Set key and scale. Stop to choose a clock on K4. Use Internal for a duet with Bono. Choose Link & play in Symbiosis on the Mac.
+Set key and scale. Stop to set K4 to Internal for a duet. In Symbiosis choose Link & play. Dialogue lets Auto borrow phrases.
 Interplay shows layer density. Orchestra follows playback. K2 changes phrasing on Auto parts. PRESETS offers six setups and four user slots. Choose Counterpoint Auto for a new take. REC applies. HOME cancels.
 Turn SELECT for Dial, Studio Dark or Studio Light. Dial uses dark markings on a light face. Studio themes colour-code layers.
 Set the pace, depth of change and memory. K4 turns Auto on or off. EDIT opens timing.
@@ -388,7 +388,7 @@ Transpose the whole note pool to a new root.
 [replace_the_scale_pool]
 MINOR has a lowered third. MAJOR brightens it. DORIAN raises the sixth of minor. LYDIAN raises the fourth of major. Keys toggle individual notes.
 [transport_speed]
-Internal runs at 40 to 140 BPM. USB and MIDI In follow the sender. Set duet tempo on Mac. Symbiosis can mute local audio.
+Internal runs at 40 to 140 BPM. USB and MIDI In follow the sender. Set duet tempo on Mac. Detach ends Dialogue.
 [midi_clock_source]
 Stop to choose USB or MIDI In (TRS). Start on the sender or press PLAY to join the next pulse. After clock loss, start again.
 [rhythmic_event_grid]
