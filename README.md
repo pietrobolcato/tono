@@ -19,7 +19,9 @@ A bassline can become a drum pattern. A piano phrase can find a different ending
 
 **[Play Tono in your browser](https://pietrobolcato.github.io/tono/)** · **[Get the firmware for free](https://github.com/pietrobolcato/tono/releases/latest)**
 
-The browser player runs an emulator. **Before flashing a physical FM-1**, make a whole-flash backup and confirm you can recover the device with its installed bootloader. If the firmware fails to start, the stock bootloader may require a USB_KEY for recovery. [Installation and recovery](docs/tono/INSTALL.md#m-vave-fm-1)
+The browser player uses [SynthKit](https://synthkit.dev/) controls and runs the released firmware in [fm1-emu](https://github.com/joakimeriksson/fm1-emu). For the original output level, choose **Settings → Web output → Direct**.
+
+**Before flashing a physical FM-1**, make a whole-flash backup and confirm you can recover the device with its installed bootloader. If the firmware fails to start, the stock bootloader may require a USB_KEY for recovery. [Installation and recovery](docs/tono/INSTALL.md#m-vave-fm-1)
 
 ## Demo - listen
 
@@ -53,7 +55,7 @@ Find us on [Infinite Traces on YouTube](https://www.youtube.com/channel/UCEyWb6U
 
 **FM-1 headphone volume** — Start with **MASTER** turned fully left. On **HOME**, turn **SELECT** until **MASTER** is highlighted, then raise **MASTER** slowly. With a layer selected the knob changes that layer alone.
 
-1. Open the browser player, click **Start**, then **PLAY**. The first arrangement is *Garden*.
+1. Open the browser player and select **Play Garden** or press **Space**. Tap the display to enlarge it. Press **?** to see which computer keys play notes.
 2. On **HOME**, turn **SELECT** to choose a layer. Turn **MASTER** to fade that layer in or out. Try leaving the pad ringing while you bring the bass back.
 3. On the main screen, turn **ALGORITHM** to browse Compass. Press **REC** to jump or **HOME** to cancel. Hold **HOME** and turn **ALGORITHM** with Master selected to aim anywhere on Compass. K1 sets colour, K2 sets activity and REC confirms. With a layer selected, the same shortcut evolves just that layer. Press **HOME + EDIT** for help with the current screen.
 

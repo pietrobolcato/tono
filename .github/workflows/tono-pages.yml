@@ -24,6 +24,15 @@ jobs:
           ref: 736aded65c8e2e9d652cf595fca248734483a877
           path: emulator
           persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: synthkit/synthkit
+          ref: 451aeed52e5c1542301404fbbabbafc4f72f21be
+          path: synthkit
+          persist-credentials: false
+      - name: Install the browser panel dependencies
+        working-directory: web/tono
+        run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Build the browser emulator
         working-directory: emulator
         env:
@@ -41,11 +50,14 @@ jobs:
           tag=$(gh release view --json tagName --jq .tagName)
           version=${tag#v}
           gh release download "$tag" --dir site --pattern "tono-$version.fwsc" --pattern "tono-$version-notices.zip" --pattern SHA256SUMS
-          python3 web/tono/stage.py emulator emulator/target/wasm32-unknown-unknown/release/fm1_web.wasm site "$version"
+          python3 web/tono/stage.py emulator emulator/target/wasm32-unknown-unknown/release/fm1_web.wasm site "$version" synthkit
           cd site
           awk -v fw="tono-$version.fwsc" -v notices="tono-$version-notices.zip" '$2==fw || $2==notices' SHA256SUMS | sha256sum --check
           rm SHA256SUMS
           mv "tono-$version.fwsc" tono.fwsc
+          node --input-type=module --check < main.js
+          node --input-type=module --check < panel.js
+          test -s PANEL_NOTICES.txt
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa
         with:
           path: site
