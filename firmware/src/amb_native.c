@@ -5234,7 +5234,6 @@ static void amb_take_card(unsigned index,const char *number)
     }
     const unsigned shown=written?written:parts;
     cv_bg=ABG;
-    amb_text(128,8,song.playing?"On next 4-bar mark":"Apply now",ADIM,19);
     cv_text(12,27,&AF_M,amb_take_recipe.name,AINK);
     amb_text(206,34,number,ADIM,3);
     amb_text(12,46,amb_generate_menu[index].first,AINK,38);
@@ -5400,8 +5399,10 @@ static void amb_draw(void)
         amb_elapsed_text(b,session_time.elapsed/1000u);
         amb_text(146-text_w(&AF_TONO_LABEL,b)/2,8,b,song.playing?AINK:ADIM,11);
         amb_draw_tempo(188,ADIM);amb_text(211,8,amb_clock_tag(),ADIM,3);
-    }else if(proposal)cv_text(60,5,&AF_M,ambr.evolve_open?"Layer evolution":"Preview",AINK);
-    else{
+    }else if(proposal){
+        cv_text(60,5,&AF_M,ambr.evolve_open?"Layer evolution":"Preview",AINK);
+        if(amb_take_preview())amb_text(128,8,song.playing?"On next 4-bar mark":"Apply now",ADIM,19);
+    }else{
     amb_text(60,8,ambr.help?"HELP":amb_reply_page()?"REPLIES":ambr.view==4?"ENSEMBLE":ambr.view==0?(ambr.zen?(ambr.zen_scene==ZEN_COMPASS?"COMPASS":ambr.zen_scene==ZEN_AFTERGLOW?"AFTERGLOW":ambr.zen_scene?"TRAIN RIDE":"CONTOUR"):"HOME"):ambr.view==1?"EDIT":ambr.view==2?"GLOBAL":"SAVE",ADIM,10);
     int home_header=!ambr.view && !ambr.help;
     if(!ambr.help && (ambr.view==0 || ambr.view==1 || ambr.view==4)){

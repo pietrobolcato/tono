@@ -16,7 +16,7 @@ static void ar_blit(int,int,unsigned);
 #define AMB_MAIN unused_amb_main
 #include "amb_native_test.c"
 typedef struct {int x0,y0,x1,y1;char s[40];} abox;
-static abox ar_boxes[100];static unsigned ar_n,ar_bad,ar_frames,ar_version;static const char *ar_name;
+static abox ar_boxes[100];static unsigned ar_n,ar_bad,ar_frames,ar_version,ar_cue,ar_parts;static const char *ar_name;
 static void ar_begin(void){ar_n=0;}
 static void ar_cover(int a,int b,int c,int d)
 {unsigned i;for(i=0;i<ar_n;i++)if(ar_boxes[i].x0>=a && ar_boxes[i].y0>=b && ar_boxes[i].x1<=c && ar_boxes[i].y1<=d)ar_boxes[i].s[0]=0;}
@@ -43,7 +43,13 @@ static void ar_text(int a,int b,int c,int d,const char *s,unsigned f)
 static void ar_blit(int x,int y,unsigned row)
 {
     unsigned i,j;(void)row;
-    if(!y && ar_name){
+    if(!y && ar_name && !strncmp(ar_name,"cp_preview_",11)){
+        const char *cue=song.playing?"On next 4-bar mark":"Apply now";
+        for(i=0;i<ar_n;i++)ar_cue+=!strcmp(ar_boxes[i].s,cue);
+    }
+    /* The 27-row title strip is sent separately. Preset labels and
+     * Counterpoint choices are in the body, in strip coordinates. */
+    if(y==27 && ar_name){
         if(!strncmp(ar_name,"cp_preview_",11)){
             unsigned found=0,mode=0,change=0,automatic=0;
             for(i=0;i<ar_n;i++){
@@ -58,6 +64,7 @@ static void ar_blit(int x,int y,unsigned row)
                 eligible|=1u<<i;
                 if(!amb.layer[i].generated)expected|=1u<<i;
             }
+            ar_parts++;
             assert(mode==1 && found==(expected?expected:eligible));
             assert(change==!!expected && automatic==(!expected && !!eligible));
         }
@@ -72,7 +79,7 @@ static void ar_blit(int x,int y,unsigned row)
             unsigned found=0;
             for(i=0;i<ar_n;i++){
                 const abox *box=&ar_boxes[i];
-                if(box->x0>=60 && box->x1<=151 && box->y0>=29 && box->y1<=60 &&
+                if(box->x0>=60 && box->x1<=151 && box->y0+y>=29 && box->y1+y<=60 &&
                    !strcmp(box->s,expected))found++;
             }
             if(found!=1)fprintf(stderr,"%s role %u proposal %u expected label %s, found %u\n",
@@ -102,7 +109,9 @@ static void ar_save(const char *name,const char *dir)
 }
 static void ar_frame(const char *name,const char *dir,int save)
 {
+    ar_cue=ar_parts=0;
     ar_name=name;ambr.dirty=1;amb_draw();ar_frames++;
+    if(!strncmp(name,"cp_preview_",11))assert(ar_cue==1 && ar_parts==1);
     if(!ambr.zen || ambr.view || ambr.help){
         assert(swap16(host_screen[6*240+8])==AINK); /* T cap */
         assert(swap16(host_screen[12*240+22])==ABG); /* first o counter */
@@ -226,6 +235,7 @@ int main(int argc,char **argv)
     }
     amb.layer[1].generated=1;amb_controls.manual_arp[2].enabled=1;
     ar_frame("cp_preview_mixed",dir,1);
+    song.playing=1;ar_frame("cp_preview_playing",dir,1);song.playing=0;
     amb.layer[0].generated=amb.layer[3].generated=1;
     ar_frame("cp_preview_auto",dir,1);
     for(unsigned i=0;i<4;i++){amb.layer[i].generated=0;amb_controls.manual_arp[i].enabled=1;}
