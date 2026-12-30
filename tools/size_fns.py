@@ -138,9 +138,9 @@ def main(src, dst):
     # Share compact oscillator and optional-effect helpers on the Tono target.
     # Keep the mixer, DMA callbacks, A22 DSP and delay/reverb lines on -Os.
     if os.environ.get("AMBPLUS") == "1":
-        # Share the range check and variable-rate delay tap instead of
+        # Share range checks, FX parameter lookups, drawing and timing helpers instead of
         # expanding them at hundreds of control and effect call sites.
-        shared = {"clamp", "dly_rd_sh"}
+        shared = {"clamp", "dly_rd_sh", "gfx_val", "scr_out", "zen_abs", "through_abs", "amb_bar_rate", "amb_rate_max", "amb_rate_min"}
         names.update(shared)
         out.update(shared)
         compact = ("analog_", "lofi_", "animal_", "formant_", "perf_", "sy_", "ly_", "ep", "uac_", "djf_")
@@ -154,7 +154,7 @@ def main(src, dst):
             "amb_apply_generate", "amb_lane_value", "amb_lane_due", "amb_ensemble_downbeat",
             "amb_walk_value", "amb_walk_unit", "amb_stop_automatic_changes"}}
         # Single notes and bar boundaries only, outside the sample loop.
-        boundary.update(n for n in body if n.startswith(("amb_orchestra_", "amb_reply_", "reprise_", "through_",
+        boundary.update(n for n in body if n.startswith(("coh_", "amb_orchestra_", "amb_reply_", "reprise_", "through_",
                                                         "amb_melody_", "amb_recall_", "amb_auto_", "amb_dialogue_"))
                         or n in {"amb_generated_notes", "amb_align_cue", "amb_participation", "amb_acid_step",
                                  "amb_arp_step", "amb_keep_onset", "amb_remember", "amb_step", "amb_arp_order",

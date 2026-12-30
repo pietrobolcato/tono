@@ -255,6 +255,10 @@ def audio_sections(ir, reach):
         if m.group(2) not in reach or ' section "' in m.group(1):
             return m.group(0)
         nf += 1
+        # Keep infrequent, variable-size phrase logic after the continuous
+        # render functions in XIP, away from their shared cache lines.
+        if m.group(2).startswith('coh_'):
+            return f'{m.group(1)} section ".text.a.zz.{m.group(2)}" {{'
         return f'{m.group(1)} section ".text.a.{m.group(2)}" {{'
 
     def const(m):

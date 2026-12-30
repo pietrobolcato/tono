@@ -1,68 +1,97 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-static void coh_bar(unsigned bar)
+/* A quick riff fills the cell in one bar. Let a spacious line carry over
+ * until it has a contour, with a bounded wait even at one onset per bar. */
+static unsigned coh_choose(void)
 {
-    unsigned level=coh_level();
-    coh.play=0;
-    if(!bar || !coh_on()){memset(&coh,0,sizeof coh);return;}
     unsigned best=0;
     for(unsigned k=0;k<4;k++){
         amb_motif_t *c=coh.heard+k;
         unsigned n=c->count;
-        if(n<2 || !coh_free(k) || amb.layer[k].role==3)continue;
-        unsigned turns=0;
-        for(unsigned i=1;i<n;i++)turns+=c->notes[i]!=c->notes[i-1];
-        if(!turns || (turns==1 && n>3))continue;
-        unsigned score=turns*2+n+32*c->visited+(amb.layer[k].role==2?3:0);
-        if(score>best && (c->visited || (!coh.guest && !coh.rest && !coh.left))){
-            best=score;coh.theme=*c;coh.lead=k;
+        if(n && coh_source(k)){
+            if(!c->visited && n<3 && coh.age[k]<32){
+                coh.age[k]+=16;continue;
+            }
+            unsigned turns=0;
+            for(unsigned i=1;i<n;i++)turns+=c->notes[i]!=c->notes[i-1];
+            const amb_layer_t *l=amb.layer+k;
+            unsigned score=turns*2+n+(l->level>>4)+32*c->visited;
+            if(turns && score>best &&
+               (c->visited || (!coh.guest && !coh.rest && !coh.left))){
+                best=score;coh.theme=*c;coh.lead=k;
+            }
         }
+        coh.age[k]=c->count=c->visited=0;
     }
-    memset(coh.heard,0,sizeof coh.heard);
+    return best;
+}
+static void coh_bar(unsigned bar)
+{
+    unsigned level=coh_level();
+    if(!bar || !coh_on()){memset(&coh,0,sizeof coh);return;}
+    amb_motif_t *c=&coh.theme;
+    unsigned prev=coh.play;
+    coh.play=0;
+    /* Finish a multi-bar pass before collecting a new subject. */
+    unsigned more=prev && coh.offset+16<=c->offset[c->count-1];
+    if(more)coh.left++;
+    unsigned best=coh_choose();
 #ifdef SYM_DEVICE
-    /* An incoming line has precedence. Reprise it once the original
-     * player rests, only while the conductor still owns the offer. */
     if(duet.seat){coh.guest=best>=32;coh.left=0;return;}
-    if(!duet.ready && coh.theme.visited){memset(&coh,0,sizeof coh);return;}
+    if(!duet.ready && c->visited){memset(&coh,0,sizeof coh);return;}
 #endif
     if(best || coh.guest){
         coh.left=level;coh.rest=(level==1?8:level==2?5:3)+(amb_hash(bar+amb.policy.seed)&3);
-        coh.guest=0;coh.partner=4;
+        coh.guest=0;coh.partner=4;coh.joined=0;
         for(unsigned j=1;j<4;j++){
             unsigned k=(coh.lead+j)&3;
-            if(coh_free(k) && (coh.partner==4 || amb.layer[k].role==2))coh.partner=k;
+            if(amb.layer[k].generated && coh_source(k) && amb.layer[k].role!=3 && !amb_acid(amb.layer+k) &&
+               (coh.partner==4 || amb.layer[k].role==2))coh.partner=k;
         }
     }
+    if(!amb.layer[coh.lead].generated && coh.partner==4)coh.left=coh.rest=0;
     if(!coh.left){if(coh.rest)coh.rest--;return;}
-    if(!coh_free(coh.lead)){coh.left=0;return;}
+    if(!coh_source(coh.lead)){coh.left=0;return;}
     if(coh.left>level)coh.left=level;
     coh.play=level+1-coh.left--;
-    unsigned n=coh.theme.count;
+    coh.offset=more && !best?coh.offset+16:0;
+    unsigned n=c->count;
     coh.from=coh.play==3?0:coh.play==2?(n>3?n-3:1):level==1?n-1:n;
+}
+/* Prefer a phrase that actually sounded on two parts. Fit its final
+ * three attacks to Memory's one-bar reply without storing a new score. */
+static void coh_remember(void)
+{
+    amb_motif_t *c=&coh.theme;
+    if(c->visited || journey.recall || c->count<3 || ++coh.joined!=2)return;
+    reprise.opening[coh.lead].count=0;
+    for(unsigned i=c->count-3;i<c->count;i++)
+        reprise_capture(coh.lead,c->notes[i],c->accent[i]&127,c->offset[i]);
 }
 static int coh_step(unsigned k,unsigned step)
 {
-    if(!coh.play || !coh_on() || !coh_free(k) || !coh_free(coh.lead))return 0;
+    if(!coh.play || !amb.layer[k].generated || !coh_on() || !coh_source(k) || !coh_source(coh.lead))return 0;
     amb_motif_t *c=&coh.theme;
     int together=coh.partner==k;
-    unsigned first=together?coh.from:0, tick=step&15;
+    unsigned first=together?coh.from:0, tick=coh.offset+(step&15);
     if((!together && coh.lead!=k) || first>=c->count || tick<c->offset[first])return 0;
 #ifdef SYM_DEVICE
     if(c->visited && !duet.ready)return 0;
 #endif
+    /* A full cell leaves space after the last note for a new pickup. */
+    if(c->count==AMB_REPLY_NOTES && tick>c->offset[c->count-1])return 0;
     for(unsigned i=first;i<c->count;i++)if(tick==c->offset[i]){
         int pitch=c->notes[i];
+        int v=c->accent[i]&127;
         if(together){
+            if(i>first && i+1<c->count && tick-c->offset[i-1]<2 && v<96 && (i&1))break;
             int centre=amb_chair_register(k);
-            /* One octave shift for the line, not a fresh inversion on
-             * every note. Keep a wide leap in the listener's register. */
             int anchor=c->notes[first];
             pitch+=nearest(centre,anchor%12,centre-7,centre+7)-anchor;
             while(pitch>centre+10)pitch-=12;
             while(pitch<centre-10)pitch+=12;
         }
         pitch=amb_pool_nearest(pitch);
-        int v=clamp(c->accent[i],44,92);
-        if(together)v=v*3/4;else v-=coh.play*2;
+        int note=clamp(pitch-trk_trans(&trk[k]),20,100);
         unsigned gate=i+1<c->count?c->offset[i+1]-tick:4;
         if(i==first)garden_cancel(k);
         if(together && (tick&1) && voice_budget_used(trk+k)>=voice_cap())break;
@@ -70,7 +99,16 @@ static int coh_step(unsigned k,unsigned step)
 #ifdef SYM_DEVICE
         if(c->visited)duet.note=pitch;
 #endif
-        amb_dialogue_hit(k,step,clamp(pitch-trk_trans(&trk[k]),20,100),v,clamp(gate,1,5));
+        if(!together && amb_acid_phrase(amb_layer_score(k),amb.layer+k)){
+            unsigned speed=amb.layer[k].speed;
+            unsigned slot=(step>>speed)&15;
+            ambr.recent[k][slot]=note;ambr.recent_vel[k][slot]=v;
+            if(amb_keep_onset(k,step))amb_acid_step(k,note,v,speed,(c->accent[i]>>7));
+        }else{
+            v=clamp(v,44,92);
+            v=together?v:v-coh.play*2;
+            if(amb_dialogue_hit(k,step,note,v,clamp(gate,1,12)) && together)coh_remember();
+        }
 #ifdef SYM_DEVICE
         duet.note=0;
 #endif

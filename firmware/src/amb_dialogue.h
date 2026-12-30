@@ -21,6 +21,7 @@ static uint8_t orch_seats[4],orch_count,orch_root,orch_split,orch_shape;
 static amb_motif_t orch_line __attribute__((section(".pool")));
 static struct {
     amb_motif_t heard[4],theme;
+    uint8_t age[4],offset,joined;
     uint8_t lead,partner,play,from,rest,left,emitting,guest;
 } coh;
 
@@ -157,15 +158,12 @@ static void amb_send_cell(unsigned src,const amb_motif_t *cell,unsigned now)
 /* Observe real note-ons separately from the Reply Links queue. A slow
  * caller can take up to four bars. Preserve the ratios of its rests when
  * fitting a longer opening into the guest’s one-bar reply. */
-static void reprise_listen(unsigned k,unsigned note,unsigned velocity)
+static void reprise_capture(unsigned k,unsigned note,unsigned velocity,unsigned tick)
 {
-    unsigned role=amb.layer[k].role;
-    if((role!=0 && role!=2 && role!=3 && role!=7) || !amb.layer[k].level ||
-        !amb_chair_on(k) || recall_bar || inside_reply || !song.playing)return;
     amb_cell_t *c=&reprise.opening[k];
-    unsigned n=c->count,t=dialogue_tick-reprise.first[k];
+    unsigned n=c->count,t=tick-reprise.first[k];
     if(n && t==c->offset[n-1])return;
-    if(!n || t>60){n=t=0;reprise.first[k]=dialogue_tick;}
+    if(!n || t>60){n=t=0;reprise.first[k]=tick;}
     c->notes[n]=note;c->accent[n]=velocity;c->offset[n]=t;c->count=n+1;
     if(n<2)return;
     c->count=0;
@@ -176,10 +174,17 @@ static void reprise_listen(unsigned k,unsigned note,unsigned velocity)
     }
     reprise.cell=*c;reprise.cell.count=3;reprise.cell.visited=1u<<k;
 }
+static void reprise_listen(unsigned k,unsigned note,unsigned velocity)
+{
+    unsigned role=amb.layer[k].role;
+    if((role!=0 && role!=2 && role!=3 && role!=7) || !amb.layer[k].level ||
+        !amb_chair_on(k) || recall_bar || inside_reply || !song.playing)return;
+    reprise_capture(k,note,velocity,dialogue_tick);
+}
 static void amb_listen(unsigned k,unsigned note,unsigned velocity)
 {
     coh_hear(k,note,velocity);
-    if(travel.ready && !reprise.cell.count && !travel.paused)
+    if(travel.ready && !reprise.cell.count && !travel.paused && !coh.emitting)
         reprise_listen(k,note,velocity);
     if(!(dialogue_sources&(1u<<k)) || inside_reply || !song.playing || !amb_chair_on(k))return;
     amb_reply_t *c=&reply_capture[k];unsigned count=c->cell.count;
