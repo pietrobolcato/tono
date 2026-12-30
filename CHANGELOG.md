@@ -4,6 +4,7 @@ Select a version for its full notes and playing instructions. [Download a releas
 
 | Version | Highlights |
 | --- | --- |
+| [1.5-opt](docs/tono/releases/v1.5-opt.md) | Trade melodic phrases with Bono and let the duet guide Auto in Symbiosis Dialogue |
 | [1.4-opt](docs/tono/releases/v1.4-opt.md) | Follow an external MIDI clock over USB or MIDI In, with Start, Stop, Continue and live tempo changes |
 | [1.3.1-opt](docs/tono/releases/v1.3.1-opt.md) | Fix the patch notice after a role change, recover from the matching audio worker lock and reduce playback load |
 | [1.3-opt](docs/tono/releases/v1.3-opt.md) | Mute the FM-1 speaker and headphone jack during a Symbiosis set while keeping USB audio live |
