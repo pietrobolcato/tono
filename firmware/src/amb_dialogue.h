@@ -19,6 +19,11 @@ static uint32_t orch_start;
 static uint8_t dialogue_sources,inside_reply,route_snapshot[4];
 static uint8_t orch_seats[4],orch_count,orch_root,orch_split,orch_shape;
 static amb_motif_t orch_line __attribute__((section(".pool")));
+static struct {
+    amb_motif_t heard[4],theme;
+    uint8_t lead,partner,play,from,rest,left,emitting,guest;
+} coh;
+
 static void amb_routes_clear(void)
 {
     memset(reply_due,0,sizeof reply_due);
@@ -29,6 +34,7 @@ static void amb_routes_clear(void)
 }
 static void amb_dialogue_clear(void)
 {
+    memset(&coh,0,sizeof coh);
     amb_routes_clear();orch_count=orch_root=orch_quote.count=0;
 }
 /* Keep intentional low fader positions quiet. One unit is half a dB.
@@ -147,6 +153,7 @@ static void amb_send_cell(unsigned src,const amb_motif_t *cell,unsigned now)
         }
     }
 }
+#include "amb_coherence.h"
 /* Observe real note-ons separately from the Reply Links queue. A slow
  * caller can take up to four bars. Preserve the ratios of its rests when
  * fitting a longer opening into the guest’s one-bar reply. */
@@ -171,6 +178,7 @@ static void reprise_listen(unsigned k,unsigned note,unsigned velocity)
 }
 static void amb_listen(unsigned k,unsigned note,unsigned velocity)
 {
+    coh_hear(k,note,velocity);
     if(travel.ready && !reprise.cell.count && !travel.paused)
         reprise_listen(k,note,velocity);
     if(!(dialogue_sources&(1u<<k)) || inside_reply || !song.playing || !amb_chair_on(k))return;

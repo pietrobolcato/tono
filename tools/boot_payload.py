@@ -7,10 +7,97 @@ from struct import pack
 import lz4blk
 
 
+def _parse(src, cost):
+    """Choose LZ4 runs by encoded bit cost. Preserve the boot block format."""
+    n = len(src)
+    if not n:
+        return b'\x00'  # LZ4 terminal sequence has zero literals.
+    previous, positions = {}, {}
+    for i in range(n - 12):
+        key = src[i:i+4]
+        if key in positions:
+            previous[i] = positions[key]
+        positions[key] = i
+    prefix = [0]
+    for byte in src:
+        prefix.append(prefix[-1] + cost[byte])
+
+    def extended(x):
+        return (x // 255) * cost[255] + cost[x % 255] if x >= 0 else 0
+
+    # A sequence contains literals followed by one offset and match.
+    # First find the cheapest match at each position. Then look ahead
+    # over the nearest candidate positions for a good literal length.
+    best = [0] * (n+1)
+    choice, matches, heads = {}, {}, []
+    # Scanning backwards, consecutive matches at the same offset can
+    # extend by one byte in O(1) even across a whole bank of zeroes.
+    runs = {}
+    for i in range(n-1, -1, -1):
+        if i in previous:
+            j = previous[i]
+            longest, least = 3, 1 << 30
+            for _ in range(48):
+                distance = i-j
+                if distance > 65535:
+                    break
+                start, limit = runs.get(distance, (-1, 0))
+                end = limit-i if start == i+1 else 4
+                while i + end < n-5 and src[i+end] == src[j+end]:
+                    end += 1
+                runs[distance] = i, i+end
+                offset = cost[distance & 255] + cost[distance >> 8]
+                if end > longest or offset < least:
+                    # Avoid quadratic work on very long constant runs.
+                    # Always include the full match in the candidates.
+                    for size in (*range(4, min(end, 256)), end):
+                        tail = best[i+size] + offset + extended(size-19)
+                        val = tail + cost[min(15, size-4)]
+                        if i not in matches or val < matches[i][0]:
+                            matches[i] = val, tail, distance, size
+                    longest, least = max(longest, end), min(least, offset)
+                if j not in previous or i+end == n-5:
+                    break
+                j = previous[j]
+            heads.append(i)
+        best[i] = prefix[n] - prefix[i] + extended(n-i-15) + cost[min(n-i, 15)<<4]
+        for j in reversed(heads[-24:]):
+            _, tail, distance, size = matches[j]
+            length = j-i
+            token = (min(length,15)<<4) | min(size-4,15)
+            total = prefix[j] - prefix[i] + extended(length-15) + cost[token] + tail
+            if total < best[i]:
+                best[i] = total
+                choice[i] = j, token, distance, size
+    out = bytearray()
+    i = 0
+    while i < n:
+        j, token, distance, size = choice.get(i, (n, min(n-i,15)<<4, 0, 0))
+        out.append(token)
+        if j-i >= 15:
+            out.extend(lz4blk._len_bytes(j-i-15))
+        out.extend(src[i:j])
+        if distance:
+            out.extend(pack("<H", distance))
+            if size >= 19:
+                out.extend(lz4blk._len_bytes(size-19))
+        i = j + size
+    return bytes(out)
+
+
 def pack_payload(code, data):
-    # The two destinations are disjoint. Their LZ4 blocks share one literal
-    # alphabet; the startup code borrows the as-yet uninitialized pool to unpack it.
+    # Price offsets and literals using the actual shared prefix tree.
+    # Keep the greedy encoding if it wins, and verify each pass.
     blocks = [lz4blk.compress(section, thorough=True) for section in (code, data)]
+    best, cost = _encode(blocks, code, data)
+    for _ in range(2):
+        blocks = [_parse(section, cost) for section in (code, data)]
+        result, cost = _encode(blocks, code, data)
+        best = min(best, result, key=len)
+    return best
+
+
+def _encode(blocks, code, data):
     for block, section in zip(blocks, (code, data)):
         if lz4blk.decompress(block) != section:
             raise ValueError("RAM initialization block failed round-trip")
@@ -54,4 +141,4 @@ def pack_payload(code, data):
     if len(encoded) > 65535:
         raise ValueError("compressed RAM initialization payload exceeds 64 KiB")
     return (pack("<HHHB", len(blocks[0]), len(blocks[1]), len(encoded), depth)
-            + pack(f"<{depth}H", *histogram) + bytes(order) + encoded)
+            + pack(f"<{depth}H", *histogram) + bytes(order) + encoded), [lengths.get(b, 14) for b in range(256)]

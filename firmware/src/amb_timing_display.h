@@ -82,9 +82,9 @@ static void amb_timing_display(void)
     const char *cycle=lo==hi?"FIXED":"RANDOM";
     amb_text(227-text_w(&AF_TONO_LABEL,cycle),92,cycle,ADIM,7);
     cv_rect(13,111,214,1,ALINE);
-    static const char *const depth[]={"Colour and harmony","Occasional new sounds","Phrases and sounds","New parts more often"};
-    amb_text(13,122,"CHANGE",amb_theme()?amb_accent_text(3):ADIM,6);
-    amb_text(73,122,depth[amb_change()],AINK,25);
+    static const char *const depth[]={"Independent lines","An occasional repeat","Share the ending","Play a theme together"};
+    amb_text(13,122,"THEME",amb_theme()?amb_accent_text(3):ADIM,6);
+    amb_text(73,122,depth[coh_level()],AINK,25);
 }
 
 static void amb_drift_display(void)

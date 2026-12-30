@@ -232,6 +232,28 @@ static void composition(void)
 }
 /* Optional real control cadence without rendering an hour of audio.
  * A missed or duplicated step fails at its first control block. */
+/* Incoming Dialogue notes keep their source identity. Hold and a lost
+ * conductor must silence a pending quotation, even within a bar. */
+static void symbiosis_coherence(void)
+{
+    amb_fixture_scene(AMB_SCENE_GARDEN);
+    song.playing=1;amb_prepare();amb_walk_adjust(3,3);
+    duet.ready=1;duet.seat=2;coh_bar(0);
+    for(unsigned i=0;i<3;i++){
+        dialogue_tick=4*i;duet.note=60+i*2;
+        amb_listen(1,duet.note,72);
+    }
+    duet.note=0;coh_bar(1);
+    assert(coh.guest && !coh.play);
+    duet.seat=0;coh_bar(2);
+    assert(coh.play && coh.theme.visited && coh.lead==1);
+    assert(coh_step(1,32) && !duet.note && !coh.heard[1].count);
+    sy_hold=1;assert(!coh_step(1,36));sy_hold=0;
+    sy_clear_phrase();assert(!coh_step(1,40));coh_bar(3);
+    assert(!coh.play && !coh.left && !coh.guest && !coh.rest);
+    puts("Symbiosis phrase handoff, borrowed-note guard, hold and disconnect PASS");
+}
+
 static void long_run(void)
 {
     for(unsigned src=1;src<=2;src++){
@@ -274,6 +296,6 @@ int main(int argc,char **argv)
     }
     harmony_clock(-2);
     assert(!song.g[G_CLOCK] && song.g[G_BPM]==72);
-    symbiosis_clock();composition();
+    symbiosis_clock();composition();symbiosis_coherence();
     return 0;
 }

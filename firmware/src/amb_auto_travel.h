@@ -10,7 +10,11 @@ enum { JFX_MASK=16|4, JFX_ON=16 };
 enum { J_MEMORY=64, J_LEGACY=J_MEMORY+11, J_DEFAULT=J_MEMORY+17 };
 static unsigned amb_memory_amount(void){return (amb.policy.memory&31)*5;}
 static const char *const amb_walk_clocks[]={"Off","Bars","Seconds","Seconds","Minutes","Hours"};
-static const char *const amb_walk_labels[]={"UNIT","MIN","MAX","CHANGE"};
+/* Bits 5 and 7 were clear in all Journey saves. The earlier 0xa0
+ * marker is migrated in amb_install before a performance starts. */
+static unsigned coh_level(void){return ((amb.policy.memory>>5)&1) | (amb.policy.memory>>6&2);}
+static const char *const coh_names[]={"Off","Low","Mid","High"};
+static const char *const amb_walk_labels[]={"UNIT","MIN","MAX","COHERENCE"};
 static uint8_t *amb_walk_config(void){return amb_controls.walk;}
 /* Keep legacy encodings for active Bars/Seconds and inactive Bars/Seconds. */
 static unsigned amb_walk_unit(void)
@@ -90,7 +94,11 @@ static void amb_walk_adjust(unsigned k,int delta)
         return;
     }
     uint8_t *cfg=amb_walk_config();
-    if(k>=3){if(k==3)amb_journey_adjust(1,delta);return;}
+    if(k>=3){
+        unsigned v=clamp((int)coh_level()+delta,0,3);
+        amb.policy.memory=(amb.policy.memory&~0xa0u)|((v&1)<<5)|((v&2)<<6);
+        ambr.dirty=1;return;
+    }
     {
         /* Bytes 121..218 encode 124..512 bars, preserving old songs. */
         unsigned current=cfg[k]?cfg[k]:amb_walk_value(k);

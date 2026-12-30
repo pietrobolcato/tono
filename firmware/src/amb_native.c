@@ -1985,6 +1985,7 @@ static void amb_melody_advance(unsigned k)
 #ifdef SYM_DEVICE
 #include "sym_phrase.h"
 #endif
+#include "amb_coherence_play.h"
 static void amb_layer_step(unsigned k,unsigned step,unsigned mask)
 {
 #ifdef SYM_DEVICE
@@ -2004,7 +2005,7 @@ static void amb_layer_step(unsigned k,unsigned step,unsigned mask)
         return;
     }
     if(amb_reply_step(k,step) || amb_orchestra_step(k,step))return;
-    if(reprise_answer(k,step))return;
+    if(reprise_answer(k,step) || coh_step(k,step))return;
     if(cp.length && l->generated && (score->policy.active[1]==AMB_COUNTERPOINT ||
        (journey.depart && travel.ready && !recall_bar && step-journey.depart<(3u-cp.seat[k])*16u)) &&
        amb_play_mode(k)!=AMB_ARP && cp_line(k)){
@@ -2307,6 +2308,7 @@ static void amb_step(void)
 #ifdef SYM_DEVICE
     if(!(ambr.step&15))duet_bar();
 #endif
+    if(!(ambr.step&15))coh_bar(ambr.step>>4);
     amb_participation(part,ambr.step);
     mask=amb_policy_events(&amb.policy,ambr.step,part);
     if(recall_score_mask){
@@ -4605,7 +4607,7 @@ static const param_desc_t *amb_knob_value(unsigned knob,char *label,char *value)
             }
             str_cpy(label,amb_walk_labels[knob],16);
             if(!knob){str_cpy(value,amb_walk_clocks[amb_walk_unit()],24);return 0;}
-            if(knob==3){str_cpy(value,amb_changes[amb_change()],24);return 0;}
+            if(knob==3){str_cpy(value,coh_names[coh_level()],24);return 0;}
             v=amb_walk_value(knob);
         } else if(ambr.page==6){
             static const char *const labels[]={"PACE","CHANGE","MEMORY","AUTO"};

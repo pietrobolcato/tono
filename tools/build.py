@@ -268,7 +268,12 @@ def audio_sections(ir, reach):
                     "FM6_INIT", "amb_legacy_controls", "A22_PATCH", "FMT_WDESC",
                     "FM6_FACTORY", "FM6_PRESETS", "DRW_REG", "AMB_MACRO",
                     "amb_pcm_context", "amb_ambo_patches", "rain_bands",
-                    "NOISE_SEQ", "FM6_ALG", "MENU_FLAGS"}):
+                    "NOISE_SEQ", "FM6_ALG", "MENU_FLAGS",
+                    "dxo_bak", "DX_KIT_DEF", "noise_param_desc.controls",
+                    "AF_TONO_LABEL", "amb_param_desc.controls", "amb_param_desc.env",
+                    "cue_patch_delta", "AF_TONO_LEVEL", "N_ENGNAME", "tono_inks",
+                    "amb_bell_voicings", "PHON", "DIGITAL_PRESETS", "amb_voice_lead.PERM",
+                    "ENGINES", "DRUM_PRESETS", "amb_role_symbol.rows", "amb_pad_voicings"}):
             return f'{m.group(1)}, section ".data.table.{m.group(2)}"{m.group(3)}'
         if m.group(2) not in reach or m.group(2).startswith(".") or ' section "' in m.group(0):
             return m.group(0)                           # (a string literal stays merged with the others)

@@ -66,7 +66,7 @@ Set chorus movement and stereo width across the mix. Reverb modulation moves the
 Colour the full mix with filter and saturation. Delay colour and modulation shape its echoes.
 IN and OUT show peaks before and after limiting. GR shows gain reduction on both channels. Deeper dips mean more reduction.
 [timing]
-The bar fills until Auto chooses its next move. Equal limits give a fixed wait. A move may change the mood without changing an instrument.
+The bar fills until Auto moves. K4 Coherence repeats a tune and lets parts join in. Change is on Compass K2.
 K1 and K2 set how sounds change. K3 lets written notes join Auto. K4 lets effects follow the music. Save the song to keep this choice.
 [modal]
 PRESETS picks a song. SELECT jumps groups. SOLAR and DREAM have four written parts. SAVED shows names and icons. Set HANDOFF and LENGTH. REC recalls. HOME cancels.
@@ -487,8 +487,8 @@ Choose bars, seconds, minutes or hours.
 Set the shortest wait before another move.
 [longest_wait]
 Set the longest wait before another move.
-[farthest_destination]
-Subtle moves colour and harmony. Gentle adds sounds. Wide adds Counterpoint and new roles. Endless builds and thins the mix.
+[coherence]
+Off keeps Auto as before. Low repeats now and then. Mid shares the ending. High shares a whole phrase. Needs free Auto parts.
 [bounded_or_endless_travel]
 Factory songs start on Fast, 2-4 bars. Moving 4-8, Steady 8-16, Slow 16-32. EDIT sets a custom range. Turning Pace replaces it.
 [sound_replacement_time]
