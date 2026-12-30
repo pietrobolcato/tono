@@ -77,6 +77,21 @@ int main(void)
     assert(coh.theme.accent[5]==(128|72) && coh.theme.accent[6]==107);
     assert(!coh_step(3,16) && coh_step(3,18));amb.layer[3].generated=0;assert(!coh_step(3,19));
     amb_dialogue_clear();
+    /* The old High is Mid. Its three passes stay solo / shared tail / full.
+     * At High the two players lock earlier and have a fourth pass. */
+    ambr.view=2;ambr.page=7;timing_tab=0;
+    amb_knob(3,-1);assert(coh_level()==2);
+    test_sing(1);coh_bar(1);assert(coh.play==1 && coh.from==4);
+    coh_bar(2);assert(coh.play==2 && coh.from==1);
+    coh_bar(3);assert(coh.play==3 && coh.from==0);
+    coh_bar(4);assert(!coh.play);
+    amb_dialogue_clear();amb_knob(3,1);assert(coh_level()==3);
+    test_sing(1);coh_bar(1);assert(coh.play==3 && !coh.from);
+    coh_bar(2);assert(coh.play && !coh.from);
+    coh_bar(3);assert(coh.play && !coh.from);
+    coh_bar(4);assert(coh.play==2 && coh.from==1);
+    coh_bar(5);assert(!coh.play);
+    amb_dialogue_clear();
     /* A pedal by itself cannot earn a repeat. */
     for(unsigned bar=0;bar<8;bar++){
         for(unsigned j=0;j<16;j++){dialogue_tick=bar*16+j;amb_listen(1,60,72);}

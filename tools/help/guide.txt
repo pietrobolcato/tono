@@ -488,7 +488,7 @@ Set the shortest wait before another move.
 [longest_wait]
 Set the longest wait before another move.
 [coherence]
-Low repeats a riff or tune. Mid shares the ending. High shares the full line. Needs free Auto parts.
+Low shares an ending. Mid shares a phrase. High plays it together sooner and longer. Needs free Auto parts.
 [bounded_or_endless_travel]
 Factory songs start on Fast, 2-4 bars. Moving 4-8, Steady 8-16, Slow 16-32. EDIT sets a custom range. Turning Pace replaces it.
 [sound_replacement_time]

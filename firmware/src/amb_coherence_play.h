@@ -26,7 +26,9 @@ static unsigned coh_choose(void)
 }
 static void coh_bar(unsigned bar)
 {
-    unsigned level=coh_level();
+    /* Two, three or four complete statements, even across bar lines.
+     * Mid preserves the old High, including the wait between phrases. */
+    unsigned passes=coh_level()+1;
     if(!bar || !coh_on()){memset(&coh,0,sizeof coh);return;}
     amb_motif_t *c=&coh.theme;
     unsigned prev=coh.play;
@@ -40,7 +42,9 @@ static void coh_bar(unsigned bar)
     if(!duet.ready && c->visited){memset(&coh,0,sizeof coh);return;}
 #endif
     if(best || coh.guest){
-        coh.left=level;coh.rest=(level==1?8:level==2?5:3)+(amb_hash(bar+amb.policy.seed)&3);
+        unsigned gap=amb_hash(bar+amb.policy.seed);
+        coh.left=passes;
+        coh.rest=passes==4?1+(gap&1):(passes==2?5:3)+(gap&3);
         coh.guest=0;coh.partner=4;coh.joined=0;
         for(unsigned j=1;j<4;j++){
             unsigned k=(coh.lead+j)&3;
@@ -51,11 +55,14 @@ static void coh_bar(unsigned bar)
     if(!amb.layer[coh.lead].generated && coh.partner==4)coh.left=coh.rest=0;
     if(!coh.left){if(coh.rest)coh.rest--;return;}
     if(!coh_source(coh.lead)){coh.left=0;return;}
-    if(coh.left>level)coh.left=level;
-    coh.play=level+1-coh.left--;
+    if(coh.left>passes)coh.left=passes;
+    coh.play=passes+1-coh.left--;
+    /* High pairs the voices straight away. On the final pass the second
+     * voice returns to its own part until the shared ending. */
+    if(passes==4)coh.play=coh.play==4?2:3;
     coh.offset=more && !best?coh.offset+16:0;
     unsigned n=c->count;
-    coh.from=coh.play==3?0:coh.play==2?(n>3?n-3:1):level==1?n-1:n;
+    coh.from=coh.play==3?0:coh.play==2?(n>3?n-3:1):n;
 }
 /* Prefer a phrase that actually sounded on two parts. Fit its final
  * three attacks to Memory's one-bar reply without storing a new score. */
