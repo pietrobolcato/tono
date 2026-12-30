@@ -58,7 +58,7 @@ static void glow_garden(glow_lane_t *r,garden_layer_t *g,unsigned k,unsigned ste
         }
     }
 }
-static void glow_plan(glow_state_t *state,unsigned k,unsigned step,unsigned unit)
+static void glow_plan(glow_state_t *state,unsigned k,unsigned step,unsigned unit,int movement)
 {
     const amb_piece_t *score=amb_layer_score(k);
     const amb_layer_t *l=amb.layer+k;
@@ -68,7 +68,10 @@ static void glow_plan(glow_state_t *state,unsigned k,unsigned step,unsigned unit
     int line=l->generated && !arp && score->policy.active[1]==AMB_COUNTERPOINT && cp.length && cp_line(k);
     r->mono=(line || !l->generated || arp) && l->role!=4;
     if(l->generated && !arp && !line && score->policy.active[0]==8 && l->role!=5 && !amb_acid_phrase(score,l)){
-        glow_garden(r,&state->shadow,k,step,unit);
+        /* Coherence can suspend this loop. Restarting it at every
+         * step would make Movement show hits forever receding. */
+        if(!movement || !song.playing || garden_layer[k].ready)
+            glow_garden(r,&state->shadow,k,step,unit);
         return;
     }
     static const uint8_t drum[]={36,38,42,50};
@@ -133,7 +136,7 @@ static void glow_update(glow_state_t *s,unsigned step,unsigned unit,unsigned tic
         }
         int init=!r->enabled || r->role!=role;
         if(init){memset(r,0,sizeof *r);r->enabled=1;r->role=role;}
-        if(init || step!=s->step)glow_plan(s,k,step,unit);
+        if(init || step!=s->step)glow_plan(s,k,step,unit,0);
         for(unsigned i=0;i<NVOICE;i++){
             const voice_t *v=&trk[k].v[i];
             glow_voice_t *p=r->live+i;

@@ -10,6 +10,28 @@ static void draw_movement_frame(void)
     assert(dc_n==3 && dc_st[2].base+dc_st[2].n<=DC_MAX);
 }
 
+static void test_opening(void)
+{
+    /* During the opening the cursor advances over the score. Even an
+     * off-grid note must stay put for every phase of the current step. */
+    ambr.step=2;ambr.phase=0;
+    draw_movement_frame();
+    glow_state_t *s=(glow_state_t *)(void *)(cv_px+240*MOVE_ROWS);
+    glow_lane_t *r=s->lane;
+    r->count=1;
+    r->plan[0]=(glow_span_t){194,225,60-trk_trans(trk)};
+    uint16_t strip[11];
+    uint16_t *sample=host_screen+62*240+53;
+    for(unsigned phase=0;phase<16;phase++){
+        ambr.phase=(phase*amb_unit()+15)/16;
+        draw_movement_frame();
+        if(!phase){
+            memcpy(strip,sample,sizeof strip);
+            assert(strip[5]==swap16(ux_mix(RGB(22,36,43),amb_accent(0),85)));
+        }else assert(!memcmp(strip,sample,sizeof strip));
+    }
+}
+
 static void test_pair(void)
 {
     /* Even two notes starting on the same tick do not constitute a
@@ -29,7 +51,18 @@ static void test_pair(void)
     }
     /* With time advance the two hits and their line move left together. */
     ambr.step+=4;draw_movement_frame();
-    assert(host_screen[78*240+MOVE_X-64/5]==gold);
+    /* 64 fifths back puts the link at x=73.2. Its two edges must
+     * travel with the same fraction as both notes. */
+    uint16_t *line=host_screen+78*240;
+    for(int i=0;i<5;i++){
+        ambr.phase=(i*amb_unit()+15)/16;
+        draw_movement_frame();
+        int x5=MOVE_X*5-64-i, x=x5/5, q=x5%5*20;
+        uint16_t bg=ux_mix(RGB(22,36,43),RGB(52,42,40),(x-12)/2*100/108);
+        assert(line[x]==swap16(ux_mix(swap16(gold),bg,q)));
+        bg=ux_mix(RGB(22,36,43),RGB(52,42,40),(x+1-12)/2*100/108);
+        assert(line[x+1]==swap16(ux_mix(bg,swap16(gold),q)));
+    }
     ambr.step+=20;draw_movement_frame();
     for(int x=13;x<MOVE_X;x++)assert(host_screen[78*240+x]!=gold);
     ambr.step=64;ambr.phase=0;
@@ -77,6 +110,7 @@ static void test_score(void)
     assert(pairs && sketch);
     turn(EN_SELECT,1);draw_movement_frame();assert(!movement_valid && timing_tab==TIMING_HANDOFFS);
     turn(EN_SELECT,-1);draw_movement_frame();assert(movement_valid && !timing_tab);
+    test_opening();
     test_pair();
     press(B_EDIT);draw_movement_frame();assert(ambr.page==6 && !movement_valid);
     printf("Movement: %u played pairs, %u planned marks across %u steps. Panel leaves score and deadlines intact.\n",pairs,sketch,last);
